@@ -5153,12 +5153,20 @@ system browser by default and never load inside the app webview.** Two layers:
   (new tab, including ⌘ / middle-click semantics). A failed open shows the URL
   in an `alert`.
 - **Rust navigation guard** (`external_links.rs`): an internal plugin with only
-  an `on_navigation` hook. It cancels any navigation that would take the webview
-  out of the app (context-menu "Open Link", a dropped URL, a stray bare `<a>`)
-  and hands the URL to the system browser. The app's own origins pass:
+  an `on_navigation` hook. It cancels any in-place navigation that would take
+  the webview out of the app (a dropped URL, a stray bare `<a>`) and hands the
+  URL to the system browser. The app's own origins pass:
   `tauri://localhost`, `http(s)://tauri.localhost`, and the Vite dev server in
   dev builds; non-outbound schemes (`blob:` / `data:` / `asset:` / `about:`)
   are untouched.
+- **New-window handler**: the context menu's "Open Link" / "Open Link in New
+  Window" on a `target="_blank"` anchor, a middle click and `window.open` are
+  new-window requests, which never reach the navigation hook; without a
+  handler WebKit drops them (right-click open did nothing). The main window is
+  therefore `create: false` and built by `build_main_window` at the start of
+  setup (the same point Tauri would create it) and on Dock reopen, with
+  `on_new_window` attached: outbound URLs go to the system browser, every
+  other request is denied (a single-window app never opens a second webview).
 - `open_external` accepts only http / https / mailto / tel, so the webview
   can't use it to open local files or arbitrary URL-scheme handlers. It opens
   via `open::that_detached`, which doesn't block the main thread.

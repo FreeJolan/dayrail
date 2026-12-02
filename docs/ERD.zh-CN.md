@@ -4551,7 +4551,8 @@ CLI 0.16.1 新增 `dayrail skills install` 和等价的 `skills update`。默认
 规则：**离开应用的链接（http / https / mailto / tel）默认用系统浏览器打开，绝不在应用 webview 内加载**。两层实现：
 
 - **前端 `ExternalAnchor`**（`components/ExternalAnchor.tsx` + `lib/externalLinks.ts`）：所有外链的唯一渲染入口，Markdown 的 `a` 节点和设置页外链都走它。点击时阻止冒泡（不触发外层编辑）；桌面端 `preventDefault` 后调用 Rust 命令 `open_external`，web / PWA 端保留原生 `target="_blank"` 行为（新标签页，含 ⌘ / 中键点击语义）。打开失败用 `alert` 提示 URL。
-- **Rust 导航守卫**（`external_links.rs`）：一个只挂 `on_navigation` 的内部插件，拦下任何会让 webview 离开应用的导航（右键菜单「打开链接」、拖入 URL、以后漏网的裸 `<a>`），取消导航并交给系统浏览器。应用自身来源放行：`tauri://localhost`、`http(s)://tauri.localhost`、dev 构建下的 Vite dev server 源；非外链 scheme（`blob:` / `data:` / `asset:` / `about:`）不受影响。
+- **Rust 导航守卫**（`external_links.rs`）：一个只挂 `on_navigation` 的内部插件，拦下任何会让 webview 原地离开应用的导航（拖入 URL、以后漏网的裸 `<a>`），取消导航并交给系统浏览器。应用自身来源放行：`tauri://localhost`、`http(s)://tauri.localhost`、dev 构建下的 Vite dev server 源；非外链 scheme（`blob:` / `data:` / `asset:` / `about:`）不受影响。
+- **新窗口处理器**：`target="_blank"` 链接的右键「打开链接 / 在新窗口中打开链接」、中键点击、`window.open` 走的是新窗口请求，不经过导航钩子；没有处理器时 WebKit 直接丢弃（右键打开没反应）。主窗口因此改为 `create: false`，由 `build_main_window` 在 setup 开头（与 Tauri 自动建窗同一时机）和 Dock 重开时统一创建并挂 `on_new_window`：外链交给系统浏览器，其余请求一律拒绝（单窗口应用不开第二个 webview）。
 - `open_external` 只接受 http / https / mailto / tel，webview 不能借它打开本地文件或任意 URL scheme handler。经 `open::that_detached` 打开，不阻塞主线程。
 
 **前向约束**：新增外链一律用 `ExternalAnchor`，不要再写裸 `<a target="_blank">` 或 `window.open`。

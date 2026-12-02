@@ -35,24 +35,38 @@ fn persisted_window_flags() -> StateFlags {
     StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED | StateFlags::FULLSCREEN
 }
 
+/// Build the main window from its tauri.conf.json entry. The entry has
+/// `create: false` so this is the only place it gets built: at startup
+/// and when the macOS Dock reopens a closed window. Building it here
+/// lets us attach the new-window handler (ERD §15.15), which a
+/// config-created window can't carry. Returns `None` if the config
+/// entry is missing.
+fn build_main_window(app: &tauri::AppHandle) -> tauri::Result<Option<tauri::WebviewWindow>> {
+    let Some(config) = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == MAIN_WINDOW_LABEL)
+    else {
+        return Ok(None);
+    };
+    let window = tauri::WebviewWindowBuilder::from_config(app, config)?
+        .on_new_window(external_links::new_window_handler(app.config()))
+        .build()?;
+    Ok(Some(window))
+}
+
 /// Show the main window and promote it to the foreground. Used by
 /// explicit foreground intents: post-update relaunch and macOS Dock
 /// reopen after an autostart-hidden launch.
 fn show_and_focus_main_window(app: &tauri::AppHandle) -> tauri::Result<()> {
     let window = if let Some(window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
         window
+    } else if let Some(window) = build_main_window(app)? {
+        window
     } else {
-        let Some(config) = app
-            .config()
-            .app
-            .windows
-            .iter()
-            .find(|window| window.label == MAIN_WINDOW_LABEL)
-        else {
-            return Ok(());
-        };
-
-        tauri::WebviewWindowBuilder::from_config(app, config)?.build()?
+        return Ok(());
     };
 
     window.show()?;
@@ -253,6 +267,10 @@ pub fn run() {
             relaunch_for_update,
         ])
         .setup(|app| {
+            // Same point in startup where Tauri would have created the
+            // config window itself (just before this hook runs).
+            build_main_window(app.handle())?;
+
             // ERD §15.13 — clean up orphaned auto-update temp bundles
             // from previous sessions (incl. the update we just applied,
             // whose relaunch lands here). Background thread so a slow

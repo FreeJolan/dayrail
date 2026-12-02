@@ -8,13 +8,17 @@
 //
 //   - `open_external` is the explicit path. The frontend's
 //     `ExternalAnchor` calls it on click.
-//   - `plugin()` is the safety net. Its navigation hook cancels any
-//     webview navigation to an external URL and hands that URL to the
-//     system browser instead, so paths the frontend never sees still
-//     end up outside the app.
+//   - `plugin()` is the safety net for in-place navigation. Its hook
+//     cancels any webview navigation to an external URL (a stray bare
+//     `<a>`, a dropped URL) and hands that URL to the system browser.
+//   - `new_window_handler()` covers requests for a new window, which
+//     never reach the navigation hook: the context menu's "Open Link" /
+//     "Open Link in New Window" on a `target="_blank"` anchor, a middle
+//     click, `window.open`. Without a handler WebKit drops them silently.
 
 use tauri::plugin::{Builder, TauriPlugin};
-use tauri::{Manager, Runtime};
+use tauri::webview::{NewWindowFeatures, NewWindowResponse};
+use tauri::{Config, Manager, Runtime};
 use url::Url;
 
 /// Schemes handed to the OS. Anything else (`tauri:`, `asset:`,
@@ -29,6 +33,16 @@ const APP_HOST: &str = "tauri.localhost";
 
 fn is_outbound_scheme(url: &Url) -> bool {
     OUTBOUND_SCHEMES.contains(&url.scheme())
+}
+
+/// The Vite dev server URL, which counts as the app's own origin in dev
+/// builds only. Release builds serve the frontend from `tauri://`.
+fn dev_server_url(config: &Config) -> Option<Url> {
+    if tauri::is_dev() {
+        config.build.dev_url.clone()
+    } else {
+        None
+    }
 }
 
 /// Whether a webview navigation to `url` would leave the app.
@@ -67,23 +81,38 @@ pub fn open_external(url: String) -> Result<(), String> {
     open_outbound(&url)
 }
 
+fn open_or_log(url: &Url) {
+    if let Err(err) = open_outbound(url.as_str()) {
+        eprintln!("[external-links] {err}");
+    }
+}
+
 pub fn plugin<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("external-links")
         .on_navigation(|webview, url| {
-            let dev_url = if tauri::is_dev() {
-                webview.config().build.dev_url.clone()
-            } else {
-                None
-            };
+            let dev_url = dev_server_url(webview.config());
             if !leaves_app(url, dev_url.as_ref()) {
                 return true;
             }
-            if let Err(err) = open_outbound(url.as_str()) {
-                eprintln!("[external-links] {err}");
-            }
+            open_or_log(url);
             false
         })
         .build()
+}
+
+/// New-window handler for the main webview. DayRail is a single-window
+/// app, so no request ever opens a webview: outbound URLs go to the
+/// system browser and everything else is dropped.
+pub fn new_window_handler<R: Runtime>(
+    config: &Config,
+) -> impl Fn(Url, NewWindowFeatures) -> NewWindowResponse<R> + Send + 'static {
+    let dev_url = dev_server_url(config);
+    move |url, _features| {
+        if leaves_app(&url, dev_url.as_ref()) {
+            open_or_log(&url);
+        }
+        NewWindowResponse::Deny
+    }
 }
 
 #[cfg(test)]
