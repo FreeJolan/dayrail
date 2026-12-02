@@ -4542,3 +4542,17 @@ dogfood 暴露:Tasks 页 Projects / Habits 的「+ 新建」在桌面端**点了
 CLI 通过公开 npm 包 `dayrail-cli` 分发，执行命令为 `dayrail`，首个 npm 版本为 0.16.0，兼容桌面版 0.16.0 及以上。包中包含客户端、说明、许可证和配套 skill，无运行时依赖或安装钩子。npm 全局安装或 npx 调用沿用同一条本机通道，不改变权限、确认要求、实时 UI 更新和数据格式。`--version` 可离线查看 CLI 自身版本。桌面随包脚本继续保留，CLI 与桌面可在协议兼容范围内独立发版。
 
 CLI 0.16.1 新增 `dayrail skills install` 和等价的 `skills update`。默认检测 Codex、Claude Code、Gemini CLI 和 OpenCode，也可用 `--agent` 指定目标或用 `--dir` 指定技能目录。命令离线使用当前 CLI 附带的 skill，安装缺失副本或更新已有副本，无需启动应用；升级 CLI 后需再次执行以更新 skill。内容相同则跳过，替换前将旧目录完整移至技能目录外的备份位置，并返回路径。符号链接不自动替换，多个目标分别报告结果。npm 安装本身不写入 Agent 目录。
+
+
+### 15.15 外部链接一律用系统浏览器打开（v0.17.1）
+
+问题：笔记 / 反思 / AI 观察里的 Markdown 链接渲染成普通 `<a href>`，桌面端点击后**整个 webview 跳到外部网页**，应用界面被替换且没有返回按钮；链接又嵌在「点击进入编辑」的展示按钮里，顺带进入编辑态。设置页的几个 `target="_blank"` 外链则依赖 `tauri-plugin-shell` 注入的点击拦截脚本（该插件的 open 已标记弃用）。
+
+规则：**离开应用的链接（http / https / mailto / tel）默认用系统浏览器打开，绝不在应用 webview 内加载**。两层实现：
+
+- **前端 `ExternalAnchor`**（`components/ExternalAnchor.tsx` + `lib/externalLinks.ts`）：所有外链的唯一渲染入口，Markdown 的 `a` 节点和设置页外链都走它。点击时阻止冒泡（不触发外层编辑）；桌面端 `preventDefault` 后调用 Rust 命令 `open_external`，web / PWA 端保留原生 `target="_blank"` 行为（新标签页，含 ⌘ / 中键点击语义）。打开失败用 `alert` 提示 URL。
+- **Rust 导航守卫**（`external_links.rs`）：一个只挂 `on_navigation` 的内部插件，拦下任何会让 webview 原地离开应用的导航（拖入 URL、以后漏网的裸 `<a>`），取消导航并交给系统浏览器。应用自身来源放行：`tauri://localhost`、`http(s)://tauri.localhost`、dev 构建下的 Vite dev server 源；非外链 scheme（`blob:` / `data:` / `asset:` / `about:`）不受影响。
+- **新窗口处理器**：`target="_blank"` 链接的右键「打开链接 / 在新窗口中打开链接」、中键点击、`window.open` 走的是新窗口请求，不经过导航钩子；没有处理器时 WebKit 直接丢弃（右键打开没反应）。主窗口因此改为 `create: false`，由 `build_main_window` 在 setup 开头（与 Tauri 自动建窗同一时机）和 Dock 重开时统一创建并挂 `on_new_window`：外链交给系统浏览器，其余请求一律拒绝（单窗口应用不开第二个 webview）。
+- `open_external` 只接受 http / https / mailto / tel，webview 不能借它打开本地文件或任意 URL scheme handler。经 `open::that_detached` 打开，不阻塞主线程。
+
+**前向约束**：新增外链一律用 `ExternalAnchor`，不要再写裸 `<a target="_blank">` 或 `window.open`。

@@ -109,6 +109,7 @@ import {
   setAiApiKey,
   subscribeAiApiKey,
 } from '@/lib/aiApiKey';
+import { ExternalAnchor } from './ExternalAnchor';
 import { MarkdownField } from './MarkdownField';
 
 // ============ Appearance ============
@@ -2819,14 +2820,12 @@ export function AISection() {
               <>
                 <strong className="text-ink-secondary">仅本设备保存，不随同步流上传</strong>
                 （ERD §6.6 字段分流原则 · 凭证心智）。OpenRouter key 去{' '}
-                <a
+                <ExternalAnchor
                   href="https://openrouter.ai/keys"
-                  target="_blank"
-                  rel="noreferrer"
                   className="text-ink-primary underline underline-offset-2 hover:text-ink-secondary"
                 >
                   openrouter.ai/keys <ExternalLink className="inline h-3 w-3" strokeWidth={1.8} />
-                </a>{' '}
+                </ExternalAnchor>{' '}
                 获取；CLI 桥接 / 本地 LLM 通常用占位 key 即可。
               </>
             }
@@ -3318,42 +3317,34 @@ export function AboutSection() {
         <UpdateCheckRow />
 
         <div className="flex flex-col gap-1">
-          <a
+          <ExternalAnchor
             href="https://dayrail-web-dusky.vercel.app/privacy.html"
-            target="_blank"
-            rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-sm text-ink-primary underline underline-offset-4 hover:text-ink-secondary"
           >
             隐私政策
             <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
-          </a>
-          <a
+          </ExternalAnchor>
+          <ExternalAnchor
             href="https://dayrail-web-dusky.vercel.app/terms.html"
-            target="_blank"
-            rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-sm text-ink-secondary underline underline-offset-4 hover:text-ink-primary"
           >
             使用条款
             <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
-          </a>
-          <a
+          </ExternalAnchor>
+          <ExternalAnchor
             href="https://github.com/FreeJolan/dayrail"
-            target="_blank"
-            rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-sm text-ink-primary underline underline-offset-4 hover:text-ink-secondary"
           >
             源码仓库
             <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
-          </a>
-          <a
+          </ExternalAnchor>
+          <ExternalAnchor
             href="https://github.com/FreeJolan/dayrail/issues"
-            target="_blank"
-            rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-sm text-ink-secondary underline underline-offset-4 hover:text-ink-primary"
           >
             贡献 · 开 issue / 提 PR
             <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
-          </a>
+          </ExternalAnchor>
         </div>
 
         <p className="max-w-xl text-xs text-ink-tertiary">
