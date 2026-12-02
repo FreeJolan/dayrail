@@ -1,7 +1,7 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
 import { clsx } from 'clsx';
 import { Maximize2, Undo2, X } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
   useCallback,
@@ -11,7 +11,9 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { isOutboundHref } from '@/lib/externalLinks';
 import { useIme, type ImeHandlers } from '@/lib/ime';
+import { ExternalAnchor } from './ExternalAnchor';
 
 // ------------------------------------------------------------------
 // `MarkdownField` — shared display + edit surface for long-form
@@ -579,7 +581,11 @@ export function MarkdownView({
 }) {
   return (
     <div className={clsx('dr-prose', className)}>
-      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} skipHtml>
+      <ReactMarkdown
+        remarkPlugins={REMARK_PLUGINS}
+        components={MARKDOWN_COMPONENTS}
+        skipHtml
+      >
         {source}
       </ReactMarkdown>
     </div>
@@ -587,6 +593,23 @@ export function MarkdownView({
 }
 
 const REMARK_PLUGINS = [remarkGfm];
+
+// Links in notes open in the system browser (ERD §15.15). A bare
+// anchor would navigate the desktop webview away from the app, and a
+// click on it would also bubble into the display button and enter
+// edit mode.
+const MARKDOWN_COMPONENTS: Components = {
+  a: ({ node: _node, href, children, ...rest }) =>
+    isOutboundHref(href) ? (
+      <ExternalAnchor {...rest} href={href}>
+        {children}
+      </ExternalAnchor>
+    ) : (
+      <a {...rest} href={href}>
+        {children}
+      </a>
+    ),
+};
 
 // ------------------------------------------------------------------
 // markdownKeyHandler — shared Markdown-aware key bindings (Tab /

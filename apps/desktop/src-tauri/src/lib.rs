@@ -15,6 +15,7 @@
 mod agent_bridge;
 mod backup;
 mod drive_auth;
+mod external_links;
 mod system_info;
 mod update_cleanup;
 
@@ -197,6 +198,10 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_shell::init())
+        // ERD §15.15 — outbound links open in the system browser. The
+        // navigation hook cancels any webview navigation that would
+        // leave the app and opens that URL externally instead.
+        .plugin(external_links::plugin())
         // ERD §15.x — native file picker + filesystem read for `.dryj`
         // import. WKWebView's HTML5 file input silently drops the
         // file's bytes (encountered during the v0.9.0→v0.9.1 recovery);
@@ -236,6 +241,7 @@ pub fn run() {
             drive_auth::drive_get_token,
             drive_auth::drive_disconnect,
             drive_auth::drive_is_connected,
+            external_links::open_external,
             system_info::get_system_info,
             backup::backup_save,
             backup::backup_list,
