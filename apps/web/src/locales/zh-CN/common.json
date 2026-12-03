@@ -1,0 +1,59 @@
+{
+  "inboxName": "随手记",
+  "untitledTask": "未命名任务",
+  "time": {
+    "unknown": "未知时间",
+    "justNow": "刚刚"
+  },
+  "sync": {
+    "pushFailing": {
+      "never": "一直没能传上去",
+      "days": "已经 {count} 天多没传上去",
+      "hours": "传不上去 {count} 小时了",
+      "minutes": "传不上去 {count} 分钟了"
+    },
+    "pullFailing": {
+      "never": "一直没能连上云端",
+      "days": "已 {count} 天没成功连上",
+      "hours": "已 {count} 小时没成功连上",
+      "minutes": "已 {count} 分钟没成功连上"
+    }
+  },
+  "nav": {
+    "sync": {
+      "syncing": "同步中",
+      "offline": "离线",
+      "pushFailing": "{count} 个改动没传上去",
+      "pushFailingHover": "{duration} · 点击进入同步设置",
+      "pullFailing": "连不上云端",
+      "pullFailingHover": "{duration} · 点击排查",
+      "queued": "未同步 · {count}",
+      "synced": "已同步",
+      "lastConfirmed": "最近确认：{ago}",
+      "checking": "检查中"
+    }
+  },
+  "boot": {
+    "storageUnavailable": "navigator.storage 不可用 —— 可能是非安全上下文（需 https 或 localhost）。",
+    "opfsUnavailable": "OPFS 不可用 —— navigator.storage.getDirectory 未实现（需 Chrome 86+ / Safari 15.2+）。",
+    "opfsRootFailed": "OPFS 根目录无法访问：{message}"
+  },
+  "bootError": {
+    "confirmReset": "清空本地 OPFS 里的 Y.Doc 状态？\n此操作不可撤销 —— 远端如果连接了 Drive，下次启动会从远端拉回来。",
+    "title": "DayRail 启动失败",
+    "copy": "复制",
+    "causesTitle": "常见原因：",
+    "causeInsecure": "非安全上下文（需要 https 或 localhost）",
+    "causeOldBrowser": "浏览器版本过低（Chrome 86+ / Safari 15.2+ / Firefox 可能受限）",
+    "causePrivateWindow": "隐私窗口 / 扩展拦截了 OPFS 存储",
+    "causeWasm": "WASM 模块未能加载（查看 Network 面板是否有 404）",
+    "causeCorrupt": "<strong>OPFS 里的 .dryj 损坏</strong>—— Y.Doc 状态文件被截断 / 写坏。需要清空本地数据重启（连了 Drive 的话下次启动会从远端拉回）。",
+    "stackHint": "完整 stack 在浏览器 DevTools Console 里（标签 <code>[boot]</code>）。复制粘给我定位。",
+    "resetting": "正在清空…",
+    "reset": "清空本地数据并重新启动",
+    "resetHint": "会清掉 OPFS 里 dayrail-state.dryj，刷新后启动到空状态（连了 Drive 的话会优先从远端拉取已有快照）。",
+    "resetFailed": "清空失败：{message}",
+    "resetFailedHint": "最常见：还有另一个同源 tab 没关。先关掉再试；或在 DevTools Console 跑："
+  },
+  "dateRange": "{start}–{end}"
+}

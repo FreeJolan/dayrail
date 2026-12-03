@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { clsx } from 'clsx';
 import {
@@ -111,64 +112,77 @@ import {
 } from '@/lib/aiApiKey';
 import { ExternalAnchor } from './ExternalAnchor';
 import { MarkdownField } from './MarkdownField';
+import i18n, {
+  currentLanguage,
+  setAiLanguagePref,
+  setUiLanguagePref,
+  useAiLanguagePref,
+  useIntlLocale,
+  useUiLanguagePref,
+} from '@/i18n';
+import { formatDate } from '@/i18n/format';
 
 // ============ Appearance ============
 
 export function AppearanceSection() {
+  const { t } = useTranslation('settings');
   const [theme, setThemeState] = useState<ThemePref>(() => getThemePref());
   const setTheme = (next: ThemePref) => {
     setThemeState(next);
     applyTheme(next);
   };
-  const [lang, setLang] = useState<'auto' | 'zh-CN' | 'en'>('zh-CN');
+  const lang = useUiLanguagePref();
   const [timeFormat, setTimeFormat] = useState<'auto' | '24h' | 'ampm'>('auto');
 
   return (
     <SettingsSectionShell
       overline="Appearance"
-      title="外观"
-      description="主题、语言、显示偏好。跨设备同步前，这些选项存在本设备（device-local，见 §7.2.1）。"
+      title={t('appearance.title')}
+      description={t('appearance.description')}
     >
       <Row
-        label="主题"
-        description="跟随系统时随 OS prefers-color-scheme 实时切换。"
+        label={t('appearance.theme.label')}
+        description={t('appearance.theme.description')}
         control={
           <Segmented
             value={theme}
             onChange={setTheme}
             options={[
-              { key: 'system', label: '跟随系统' },
-              { key: 'light', label: '总是浅色' },
-              { key: 'dark', label: '总是深色' },
+              { key: 'system', label: t('appearance.followSystem') },
+              { key: 'light', label: t('appearance.theme.light') },
+              { key: 'dark', label: t('appearance.theme.dark') },
             ]}
           />
         }
       />
       <Row
-        label="界面语言"
-        description="首次启动读 navigator.language；此处覆盖。AI 输出语言在「AI 辅助」里独立设置。"
+        label={t('appearance.language.label')}
+        description={t('appearance.language.description')}
         control={
           <Segmented
             value={lang}
-            onChange={setLang}
+            onChange={setUiLanguagePref}
             options={[
-              { key: 'auto', label: '跟随系统' },
-              { key: 'zh-CN', label: '简体中文' },
+              { key: 'auto', label: t('appearance.followSystem') },
+              // Language names stay in their own script in every UI
+              // language, so someone who can't read the current UI can
+              // still find theirs.
+              { key: 'zh-CN', label: '简体中文' }, // i18n-ignore
               { key: 'en', label: 'English' },
             ]}
           />
         }
       />
       <Row
-        label="时间制"
-        description="应用内所有 HH:MM 的显示格式。跟随 locale 时 zh-CN 默认 24 小时，en-US 默认 AM/PM。"
+        label={t('appearance.timeFormat.label')}
+        description={t('appearance.timeFormat.description')}
         control={
           <Segmented
             value={timeFormat}
             onChange={setTimeFormat}
             options={[
-              { key: 'auto', label: '跟随 locale' },
-              { key: '24h', label: '24 小时' },
+              { key: 'auto', label: t('appearance.timeFormat.locale') },
+              { key: '24h', label: t('appearance.timeFormat.h24') },
               { key: 'ampm', label: 'AM/PM' },
             ]}
           />
@@ -185,6 +199,8 @@ export function AppearanceSection() {
 // field is part of the Y.Doc sync stream so a second device picks up
 // the same selection automatically.
 function HolidayRegionRow() {
+  // Also re-renders the dataset display names on a language switch.
+  const { t } = useTranslation('settings');
   const userProfile = useStore((s) => s.userProfile);
   const setEnabled = useStore((s) => s.setEnabledHolidayRegions);
   const enabled = resolveEnabledHolidayRegions(userProfile);
@@ -215,21 +231,24 @@ function HolidayRegionRow() {
       void setEnabled([partial]);
     } else {
       window.alert(
-        `未识别系统 region "${sys}"，请手选。当前可选：${allRegions.join(' · ')}`,
+        t('appearance.holidays.unknownRegion', {
+          region: sys,
+          options: allRegions.join(' · '),
+        }),
       );
     }
   };
   return (
     <Row
-      label="节假日"
-      description="勾选后，Cycle View / Calendar / Today Track 上会显示对应区域的节假日 chip。数据 bundle 在仓库里，每年 12 月由 PR 更新次年；详见 ERD §14.2。"
+      label={t('appearance.holidays.label')}
+      description={t('appearance.holidays.description')}
       control={
         <div className="flex flex-col items-end gap-1.5">
           <div className="flex flex-wrap items-center justify-end gap-1.5">
             {allRegions.map((r) => {
               const checked = enabled.includes(r);
               const label =
-                getHolidayDatasetDisplayName(r, 'zh-CN') ?? r;
+                getHolidayDatasetDisplayName(r, currentLanguage()) ?? r;
               return (
                 <button
                   key={r}
@@ -261,14 +280,14 @@ function HolidayRegionRow() {
               disabled={enabled.length === 0}
               className="rounded-sm px-2 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-ink-tertiary"
             >
-              关闭全部
+              {t('appearance.holidays.clearAll')}
             </button>
             <button
               type="button"
               onClick={matchSystem}
               className="rounded-sm px-2 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
             >
-              跟随系统 region
+              {t('appearance.holidays.matchSystem')}
             </button>
           </div>
         </div>
@@ -307,19 +326,12 @@ const SYNC_TAB_KEYS: SyncTabKey[] = [
   'export',
 ];
 
-const SYNC_TAB_LABELS: Record<SyncTabKey, string> = {
-  overview: '概览',
-  connect: '连接',
-  devices: '设备',
-  backup: '备份',
-  export: '导出',
-};
-
 function isSyncTabKey(s: string | null): s is SyncTabKey {
   return s !== null && (SYNC_TAB_KEYS as string[]).includes(s);
 }
 
 export function SyncSection() {
+  const { t } = useTranslation('settings');
   const status = useSyncStatus();
   const [params, setParams] = useSearchParams();
   const tabParam = params.get('tab');
@@ -338,8 +350,8 @@ export function SyncSection() {
   return (
     <SettingsSectionShell
       overline="Sync"
-      title="同步"
-      description="DayRail 无账号。Google Drive 同步把整份数据放到你自己 Google 账号下的隐藏空间（appdata），其它应用看不到；详见 ERD §7.6。"
+      title={t('sync.title')}
+      description={t('sync.description')}
     >
       <div className="pb-4">
         <Segmented
@@ -347,7 +359,7 @@ export function SyncSection() {
           onChange={setTab}
           options={SYNC_TAB_KEYS.map((k) => ({
             key: k,
-            label: SYNC_TAB_LABELS[k],
+            label: t(`sync.tabs.${k}`),
           }))}
         />
       </div>
@@ -362,6 +374,7 @@ export function SyncSection() {
 }
 
 function SyncOverviewTab({ connected }: { connected: boolean }) {
+  const { t } = useTranslation('settings');
   return (
     <div className="flex flex-col">
       <SyncStatusCard connected={connected} />
@@ -373,8 +386,7 @@ function SyncOverviewTab({ connected }: { connected: boolean }) {
         </div>
       ) : (
         <p className="pt-4 text-xs leading-relaxed text-ink-tertiary">
-          还没连接 Drive。去「连接」tab 完成首次授权，数据就会自动同步到你 Google
-          账号下的隐藏 appdata 空间。
+          {t('sync.overview.notConnected')}
         </p>
       )}
       <ConflictDemoSection />
@@ -401,11 +413,11 @@ function SyncConnectTab({ connected }: { connected: boolean }) {
 }
 
 function SyncDevicesTab({ connected }: { connected: boolean }) {
+  const { t } = useTranslation('settings');
   if (!connected) {
     return (
       <p className="text-xs leading-relaxed text-ink-tertiary">
-        还没连接 Drive。先去「连接」tab 完成首次授权，之后这里会列出所有同步过的设备
-        —— 包括这台。
+        {t('sync.devicesTab.notConnected')}
       </p>
     );
   }
@@ -413,12 +425,11 @@ function SyncDevicesTab({ connected }: { connected: boolean }) {
 }
 
 function SyncBackupTab({ connected }: { connected: boolean }) {
+  const { t } = useTranslation('settings');
   return (
     <div className="flex flex-col">
       <p className="pb-3 text-2xs leading-relaxed text-ink-tertiary">
-        本地 `.dryj` 快照是完整无损的二进制 round-trip 格式。下载 / 导入都是纯本机操作 ——
-        不依赖 Drive，即使云端坏了也能用。Drive 备份历史（下方）在连接 Drive 时显示，每次成功
-        push 自动滚一份，保留最近 14 条。
+        {t('sync.backupTab.intro')}
       </p>
       <DownloadSnapshotRow />
       <ImportSnapshotRow />
@@ -427,7 +438,7 @@ function SyncBackupTab({ connected }: { connected: boolean }) {
       {connected && (
         <div className="hairline-t mt-6 flex flex-col pt-4">
           <span className="pb-2 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            Drive 历史
+            {t('sync.backupTab.driveHistory')}
           </span>
           <BackupHistoryRow />
         </div>
@@ -437,12 +448,11 @@ function SyncBackupTab({ connected }: { connected: boolean }) {
 }
 
 function SyncExportTab() {
+  const { t } = useTranslation('settings');
   return (
     <div className="flex flex-col">
       <p className="pb-3 text-2xs leading-relaxed text-ink-tertiary">
-        把数据导出成其它软件能直接吃的格式 ——「作者跑路了我也能继续用我的数据」心智的真正闭环。
-        有损导出（DayRail 的模板 / Rail / 节奏概念其它工具不认），但反思 / 任务 /
-        已排期项的核心信息都带得出去。完整无损 round-trip 仍走「下载本地快照」(.dryj)。
+        {t('sync.exportTab.intro')}
       </p>
       <ExportReflectionsRow />
       <ExportTasksRow />
@@ -468,6 +478,7 @@ function ConflictDemoSection() {
 }
 
 function ExportReflectionsRow() {
+  const { t } = useTranslation('settings');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
@@ -486,7 +497,7 @@ function ExportReflectionsRow() {
         'Markdown',
         'md',
       );
-      if (ok) setHint('已导出');
+      if (ok) setHint(t('sync.export.exported'));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -495,8 +506,8 @@ function ExportReflectionsRow() {
   };
   return (
     <Row
-      label="反思 → Markdown"
-      description="所有 DailyReflection 按日期倒序拼成单个 .md 文件。Obsidian / Logseq / 任意笔记软件都能开。"
+      label={t('sync.export.reflections.label')}
+      description={t('sync.export.reflections.description')}
       control={
         <div className="flex flex-col items-end gap-1">
           <button
@@ -505,7 +516,9 @@ function ExportReflectionsRow() {
             disabled={busy}
             className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary disabled:opacity-50"
           >
-            {busy ? '生成中…' : '导出 .md'}
+            {busy
+              ? t('sync.export.generating')
+              : t('sync.export.reflections.button')}
           </button>
           {hint && (
             <span className="font-mono text-2xs text-ink-tertiary">{hint}</span>
@@ -520,6 +533,7 @@ function ExportReflectionsRow() {
 }
 
 function ExportTasksRow() {
+  const { t } = useTranslation('settings');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
@@ -538,7 +552,7 @@ function ExportTasksRow() {
         'CSV',
         'csv',
       );
-      if (ok) setHint('已导出');
+      if (ok) setHint(t('sync.export.exported'));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -547,8 +561,8 @@ function ExportTasksRow() {
   };
   return (
     <Row
-      label="任务 → CSV"
-      description="所有任务一行一条 · 列：date / line / title / status / priority / note / done_at 等。Excel / Google Sheets / 数据分析。"
+      label={t('sync.export.tasks.label')}
+      description={t('sync.export.tasks.description')}
       control={
         <div className="flex flex-col items-end gap-1">
           <button
@@ -557,7 +571,9 @@ function ExportTasksRow() {
             disabled={busy}
             className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary disabled:opacity-50"
           >
-            {busy ? '生成中…' : '导出 .csv'}
+            {busy
+              ? t('sync.export.generating')
+              : t('sync.export.tasks.button')}
           </button>
           {hint && (
             <span className="font-mono text-2xs text-ink-tertiary">{hint}</span>
@@ -572,6 +588,7 @@ function ExportTasksRow() {
 }
 
 function ExportScheduleRow() {
+  const { t } = useTranslation('settings');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
@@ -590,7 +607,7 @@ function ExportScheduleRow() {
         'iCalendar',
         'ics',
       );
-      if (ok) setHint('已导出');
+      if (ok) setHint(t('sync.export.exported'));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -599,8 +616,8 @@ function ExportScheduleRow() {
   };
   return (
     <Row
-      label="日程 → iCal"
-      description="已绑 Rail 的任务（Mode A）每条变成一个 VEVENT，按 Rail 时间窗口生成 DTSTART / DTEND。macOS Calendar / Google Calendar 直接 import。Mode B 自由时间 + 未排期任务不在内。"
+      label={t('sync.export.schedule.label')}
+      description={t('sync.export.schedule.description')}
       control={
         <div className="flex flex-col items-end gap-1">
           <button
@@ -609,7 +626,9 @@ function ExportScheduleRow() {
             disabled={busy}
             className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary disabled:opacity-50"
           >
-            {busy ? '生成中…' : '导出 .ics'}
+            {busy
+              ? t('sync.export.generating')
+              : t('sync.export.schedule.button')}
           </button>
           {hint && (
             <span className="font-mono text-2xs text-ink-tertiary">{hint}</span>
@@ -624,6 +643,7 @@ function ExportScheduleRow() {
 }
 
 function SyncStatusCard({ connected }: { connected: boolean }) {
+  const { t } = useTranslation('settings');
   const status = useSyncStatus();
   const canReauthenticate =
     connected &&
@@ -631,15 +651,20 @@ function SyncStatusCard({ connected }: { connected: boolean }) {
       (status.phase.kind === 'error' &&
         status.phase.message.includes('NEEDS_RECONNECT')));
   const lastText = (() => {
-    if (status.phase.kind === 'syncing') return '正在同步…';
-    if (status.phase.kind === 'error') return `同步失败：${status.phase.message}`;
+    if (status.phase.kind === 'syncing') return t('sync.status.syncing');
+    if (status.phase.kind === 'error')
+      return t('sync.status.failed', { message: status.phase.message });
     if (status.phase.kind === 'offline') return status.phase.message;
-    if (status.dirtyCount > 0) return `本地有 ${status.dirtyCount} 处改动尚未推送`;
+    if (status.dirtyCount > 0)
+      return t('sync.status.dirty', { count: status.dirtyCount });
     if (status.lastSync) {
-      return `最近一次同步 · ${fmtRelativeMs(Date.now() - status.lastSync.at)} · ${status.lastSync.label}`;
+      return t('sync.status.lastSync', {
+        ago: fmtRelativeMs(Date.now() - status.lastSync.at),
+        device: status.lastSync.label,
+      });
     }
-    if (connected) return '已连接，等待第一次同步';
-    return 'DayRail 目前只存在本设备。';
+    if (connected) return t('sync.status.waitingFirst');
+    return t('sync.status.localOnly');
   })();
   return (
     <div
@@ -664,7 +689,7 @@ function SyncStatusCard({ connected }: { connected: boolean }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="text-sm font-medium text-ink-primary">
-          {connected ? 'Google Drive · appdata' : '未连接'}
+          {connected ? 'Google Drive · appdata' : t('sync.status.notConnected')}
         </span>
         <span className="text-xs text-ink-tertiary">{lastText}</span>
       </div>
@@ -683,6 +708,7 @@ type ConnectPhase =
   | { kind: 'pushing-initial' };
 
 function ConnectDrivePanel() {
+  const { t } = useTranslation('settings');
   const [phase, setPhase] = useState<ConnectPhase>({ kind: 'idle' });
   const [err, setErr] = useState<string | null>(null);
 
@@ -813,20 +839,20 @@ function ConnectDrivePanel() {
   const buttonLabel = (() => {
     switch (phase.kind) {
       case 'authorizing':
-        return '正在打开 Google 同意页…';
+        return t('sync.connect.authorizing');
       case 'probing':
-        return '正在检查云端…';
+        return t('sync.connect.probing');
       case 'pushing-initial':
-        return '正在创建初始快照…';
+        return t('sync.connect.pushingInitial');
       default:
-        return '连接 Google Drive';
+        return t('sync.connect.button');
     }
   })();
 
   return (
     <div className="flex flex-col gap-3 pt-4">
       <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-        连接后端
+        {t('sync.connect.heading')}
       </span>
       <button
         type="button"
@@ -838,7 +864,7 @@ function ConnectDrivePanel() {
         <div className="flex flex-col">
           <span className="text-sm font-medium text-ink-primary">{buttonLabel}</span>
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            OAuth · 一次同意 · 之后静默续期
+            {t('sync.connect.oauthHint')}
           </span>
         </div>
       </button>
@@ -848,7 +874,7 @@ function ConnectDrivePanel() {
         </p>
       )}
       <p className="text-2xs text-ink-tertiary">
-        其它后端（iCloud / WebDAV）尚未支持，见 ERD §7.6 停车列表。
+        {t('sync.connect.otherBackends')}
       </p>
 
       {phase.kind === 'remote-exists' && (
@@ -863,8 +889,8 @@ function ConnectDrivePanel() {
         <ConnectStatusModal
           text={
             phase.kind === 'pulling'
-              ? '正在拉取云端数据…'
-              : '正在覆盖远端…'
+              ? t('sync.connect.pulling')
+              : t('sync.connect.overwriting')
           }
         />
       )}
@@ -883,6 +909,8 @@ function ConnectChoiceModal({
   onOverwrite: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('settings');
+  const locale = useIntlLocale();
   return (
     <div
       role="dialog"
@@ -892,17 +920,24 @@ function ConnectChoiceModal({
       <div className="w-full max-w-lg rounded-md bg-surface-0 px-5 py-5 shadow-xl">
         <div className="flex flex-col gap-1">
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            云端已有 DayRail 数据
+            {t('sync.choice.heading')}
           </span>
           <p className="text-sm text-ink-primary">
-            来自{' '}
-            <span className="text-ink-secondary">{remote.deviceLabel ?? '另一台设备'}</span>
-            ，最近编辑：
-            <span className="text-ink-secondary"> {fmtAbsoluteIso(remote.modifiedTime)}</span>
-            。
+            <Trans
+              t={t}
+              i18nKey="sync.choice.from"
+              values={{
+                device: remote.deviceLabel ?? t('sync.anotherDevice'),
+                time: fmtAbsoluteIso(remote.modifiedTime, locale),
+              }}
+              components={{
+                device: <span className="text-ink-secondary" />,
+                time: <span className="text-ink-secondary" />,
+              }}
+            />
           </p>
           <p className="text-2xs text-ink-tertiary">
-            选择如何处理。在做出选择前 DayRail 不会动你的本地数据。
+            {t('sync.choice.hint')}
           </p>
         </div>
         <div className="mt-4 flex flex-col gap-2">
@@ -912,21 +947,21 @@ function ConnectChoiceModal({
             autoFocus
             className="rounded-md bg-ink-primary px-3 py-2 text-xs font-medium text-surface-0 transition hover:brightness-95"
           >
-            拉取云端（推荐 · 把云端数据当本地）
+            {t('sync.choice.pull')}
           </button>
           <button
             type="button"
             onClick={onOverwrite}
             className="rounded-md bg-surface-2 px-3 py-2 text-xs font-medium text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary"
           >
-            用本地覆盖云端（先把云端下载留底）
+            {t('sync.choice.overwrite')}
           </button>
           <button
             type="button"
             onClick={onCancel}
             className="rounded-md px-3 py-2 text-xs font-medium text-ink-tertiary transition hover:text-ink-secondary"
           >
-            取消连接
+            {t('sync.choice.cancel')}
           </button>
         </div>
       </div>
@@ -957,17 +992,18 @@ function ConnectStatusModal({ text }: { text: string }) {
 // edits are on Drive before closing the window. The modal handles
 // the push + retry + "leave anyway" branches.
 function SafeQuitRow() {
+  const { t } = useTranslation('settings');
   const status = useSyncStatus();
   const onSafeQuit = () => {
     syncStore.setShowDepartureGate(true);
   };
   return (
     <Row
-      label="安全退出"
+      label={t('sync.safeQuit.label')}
       description={
         status.dirtyCount > 0
-          ? `点一下确认你最近的 ${status.dirtyCount} 个改动都已经传到 Drive · 之后再关窗口`
-          : '点一下确认你最近的改动都已经传到 Drive · 之后再关窗口'
+          ? t('sync.safeQuit.descriptionCount', { count: status.dirtyCount })
+          : t('sync.safeQuit.description')
       }
       control={
         <button
@@ -975,7 +1011,7 @@ function SafeQuitRow() {
           onClick={onSafeQuit}
           className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
-          检查再退出
+          {t('sync.safeQuit.button')}
         </button>
       }
     />
@@ -989,6 +1025,7 @@ function SafeQuitRow() {
 // untouched; if the peer reopens DayRail later it'll write a fresh
 // heartbeat and reappear here).
 function ConnectedDevicesPanel() {
+  const { t } = useTranslation('settings');
   const [heartbeats, setHeartbeats] = useState<DeviceHeartbeat[]>([]);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -1016,9 +1053,7 @@ function ConnectedDevicesPanel() {
   const onRemove = async (deviceId: string) => {
     if (
       typeof window !== 'undefined' &&
-      !window.confirm(
-        '把这台设备从同步列表里移除？\n它本地的数据不会动 · 如果之后它再打开 DayRail，会自己重新出现。',
-      )
+      !window.confirm(t('sync.devices.removeConfirm'))
     ) {
       return;
     }
@@ -1044,12 +1079,12 @@ function ConnectedDevicesPanel() {
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col">
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            已连接设备
+            {t('sync.devices.heading')}
           </span>
           <span className="text-2xs text-ink-tertiary">
             {peers.length === 0
-              ? '只有这台设备在同步'
-              : `这台 + 另 ${peers.length} 台设备`}
+              ? t('sync.devices.onlySelf')
+              : t('sync.devices.selfAndPeers', { count: peers.length })}
           </span>
         </div>
         <button
@@ -1058,7 +1093,7 @@ function ConnectedDevicesPanel() {
           disabled={loading}
           className="rounded-md bg-surface-1 px-2.5 py-1 text-2xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary disabled:opacity-50"
         >
-          {loading ? '查询中…' : '刷新'}
+          {loading ? t('sync.devices.loading') : t('sync.devices.refresh')}
         </button>
       </div>
       {err ? <p className="text-xs text-warn">{err}</p> : null}
@@ -1067,15 +1102,20 @@ function ConnectedDevicesPanel() {
           <div className="flex min-w-0 flex-col">
             <span className="text-sm text-ink-primary">
               {selfLabel}{' '}
-              <span className="text-2xs text-ink-tertiary">· 这台</span>
+              <span className="text-2xs text-ink-tertiary">
+                {t('sync.devices.thisDevice')}
+              </span>
             </span>
             {selfHb ? (
               <span className="text-2xs text-ink-tertiary">
-                上次活动 {selfHb.lastActivityAt} · 上次传 {selfHb.lastPushedAt}
+                {t('sync.devices.activity', {
+                  activity: selfHb.lastActivityAt,
+                  pushed: selfHb.lastPushedAt,
+                })}
               </span>
             ) : (
               <span className="text-2xs text-ink-tertiary">
-                还没传过 · 第一次成功 push 后这里会显示
+                {t('sync.devices.notPushedYet')}
               </span>
             )}
           </div>
@@ -1088,7 +1128,10 @@ function ConnectedDevicesPanel() {
             <div className="flex min-w-0 flex-col">
               <span className="text-sm text-ink-primary">{hb.deviceName}</span>
               <span className="text-2xs text-ink-tertiary">
-                上次活动 {hb.lastActivityAt} · 上次传 {hb.lastPushedAt}
+                {t('sync.devices.activity', {
+                  activity: hb.lastActivityAt,
+                  pushed: hb.lastPushedAt,
+                })}
               </span>
             </div>
             <button
@@ -1097,7 +1140,9 @@ function ConnectedDevicesPanel() {
               disabled={removingId === hb.deviceId}
               className="shrink-0 rounded-md px-2.5 py-1 text-2xs text-ink-tertiary transition hover:text-warn disabled:opacity-50"
             >
-              {removingId === hb.deviceId ? '正在移除…' : '移除这台'}
+              {removingId === hb.deviceId
+                ? t('sync.devices.removing')
+                : t('sync.devices.remove')}
             </button>
           </li>
         ))}
@@ -1115,6 +1160,7 @@ function ConnectedDevicesPanel() {
 // corrupting lastPulled state. Caller (ConflictDemoSection) gates
 // on `import.meta.env.DEV` so the prod bundle drops this entirely.
 function ConflictDemoRow() {
+  const { t } = useTranslation('settings');
   const onTrigger = () => {
     // Empty remote bytes = valid Y.Doc serialization with no top-
     // level types. Carried for shape consistency only; the Apply
@@ -1131,9 +1177,9 @@ function ConflictDemoRow() {
           storeKey: 'tasks',
           entityId: 'demo-task-001',
           field: 'title',
-          baseValue: '完成季度计划',
-          localValue: '完成 v1.0 sync 重审',
-          remoteValue: '完成季度计划 (rev)',
+          baseValue: t('sync.conflictDemo.baseTitle'),
+          localValue: t('sync.conflictDemo.localTitle'),
+          remoteValue: t('sync.conflictDemo.remoteTitle'),
         },
         {
           storeKey: 'tasks',
@@ -1149,15 +1195,18 @@ function ConflictDemoRow() {
           field: '__entity__',
           baseValue: undefined,
           localValue: null, // null = "本地已删除"
-          remoteValue: { id: 'demo-task-002', title: '远端编辑过的任务' },
+          remoteValue: {
+            id: 'demo-task-002',
+            title: t('sync.conflictDemo.remoteTask'),
+          },
         },
         {
           storeKey: 'reflections',
           entityId: 'demo-reflection-2026-05-10',
           field: 'body',
-          baseValue: '原本的反思内容',
-          localValue: '我改写的本地反思内容，比较长一点试试看截断效果 lorem ipsum dolor sit amet…',
-          remoteValue: '另一台设备改的远端反思内容',
+          baseValue: t('sync.conflictDemo.baseReflection'),
+          localValue: t('sync.conflictDemo.localReflection'),
+          remoteValue: t('sync.conflictDemo.remoteReflection'),
         },
         {
           storeKey: 'lines',
@@ -1172,15 +1221,15 @@ function ConflictDemoRow() {
   };
   return (
     <Row
-      label="试看冲突 UI（dev only）"
-      description="合成假冲突触发 SyncConflictPanel · 用来验证 UX · 应用并推送会短路掉，不写本地不动 Drive。"
+      label={t('sync.conflictDemo.label')}
+      description={t('sync.conflictDemo.description')}
       control={
         <button
           type="button"
           onClick={onTrigger}
           className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
-          打开演示
+          {t('sync.conflictDemo.button')}
         </button>
       }
     />
@@ -1193,6 +1242,8 @@ function ConflictDemoRow() {
 // Reads Drive metadata (no body fetch) on mount + on manual refresh
 // + after every successful sync (via syncStore subscription).
 function RemoteStatePanel() {
+  const { t } = useTranslation('settings');
+  const locale = useIntlLocale();
   const status = useSyncStatus();
   const [remote, setRemote] = useState<RemoteMeta | null>(null);
   const [summary, setSummary] = useState<{
@@ -1239,13 +1290,15 @@ function RemoteStatePanel() {
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col">
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            远端状态
+            {t('sync.remote.heading')}
           </span>
           <span className="text-2xs text-ink-tertiary">
             {lastFetchAt
-              ? `读取于 ${fmtRelativeMs(Date.now() - lastFetchAt)}`
-              : '尚未读取'}
-            {loading && ' · 读取中…'}
+              ? t('sync.remote.fetchedAt', {
+                  ago: fmtRelativeMs(Date.now() - lastFetchAt),
+                })
+              : t('sync.remote.notFetched')}
+            {loading && t('sync.remote.fetchingSuffix')}
           </span>
         </div>
         <button
@@ -1254,26 +1307,32 @@ function RemoteStatePanel() {
           disabled={loading}
           className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary disabled:opacity-50"
         >
-          {loading ? '读取中…' : '刷新'}
+          {loading ? t('sync.remote.fetching') : t('sync.remote.refresh')}
         </button>
       </div>
 
       {err && (
         <p className="rounded-sm bg-surface-1 px-3 py-2 text-2xs text-warn">
-          读取失败：{err}
+          {t('sync.remote.fetchFailed', { message: err })}
         </p>
       )}
 
       <VerdictBanner verdict={verdict} />
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <KvBlock title="远端 · canonical">
+        <KvBlock title={t('sync.remote.remoteTitle')}>
           {!remote ? (
-            <KvLine k="状态" v="远端尚无主文件（首次推送后出现）" />
+            <KvLine
+              k={t('sync.remote.status')}
+              v={t('sync.remote.noCanonical')}
+            />
           ) : (
             <>
-              <KvLine k="文件" v="dayrail-snapshot.dryj" mono />
-              <KvLine k="修改时间" v={fmtAbsoluteIso(remote.modifiedTime)} />
+              <KvLine k={t('sync.remote.file')} v="dayrail-snapshot.dryj" mono />
+              <KvLine
+                k={t('sync.remote.modified')}
+                v={fmtAbsoluteIso(remote.modifiedTime, locale)}
+              />
               <KvLine k="snapshotId" v={shortId(remote.snapshotId)} mono title={remote.snapshotId} />
               {remote.parentSnapshotId && (
                 <KvLine
@@ -1283,42 +1342,58 @@ function RemoteStatePanel() {
                   title={remote.parentSnapshotId}
                 />
               )}
-              <KvLine k="写入设备" v={remote.deviceLabel ?? '未知'} />
               <KvLine
-                k="大小"
+                k={t('sync.remote.writer')}
+                v={remote.deviceLabel ?? t('sync.remote.unknown')}
+              />
+              <KvLine
+                k={t('sync.remote.size')}
                 v={remote.sizeBytes !== undefined ? fmtBytes(remote.sizeBytes) : '—'}
               />
             </>
           )}
         </KvBlock>
-        <KvBlock title="本地 · lineage">
+        <KvBlock title={t('sync.remote.localTitle')}>
           <KvLine
             k="lastPulledSnapshotId"
             v={localLastPulled ? shortId(localLastPulled) : '—'}
             mono
             title={localLastPulled ?? undefined}
           />
-          <KvLine k="未推送改动" v={`${localDirty} 处`} />
           <KvLine
-            k="最近同步"
+            k={t('sync.remote.unpushed')}
+            v={t('sync.remote.unpushedValue', { count: localDirty })}
+          />
+          <KvLine
+            k={t('sync.remote.lastSync')}
             v={
               status.lastSync
                 ? `${fmtRelativeMs(Date.now() - status.lastSync.at)} · ${status.lastSync.label}`
-                : '尚未同步'
+                : t('sync.remote.notSynced')
             }
           />
-          <KvLine k="本机设备名" v={status.deviceLabel} />
+          <KvLine k={t('sync.remote.deviceName')} v={status.deviceLabel} />
         </KvBlock>
       </div>
 
       {summary && (
         <div className="flex items-center justify-between rounded-sm bg-surface-1 px-3 py-2 text-2xs text-ink-secondary">
           <span>
-            历史快照：<span className="font-mono">{summary.historyCount} / 14</span>
-            {!summary.canonicalPresent && ' · 主文件缺失'}
+            <Trans
+              t={t}
+              i18nKey="sync.remote.history"
+              values={{ count: summary.historyCount }}
+              components={{ mono: <span className="font-mono" /> }}
+            />
+            {!summary.canonicalPresent && t('sync.remote.canonicalMissing')}
           </span>
           <span>
-            合计大小：<span className="font-mono">{fmtBytes(summary.totalSizeBytes)}</span>
+            <Trans
+              t={t}
+              i18nKey="sync.remote.totalSize"
+              values={{ size: fmtBytes(summary.totalSizeBytes) }}
+              components={{ mono: <span className="font-mono" /> }}
+            />
           </span>
         </div>
       )}
@@ -1330,7 +1405,12 @@ type Verdict =
   | { kind: 'no-remote' }
   | { kind: 'in-sync' }
   | { kind: 'local-ahead'; n: number }
-  | { kind: 'remote-ahead'; remoteDevice: string; localPending: number }
+  | {
+      kind: 'remote-ahead';
+      /** Device that wrote the remote copy; null when unrecorded. */
+      remoteDevice: string | null;
+      localPending: number;
+    }
   | { kind: 'unknown' };
 
 function deriveVerdict(
@@ -1347,44 +1427,48 @@ function deriveVerdict(
   // on pull — no diverged surface needed.
   return {
     kind: 'remote-ahead',
-    remoteDevice: remote.deviceLabel ?? '另一台设备',
+    remoteDevice: remote.deviceLabel ?? null,
     localPending: localDirty,
   };
 }
 
 function VerdictBanner({ verdict }: { verdict: Verdict }) {
+  const { t } = useTranslation('settings');
   const { tone, dot, text } = (() => {
     switch (verdict.kind) {
       case 'no-remote':
         return {
           tone: 'idle',
           dot: 'bg-ink-tertiary',
-          text: '远端尚无主文件 · 第一次推送后会创建',
+          text: t('sync.verdict.noRemote'),
         };
       case 'in-sync':
-        return { tone: 'ok', dot: 'bg-ink-secondary', text: '✓ 本地与远端一致' };
+        return { tone: 'ok', dot: 'bg-ink-secondary', text: t('sync.verdict.inSync') };
       case 'local-ahead':
         return {
           tone: 'pending',
           dot: 'bg-warn/70',
-          text: `本地领先 ${verdict.n} 处 · 下次同步会推送`,
+          text: t('sync.verdict.localAhead', { count: verdict.n }),
         };
       case 'remote-ahead': {
-        const localNote =
-          verdict.localPending > 0
-            ? `本地还有 ${verdict.localPending} 处未推送（CRDT 自动合并，不会丢）`
-            : '下次启动会拉取';
+        const device = verdict.remoteDevice ?? t('sync.anotherDevice');
         return {
           tone: 'pending',
           dot: 'bg-warn/70',
-          text: `远端较新 · 来自 ${verdict.remoteDevice} · ${localNote}`,
+          text:
+            verdict.localPending > 0
+              ? t('sync.verdict.remoteAheadPending', {
+                  device,
+                  count: verdict.localPending,
+                })
+              : t('sync.verdict.remoteAhead', { device }),
         };
       }
       case 'unknown':
         return {
           tone: 'idle',
           dot: 'bg-ink-tertiary',
-          text: '远端文件存在但缺 lineage 元数据（可能是旧版本写的，下次推送后会自动修正）',
+          text: t('sync.verdict.unknown'),
         };
     }
   })();
@@ -1461,6 +1545,7 @@ function fmtBytes(n: number): string {
 }
 
 function DeviceLabelRow() {
+  const { t } = useTranslation('settings');
   // Track the user override separately from the resolved display
   // value. Empty override input → fall back through autoDetected →
   // UA-derived. This way clearing the input restores the default
@@ -1475,8 +1560,8 @@ function DeviceLabelRow() {
   };
   return (
     <Row
-      label="本设备名"
-      description="显示给其他设备看的标签。桌面端默认是机器主机名（如 FreeJolan-MBP）；PWA 默认是按 UA 推断。留空恢复默认。"
+      label={t('sync.deviceLabel.label')}
+      description={t('sync.deviceLabel.description')}
       control={
         <TextField
           value={override}
@@ -1492,6 +1577,7 @@ function DeviceLabelRow() {
  *  wrapper section. The state lives in the OS-side autostart entry,
  *  not in Y.Doc / localStorage: it's per-device and per-OS-user. */
 function AutostartRow() {
+  const { t } = useTranslation('settings');
   const [enabled, setEnabled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Hydrate from the OS-side autostart registration on mount.
@@ -1533,13 +1619,18 @@ function AutostartRow() {
   };
   return (
     <Row
-      label="开机自启动"
+      label={t('advanced.autostart.label')}
       description={
         <>
-          登录系统时自动启动 DayRail，<strong>在后台启动</strong>（dock
-          / menubar 显示图标，主窗口不弹）。点击 dock 图标才显示窗口。
+          <Trans
+            t={t}
+            i18nKey="advanced.autostart.description"
+            components={{ strong: <strong /> }}
+          />
           {error && (
-            <span className="block text-warn"> · 操作失败: {error}</span>
+            <span className="block text-warn">
+              {t('advanced.autostart.failed', { message: error })}
+            </span>
           )}
         </>
       }
@@ -1554,6 +1645,7 @@ function AutostartRow() {
 }
 
 function BootSyncChoiceRow() {
+  const { t } = useTranslation('settings');
   const [choice, setChoice] = useState<BootSyncChoice>(() => getBootSyncChoice());
   const persist = (next: BootSyncChoice) => {
     setChoice(next);
@@ -1561,15 +1653,15 @@ function BootSyncChoiceRow() {
   };
   return (
     <Row
-      label="启动时同步"
-      description="冷启动时如果云端较新（且本地无未同步改动）的处理方式。本地有未同步改动时永远会显式弹冲突卡片。"
+      label={t('sync.bootChoice.label')}
+      description={t('sync.bootChoice.description')}
       control={
         <Segmented
           value={choice}
           onChange={persist}
           options={[
-            { key: 'auto-pull', label: '自动拉取最新' },
-            { key: 'ask', label: '每次问我' },
+            { key: 'auto-pull', label: t('sync.bootChoice.autoPull') },
+            { key: 'ask', label: t('sync.bootChoice.ask') },
           ]}
         />
       }
@@ -1578,6 +1670,7 @@ function BootSyncChoiceRow() {
 }
 
 function SyncNowRow() {
+  const { t } = useTranslation('settings');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
@@ -1588,11 +1681,11 @@ function SyncNowRow() {
     try {
       const outcome = await runManualSync();
       if (outcome.kind === 'offline') {
-        setErr('当前离线或 Drive 不可达');
+        setErr(t('sync.syncNow.offline'));
       } else if (outcome.kind === 'noop') {
-        setHint('已是最新');
+        setHint(t('sync.syncNow.upToDate'));
       } else if (outcome.kind === 'pulled') {
-        setHint('已合并云端改动');
+        setHint(t('sync.syncNow.pulled'));
       }
       // 'pushed' falls through silently — the topbar status row +
       // last-sync timestamp already reflect the result.
@@ -1604,8 +1697,8 @@ function SyncNowRow() {
   };
   return (
     <Row
-      label="立即同步"
-      description="手动触发一次双向同步：先探测远端，远端有更新则拉取（必要时弹冲突卡），否则推送本地改动。"
+      label={t('sync.syncNow.label')}
+      description={t('sync.syncNow.description')}
       control={
         <div className="flex flex-col items-end gap-1">
           <button
@@ -1614,7 +1707,7 @@ function SyncNowRow() {
             disabled={busy}
             className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary disabled:opacity-50"
           >
-            {busy ? '同步中…' : '立即同步'}
+            {busy ? t('sync.syncNow.busy') : t('sync.syncNow.button')}
           </button>
           {hint && (
             <span className="font-mono text-2xs text-ink-tertiary">{hint}</span>
@@ -1629,16 +1722,18 @@ function SyncNowRow() {
 }
 
 function ReconnectDriveRow() {
+  const { t } = useTranslation('settings');
   return (
     <Row
-      label="重新认证 Google Drive"
-      description="授权过期或同步持续离线时，重新打开 Google 登录。本地数据和现有同步设置不会被清除。"
+      label={t('sync.reconnect.label')}
+      description={t('sync.reconnect.description')}
       control={<ReconnectDriveControl />}
     />
   );
 }
 
 function ReconnectDriveControl({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation('settings');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
@@ -1653,16 +1748,16 @@ function ReconnectDriveControl({ compact = false }: { compact?: boolean }) {
       await verifyIdentityAfterConnect();
 
       if (syncStore.getSnapshot().pendingIdentityMismatch) {
-        setHint('已完成授权，请确认登录账号');
+        setHint(t('sync.reconnect.checkAccount'));
         return;
       }
 
       clearSyncProbeSuppressed();
       const outcome = await runManualSync();
       if (outcome.kind === 'offline') {
-        setErr('授权已完成，但仍无法连接 Drive，请检查网络后重试。');
+        setErr(t('sync.reconnect.stillOffline'));
       } else {
-        setHint('已重新授权并检查同步');
+        setHint(t('sync.reconnect.done'));
       }
     } catch (e) {
       setErr((e as Error).message);
@@ -1684,7 +1779,7 @@ function ReconnectDriveControl({ compact = false }: { compact?: boolean }) {
             : 'bg-surface-1 text-ink-secondary hover:bg-surface-2 hover:text-ink-primary',
         )}
       >
-        {busy ? '正在打开 Google 登录…' : '重新认证'}
+        {busy ? t('sync.reconnect.busy') : t('sync.reconnect.button')}
       </button>
       {hint && (
         <span className="font-mono text-2xs text-ink-tertiary">{hint}</span>
@@ -1704,9 +1799,10 @@ function ReconnectDriveControl({ compact = false }: { compact?: boolean }) {
 }
 
 function DisconnectRow() {
+  const { t } = useTranslation('settings');
   const [busy, setBusy] = useState(false);
   const onClick = async () => {
-    if (!window.confirm('断开 Google Drive 连接？\n\n本地数据不受影响。')) return;
+    if (!window.confirm(t('sync.disconnect.confirm'))) return;
     setBusy(true);
     try {
       await disconnectDrive();
@@ -1726,8 +1822,8 @@ function DisconnectRow() {
   };
   return (
     <Row
-      label="断开连接"
-      description="撤销 OAuth 授权。本地数据保留；下次同步前需要重新授权。"
+      label={t('sync.disconnect.label')}
+      description={t('sync.disconnect.description')}
       control={
         <button
           type="button"
@@ -1735,7 +1831,7 @@ function DisconnectRow() {
           disabled={busy}
           className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary disabled:opacity-50"
         >
-          {busy ? '断开中…' : '断开'}
+          {busy ? t('sync.disconnect.busy') : t('sync.disconnect.button')}
         </button>
       }
     />
@@ -1748,6 +1844,7 @@ function DisconnectRow() {
 // before risky operations (mass deletes, schema upgrades) or as a
 // pre-flight backup separate from Drive's rolling 14-snapshot history.
 function DownloadSnapshotRow() {
+  const { t } = useTranslation('settings');
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -1765,10 +1862,10 @@ function DownloadSnapshotRow() {
           '@/lib/sync/backupController'
         );
         const ok = await exportLocalSnapshotToUserPath();
-        if (ok) setHint('已导出');
+        if (ok) setHint(t('sync.export.exported'));
       } else {
         const filename = exportDryjSnapshot(getDeviceId(), getDeviceLabel());
-        setHint(`已下载 ${filename}`);
+        setHint(t('sync.snapshot.downloaded', { filename }));
       }
     } catch (e) {
       setErr((e as Error).message);
@@ -1778,8 +1875,8 @@ function DownloadSnapshotRow() {
   };
   return (
     <Row
-      label="下载本地快照"
-      description="把当前本地 Y.Doc 导出成 .dryj 二进制文件留底。桌面端会让你选保存位置；可通过下方「从快照导入」原样恢复。"
+      label={t('sync.snapshot.label')}
+      description={t('sync.snapshot.description')}
       control={
         <div className="flex flex-col items-end gap-1">
           <button
@@ -1788,7 +1885,7 @@ function DownloadSnapshotRow() {
             disabled={busy}
             className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary disabled:opacity-50"
           >
-            {busy ? '生成中…' : '下载 .dryj'}
+            {busy ? t('sync.export.generating') : t('sync.snapshot.button')}
           </button>
           {hint && (
             <span className="font-mono text-2xs text-ink-tertiary">{hint}</span>
@@ -1820,9 +1917,10 @@ function DownloadSnapshotRow() {
 // paths both land here so a phrasing change (e.g. wording softening,
 // translation pass) only needs editing once.
 const importConfirmMessage = (filename: string): string =>
-  `用 "${filename}" 替换本地数据？\n\n会先把当前本地清空再载入快照，然后页面会自动刷新。建议先点「下载本地快照」留底。`;
+  i18n.t('settings:sync.import.confirm', { filename });
 
 function ImportSnapshotRow() {
+  const { t } = useTranslation('settings');
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -1884,8 +1982,8 @@ function ImportSnapshotRow() {
   };
   return (
     <Row
-      label="从快照导入"
-      description="选一个 .dryj 文件（迁移脚本产物 / 历史快照下载 / 上方刚下载的留底），覆盖本地数据。"
+      label={t('sync.import.label')}
+      description={t('sync.import.description')}
       control={
         <div className="flex flex-col items-end gap-1">
           <input
@@ -1901,7 +1999,7 @@ function ImportSnapshotRow() {
             disabled={busy}
             className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary disabled:opacity-50"
           >
-            {busy ? '导入中…' : '选择 .dryj'}
+            {busy ? t('sync.import.busy') : t('sync.import.button')}
           </button>
           {err && (
             <span className="font-mono text-2xs text-warn">{err}</span>
@@ -1930,6 +2028,7 @@ function ImportSnapshotRow() {
 // tune the retention count. Both persist to localStorage (backupPrefs)
 // and are read by backupController before each backup_* invoke.
 function BackupConfigRows() {
+  const { t } = useTranslation('settings');
   const [dir, setDir] = useState<string | null>(() => getBackupDir());
   const [defaultDir, setDefaultDir] = useState<string | null>(null);
   const [maxCount, setMaxCount] = useState<number>(() => getBackupMaxCount());
@@ -1959,7 +2058,7 @@ function BackupConfigRows() {
     try {
       const { open } = await import('@tauri-apps/plugin-dialog');
       const chosen = await open({
-        title: '选择备份文件夹',
+        title: t('sync.backupConfig.pickTitle'),
         directory: true,
         defaultPath: dir ?? defaultDir ?? undefined,
       });
@@ -1986,11 +2085,13 @@ function BackupConfigRows() {
   return (
     <>
       <Row
-        label="备份目录"
+        label={t('sync.backupConfig.dirLabel')}
         description={
           dir
-            ? `当前 · ${dir}`
-            : `默认 · 应用数据目录${defaultDir ? `（${defaultDir}）` : ''}`
+            ? t('sync.backupConfig.dirCurrent', { dir })
+            : defaultDir
+              ? t('sync.backupConfig.dirDefaultWithPath', { dir: defaultDir })
+              : t('sync.backupConfig.dirDefault')
         }
         control={
           <div className="flex items-center gap-1.5">
@@ -2000,7 +2101,7 @@ function BackupConfigRows() {
               disabled={picking}
               className={smallBtn}
             >
-              {picking ? '…' : '更改…'}
+              {picking ? '…' : t('sync.backupConfig.change')}
             </button>
             {dir && (
               <button
@@ -2008,15 +2109,18 @@ function BackupConfigRows() {
                 onClick={() => setBackupDir(null)}
                 className={smallBtn}
               >
-                恢复默认
+                {t('sync.backupConfig.resetDefault')}
               </button>
             )}
           </div>
         }
       />
       <Row
-        label="最多保留备份数"
-        description={`超过此数量时，最旧的自动备份会在下次备份时被删除（${MIN_MAX_BACKUPS}–${MAX_MAX_BACKUPS}）。`}
+        label={t('sync.backupConfig.maxLabel')}
+        description={t('sync.backupConfig.maxDescription', {
+          min: MIN_MAX_BACKUPS,
+          max: MAX_MAX_BACKUPS,
+        })}
         control={
           <input
             type="number"
@@ -2037,6 +2141,8 @@ function BackupConfigRows() {
 }
 
 function AutoBackupListRow() {
+  const { t } = useTranslation('settings');
+  const locale = useIntlLocale();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<BackupEntry[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -2059,7 +2165,7 @@ function AutoBackupListRow() {
   const restore = async (entry: BackupEntry) => {
     if (
       !window.confirm(
-        `用 "${entry.filename}" 替换本地数据？\n\n会先把当前本地清空再载入这份备份，然后页面会自动刷新。当前本地数据会先被自动备份一份（pre-import），所以这步可以反悔。`,
+        t('sync.autoBackup.restoreConfirm', { filename: entry.filename }),
       )
     ) {
       return;
@@ -2095,7 +2201,7 @@ function AutoBackupListRow() {
   const remove = async (entry: BackupEntry) => {
     if (
       !window.confirm(
-        `删除自动备份 "${entry.filename}"？这个操作不可撤销。`,
+        t('sync.autoBackup.deleteConfirm', { filename: entry.filename }),
       )
     ) {
       return;
@@ -2114,8 +2220,8 @@ function AutoBackupListRow() {
 
   return (
     <Row
-      label="自动备份"
-      description="升级前 / 导入快照前 / 强制推送前 / 回滚前会自动留一份本地备份，写入上方「备份目录」（默认系统应用数据目录，不在 Downloads）；超出「最多保留备份数」的旧备份自动删除。"
+      label={t('sync.autoBackup.label')}
+      description={t('sync.autoBackup.description')}
       control={
         <div className="flex flex-col items-end gap-1">
           <button
@@ -2123,18 +2229,18 @@ function AutoBackupListRow() {
             onClick={() => setOpen((o) => !o)}
             className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
           >
-            {open ? '收起' : '查看 / 管理'}
+            {open ? t('sync.autoBackup.collapse') : t('sync.autoBackup.manage')}
           </button>
           {open && (
             <div className="mt-2 flex w-[420px] flex-col gap-2 rounded-md bg-surface-1 p-3">
               {items === null && (
                 <span className="font-mono text-2xs text-ink-tertiary">
-                  读取中…
+                  {t('sync.autoBackup.loading')}
                 </span>
               )}
               {items !== null && items.length === 0 && (
                 <span className="text-xs text-ink-tertiary">
-                  暂无自动备份。下次升级 / 导入 / 强制推送时会自动生成。
+                  {t('sync.autoBackup.empty')}
                 </span>
               )}
               {items !== null && items.length > 0 && (
@@ -2146,7 +2252,7 @@ function AutoBackupListRow() {
                     >
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="font-mono text-2xs text-ink-secondary">
-                          {fmtAbsoluteIso(it.created_at)}
+                          {fmtAbsoluteIso(it.created_at, locale)}
                         </span>
                         <span className="font-mono text-2xs text-ink-tertiary">
                           {it.reason} · {fmtBytes(it.size_bytes)}
@@ -2159,7 +2265,9 @@ function AutoBackupListRow() {
                           disabled={busyOp !== null}
                           className="rounded-sm bg-surface-2 px-2 py-0.5 text-2xs text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary disabled:opacity-50"
                         >
-                          {busyOp === `restore-${it.filename}` ? '…' : '恢复'}
+                          {busyOp === `restore-${it.filename}`
+                            ? '…'
+                            : t('sync.autoBackup.restore')}
                         </button>
                         <button
                           type="button"
@@ -2167,7 +2275,9 @@ function AutoBackupListRow() {
                           disabled={busyOp !== null}
                           className="rounded-sm bg-surface-2 px-2 py-0.5 text-2xs text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary disabled:opacity-50"
                         >
-                          {busyOp === `export-${it.filename}` ? '…' : '导出'}
+                          {busyOp === `export-${it.filename}`
+                            ? '…'
+                            : t('sync.autoBackup.export')}
                         </button>
                         <button
                           type="button"
@@ -2175,7 +2285,9 @@ function AutoBackupListRow() {
                           disabled={busyOp !== null}
                           className="rounded-sm bg-surface-2 px-2 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-3 hover:text-warn disabled:opacity-50"
                         >
-                          {busyOp === `delete-${it.filename}` ? '…' : '删除'}
+                          {busyOp === `delete-${it.filename}`
+                            ? '…'
+                            : t('sync.autoBackup.delete')}
                         </button>
                       </div>
                     </li>
@@ -2194,6 +2306,7 @@ function AutoBackupListRow() {
 }
 
 function BackupHistoryRow() {
+  const { t } = useTranslation('settings');
   // ERD §7.8 P5 · default-open. v1.0 promotes backup history from
   // a hidden subview to first-class — it's the user's rollback
   // surface when smart-diff's silent same-direction / orthogonal /
@@ -2215,15 +2328,15 @@ function BackupHistoryRow() {
   return (
     <div className="flex flex-col">
       <Row
-        label="备份历史"
-        description={`Drive 上滚动保留最近 14 份历史快照（按设备 + 时间命名）。点「预览」看会变什么；「回滚到此」前自动备份当前到 Downloads。`}
+        label={t('sync.history.label')}
+        description={t('sync.history.description')}
         control={
           <button
             type="button"
             onClick={() => void refresh()}
             className="rounded-md bg-surface-1 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
           >
-            刷新
+            {t('sync.history.refresh')}
           </button>
         }
       />
@@ -2232,10 +2345,10 @@ function BackupHistoryRow() {
           <p className="rounded-sm bg-surface-1 px-3 py-2 text-2xs text-warn">{err}</p>
         )}
         {items === null && (
-          <p className="text-2xs text-ink-tertiary">读取中…</p>
+          <p className="text-2xs text-ink-tertiary">{t('sync.history.loading')}</p>
         )}
         {items && items.length === 0 && (
-          <p className="text-2xs text-ink-tertiary">暂无历史。第一次推送后会出现。</p>
+          <p className="text-2xs text-ink-tertiary">{t('sync.history.empty')}</p>
         )}
         {items && items.length > 0 && (
           <ul className="flex flex-col gap-1.5">
@@ -2256,6 +2369,8 @@ function BackupHistoryItem({
   entry: HistoryEntry;
   onMutated: () => void;
 }) {
+  const { t } = useTranslation('settings');
+  const locale = useIntlLocale();
   const [busy, setBusy] = useState<
     null | 'preview' | 'rollback' | 'download' | 'delete'
   >(null);
@@ -2280,13 +2395,9 @@ function BackupHistoryItem({
     // rollback. ERD §7.8 P5 ("回滚 + 反悔" gate).
     const desktop = isTauriRuntime();
     const backupNote = desktop
-      ? '当前本地数据会先自动备份到应用数据目录（可在「自动备份」里查看 / 导出 · 之后可再导回）'
-      : '当前本地数据会先自动备份到 Downloads / 下载（dryj 文件 · 之后可以再导回）';
-    if (
-      !window.confirm(
-        `回滚到这份历史快照？\n\n- ${backupNote}\n- 然后本地被替换为这份快照的内容\n- 自动推送到 Drive · 替换云端 canonical\n\n继续？`,
-      )
-    )
+      ? t('sync.history.backupNoteDesktop')
+      : t('sync.history.backupNoteWeb');
+    if (!window.confirm(t('sync.history.rollbackConfirm', { backupNote })))
       return;
     setBusy('rollback');
     setErr(null);
@@ -2325,7 +2436,7 @@ function BackupHistoryItem({
         // 「下载本地快照」 + 「自动备份 → 导出」.
         const { save } = await import('@tauri-apps/plugin-dialog');
         const dest = await save({
-          title: '导出 Drive 历史快照',
+          title: t('sync.history.exportTitle'),
           defaultPath: entry.filename,
           filters: [{ name: 'DayRail snapshot', extensions: ['dryj'] }],
         });
@@ -2355,7 +2466,7 @@ function BackupHistoryItem({
     }
   };
   const onDelete = async () => {
-    if (!window.confirm(`删除这份历史快照？\n\n不会影响主文件。`)) return;
+    if (!window.confirm(t('sync.history.deleteConfirm'))) return;
     setBusy('delete');
     setErr(null);
     try {
@@ -2372,7 +2483,8 @@ function BackupHistoryItem({
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <span className="text-xs text-ink-primary">
-            {entry.deviceLabel || '设备'} · {fmtAbsoluteIso(entry.modifiedTime)}
+            {entry.deviceLabel || t('sync.history.unknownDevice')} ·{' '}
+            {fmtAbsoluteIso(entry.modifiedTime, locale)}
           </span>
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
             {entry.filename}
@@ -2385,7 +2497,9 @@ function BackupHistoryItem({
             disabled={busy !== null}
             className="rounded-sm bg-surface-2 px-2 py-1 text-2xs font-medium text-ink-secondary hover:bg-surface-3 hover:text-ink-primary disabled:opacity-50"
           >
-            {busy === 'preview' ? '加载…' : '预览'}
+            {busy === 'preview'
+              ? t('sync.history.previewing')
+              : t('sync.history.preview')}
           </button>
           <button
             type="button"
@@ -2393,7 +2507,9 @@ function BackupHistoryItem({
             disabled={busy !== null}
             className="rounded-sm bg-surface-2 px-2 py-1 text-2xs font-medium text-ink-secondary hover:bg-warn hover:text-surface-0 disabled:opacity-50"
           >
-            {busy === 'rollback' ? '回滚中…' : '回滚到此'}
+            {busy === 'rollback'
+              ? t('sync.history.rollingBack')
+              : t('sync.history.rollback')}
           </button>
           <button
             type="button"
@@ -2401,7 +2517,7 @@ function BackupHistoryItem({
             disabled={busy !== null}
             className="rounded-sm bg-surface-2 px-2 py-1 text-2xs font-medium text-ink-secondary hover:bg-surface-3 hover:text-ink-primary disabled:opacity-50"
           >
-            下载
+            {t('sync.history.download')}
           </button>
           <button
             type="button"
@@ -2409,7 +2525,7 @@ function BackupHistoryItem({
             disabled={busy !== null}
             className="rounded-sm bg-surface-2 px-2 py-1 text-2xs font-medium text-ink-secondary hover:bg-warn hover:text-surface-0 disabled:opacity-50"
           >
-            删除
+            {t('sync.history.delete')}
           </button>
         </div>
       </div>
@@ -2447,6 +2563,8 @@ function RollbackPreviewModal({
   onClose: () => void;
   onConfirmRollback: () => Promise<void>;
 }) {
+  const { t } = useTranslation('settings');
+  const locale = useIntlLocale();
   const stats = useMemo(() => computeRollbackStats(historyBytes), [historyBytes]);
   return (
     <div
@@ -2458,43 +2576,47 @@ function RollbackPreviewModal({
         <div className="flex flex-col gap-4 px-5 py-5">
           <div className="flex flex-col gap-1">
             <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              回滚预览
+              {t('sync.rollbackPreview.heading')}
             </span>
             <p className="text-sm text-ink-primary">
-              快照来源：
-              <span className="text-ink-secondary">
-                {' '}
-                {entry.deviceLabel || '设备'} · {fmtAbsoluteIso(entry.modifiedTime)}
-              </span>
+              <Trans
+                t={t}
+                i18nKey="sync.rollbackPreview.source"
+                values={{
+                  device: entry.deviceLabel || t('sync.history.unknownDevice'),
+                  time: fmtAbsoluteIso(entry.modifiedTime, locale),
+                }}
+                components={{ value: <span className="text-ink-secondary" /> }}
+              />
             </p>
             <p className="text-2xs text-ink-tertiary">
-              如果回滚，下列变化会立即生效（并自动推送到 Drive 替换云端 canonical）：
+              {t('sync.rollbackPreview.intro')}
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
             <Stat
-              label="将恢复"
+              label={t('sync.rollbackPreview.added')}
               value={stats.added}
-              hint="历史里有 · 当前没有"
+              hint={t('sync.rollbackPreview.addedHint')}
             />
             <Stat
-              label="将删除"
+              label={t('sync.rollbackPreview.removed')}
               value={stats.removed}
-              hint="当前有 · 历史里没有"
+              hint={t('sync.rollbackPreview.removedHint')}
               warn
             />
             <Stat
-              label="将变更"
+              label={t('sync.rollbackPreview.modified')}
               value={stats.modified}
-              hint="entity 字段不一样"
+              hint={t('sync.rollbackPreview.modifiedHint')}
             />
           </div>
 
           {stats.byStore.length > 0 && (
             <div className="rounded-md border border-surface-3 px-3 py-2">
               <div className="mb-1 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-                按 store 拆分
+                {t('sync.rollbackPreview.byStore')}
               </div>
               <ul className="flex flex-col gap-0.5 font-mono text-2xs text-ink-secondary">
                 {stats.byStore.map(
@@ -2509,8 +2631,11 @@ function RollbackPreviewModal({
           )}
 
           <p className="rounded-md bg-surface-1 px-3 py-2 text-2xs text-ink-tertiary">
-            提示：点「回滚到此」前会先把<strong>当前本地</strong>自动备份成 .dryj
-            文件到 Downloads；如果回滚后想反悔，把那个文件再 import 回来即可。
+            <Trans
+              t={t}
+              i18nKey="sync.rollbackPreview.tip"
+              components={{ strong: <strong /> }}
+            />
           </p>
 
           <div className="flex items-center justify-end gap-2">
@@ -2519,14 +2644,14 @@ function RollbackPreviewModal({
               onClick={onClose}
               className="rounded-md bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary"
             >
-              取消
+              {t('sync.rollbackPreview.cancel')}
             </button>
             <button
               type="button"
               onClick={() => void onConfirmRollback()}
               className="rounded-md bg-warn px-3 py-1.5 text-xs font-medium text-surface-0 transition hover:brightness-95"
             >
-              回滚到此
+              {t('sync.rollbackPreview.confirm')}
             </button>
           </div>
         </div>
@@ -2632,21 +2757,33 @@ function computeRollbackStats(historyBytes: Uint8Array): RollbackStats {
   };
 }
 
+// Called during render; the calling components subscribe via
+// useTranslation, so a language switch re-renders them.
 function fmtRelativeMs(ms: number): string {
-  if (ms < 60_000) return '刚才';
+  if (ms < 60_000) return i18n.t('settings:time.justNow');
   const min = Math.round(ms / 60_000);
-  if (min < 60) return `${min} 分钟前`;
+  if (min < 60) return i18n.t('settings:time.minutesAgo', { count: min });
   const hr = Math.round(min / 60);
-  if (hr < 24) return `${hr} 小时前`;
+  if (hr < 24) return i18n.t('settings:time.hoursAgo', { count: hr });
   const day = Math.round(hr / 24);
-  return `${day} 天前`;
+  return i18n.t('settings:time.daysAgo', { count: day });
 }
 
-function fmtAbsoluteIso(iso: string): string {
+// Same fields as a bare `toLocaleString()`, but in the UI language
+// instead of the browser default.
+const ABSOLUTE_DATE_TIME: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+};
+
+function fmtAbsoluteIso(iso: string, locale: string): string {
   if (!iso) return '';
   try {
-    const d = new Date(iso);
-    return d.toLocaleString();
+    return formatDate(new Date(iso), ABSOLUTE_DATE_TIME, locale);
   } catch {
     return iso;
   }
@@ -2703,6 +2840,7 @@ function toErrorState(
 }
 
 export function AISection() {
+  const { t } = useTranslation('settings');
   const userProfile = useStore((s) => s.userProfile);
   const setAiEnabled = useStore((s) => s.setAiEnabled);
   const setAiBaseUrl = useStore((s) => s.setAiBaseUrl);
@@ -2715,7 +2853,7 @@ export function AISection() {
   const background = userProfile?.background ?? '';
 
   const [apiKey, setApiKeyLocal] = useState<string>(() => getAiApiKey());
-  const [aiLocale, setAiLocale] = useState<'ui' | 'zh-CN' | 'en'>('ui');
+  const aiLocale = useAiLanguagePref();
   useEffect(() => {
     const unsub = subscribeAiApiKey(setApiKeyLocal);
     return unsub;
@@ -2748,7 +2886,7 @@ export function AISection() {
       if (out.trim().length === 0) {
         setTestState({
           kind: 'error',
-          message: '调通了，但返回为空。模型可能出于流式 / 配置问题没回内容。',
+          message: t('ai.test.emptyReply'),
         });
         return;
       }
@@ -2756,7 +2894,7 @@ export function AISection() {
     } catch (err) {
       setTestState(toErrorState(err));
     }
-  }, [apiKey, baseUrl, model]);
+  }, [apiKey, baseUrl, model, t]);
   const handleListModels = useCallback(async () => {
     setModelListState({ kind: 'loading' });
     try {
@@ -2776,13 +2914,13 @@ export function AISection() {
 
   return (
     <SettingsSectionShell
-      overline="AI · OpenAI 兼容协议"
-      title="AI 辅助"
-      description="DayRail 不自建推理；所有 AI 功能走任何 OpenAI 兼容端点。默认关闭。Base URL / Model / 我的背景 跨设备同步；API key 仅本机存储不上传。详见 ERD §6.6。"
+      overline={t('ai.overline')}
+      title={t('ai.title')}
+      description={t('ai.description')}
     >
       <Row
-        label="启用 AI 辅助"
-        description="关闭时，Today Track / Review 的『让 AI 帮我看看』按钮整段不渲染。"
+        label={t('ai.enable.label')}
+        description={t('ai.enable.description')}
         control={
           <Toggle
             checked={aiEnabled}
@@ -2797,11 +2935,11 @@ export function AISection() {
           <Row
             label="Base URL"
             description={
-              <>
-                任何兼容 OpenAI <code className="font-mono text-2xs">/chat/completions</code>{' '}
-                的端点都可以填；默认 OpenRouter。本地 CLI 桥接（claude-code-router /
-                Ollama 等）请确认对 PWA origin 开了 CORS。
-              </>
+              <Trans
+                t={t}
+                i18nKey="ai.baseUrl.description"
+                components={{ code: <code className="font-mono text-2xs" /> }}
+              />
             }
             control={
               <TextField
@@ -2817,17 +2955,14 @@ export function AISection() {
           <Row
             label="API key"
             description={
-              <>
-                <strong className="text-ink-secondary">仅本设备保存，不随同步流上传</strong>
-                （ERD §6.6 字段分流原则 · 凭证心智）。OpenRouter key 去{' '}
-                <ExternalAnchor
-                  href="https://openrouter.ai/keys"
-                  className="text-ink-primary underline underline-offset-2 hover:text-ink-secondary"
-                >
-                  openrouter.ai/keys <ExternalLink className="inline h-3 w-3" strokeWidth={1.8} />
-                </ExternalAnchor>{' '}
-                获取；CLI 桥接 / 本地 LLM 通常用占位 key 即可。
-              </>
+              <Trans
+                t={t}
+                i18nKey="ai.apiKey.description"
+                components={{
+                  strong: <strong className="text-ink-secondary" />,
+                  link: <OpenRouterKeysLink />,
+                }}
+              />
             }
             control={
               <TextField
@@ -2844,11 +2979,11 @@ export function AISection() {
           <Row
             label="Model"
             description={
-              <>
-                自由文本 —— 各 provider 模型 ID 命名空间不同。
-                也可点右侧「刷新可选模型」让 provider 自己报一份（走 OpenAI-compat{' '}
-                <code className="font-mono text-2xs">/v1/models</code>）。
-              </>
+              <Trans
+                t={t}
+                i18nKey="ai.model.description"
+                components={{ code: <code className="font-mono text-2xs" /> }}
+              />
             }
             control={
               <div className="flex items-center gap-2">
@@ -2882,7 +3017,7 @@ export function AISection() {
                   type="button"
                   onClick={() => void handleListModels()}
                   disabled={modelListState.kind === 'loading'}
-                  title="GET /v1/models · 把 provider 当前可用模型 ID 拉到下拉里"
+                  title={t('ai.model.refreshTitle')}
                   className={clsx(
                     'rounded-md border px-2.5 py-1.5 text-xs transition',
                     modelListState.kind === 'loading'
@@ -2891,8 +3026,8 @@ export function AISection() {
                   )}
                 >
                   {modelListState.kind === 'loading'
-                    ? '获取中…'
-                    : '刷新可选模型'}
+                    ? t('ai.model.loading')
+                    : t('ai.model.refresh')}
                 </button>
               </div>
             }
@@ -2900,8 +3035,8 @@ export function AISection() {
           {modelListState.kind === 'ok' && (
             <p className="text-xs text-ink-tertiary">
               {modelListState.models.length > 0
-                ? `✓ 拉到 ${modelListState.models.length} 个模型 · 在 Model 输入框内出现下拉提示，或继续手动输入`
-                : '✓ 端点回了空清单 · 该 provider 没暴露模型 ID，手动填即可'}
+                ? t('ai.model.found', { count: modelListState.models.length })
+                : t('ai.model.empty')}
             </p>
           )}
           {modelListState.kind === 'error' && (
@@ -2909,8 +3044,8 @@ export function AISection() {
           )}
 
           <Row
-            label="测试连接"
-            description="按一下打一次 minimal completion，确认 URL / key / model 三件事都通。"
+            label={t('ai.test.label')}
+            description={t('ai.test.description')}
             control={
               <button
                 type="button"
@@ -2923,25 +3058,29 @@ export function AISection() {
                     : 'border-ink-tertiary/60 text-ink-primary hover:bg-surface-2',
                 )}
               >
-                {testState.kind === 'loading' ? '调用中…' : '测试'}
+                {testState.kind === 'loading'
+                  ? t('ai.test.busy')
+                  : t('ai.test.button')}
               </button>
             }
           />
           {testState.kind === 'ok' && (
-            <p className="text-xs text-ok">✓ 调通了。</p>
+            <p className="text-xs text-ok">{t('ai.test.ok')}</p>
           )}
           {testState.kind === 'error' && <ErrorPanel state={testState} />}
 
           <Row
-            label="AI 输出语言"
-            description="和界面语言解耦。界面用中文 + AI 用英文（或反之）是合法组合。"
+            label={t('ai.language.label')}
+            description={t('ai.language.description')}
             control={
               <Segmented
                 value={aiLocale}
-                onChange={setAiLocale}
+                onChange={setAiLanguagePref}
                 options={[
-                  { key: 'ui', label: '跟随界面' },
-                  { key: 'zh-CN', label: '简体中文' },
+                  { key: 'ui', label: t('ai.language.followUi') },
+                  // Language names stay in their own script (see the
+                  // interface-language row).
+                  { key: 'zh-CN', label: '简体中文' }, // i18n-ignore
                   { key: 'en', label: 'English' },
                 ]}
               />
@@ -2950,24 +3089,41 @@ export function AISection() {
 
           <div className="hairline-t flex flex-col gap-2 py-4">
             <header className="flex flex-col gap-1">
-              <h3 className="text-sm font-medium text-ink-primary">我的背景</h3>
+              <h3 className="text-sm font-medium text-ink-primary">
+                {t('ai.background.title')}
+              </h3>
               <p className="text-xs text-ink-tertiary">
-                单 Markdown blob，AI 调用前 prepend 到 system prompt；心智对标 Claude Code{' '}
-                <code className="font-mono text-2xs">CLAUDE.md</code>。说说你的角色 / 习惯
-                / 在意的事 —— AI 给的反馈会贴近这些上下文。详见 ERD §6.6.1。
+                <Trans
+                  t={t}
+                  i18nKey="ai.background.description"
+                  components={{ code: <code className="font-mono text-2xs" /> }}
+                />
               </p>
             </header>
             <MarkdownField
               value={background}
               onCommit={handleBackgroundCommit}
-              placeholder="+ 添加背景 · Markdown · 例如『研究生 · 周末跑步 · 在备考 GRE』"
-              dialogTitle="我的背景 · userProfile.background"
-              ariaLabel="AI 背景 Markdown"
+              placeholder={t('ai.background.placeholder')}
+              dialogTitle={t('ai.background.dialogTitle')}
+              ariaLabel={t('ai.background.ariaLabel')}
             />
           </div>
         </>
       )}
     </SettingsSectionShell>
+  );
+}
+
+/** `<link>` target in the API key row: the OpenRouter keys page with
+ *  the external-link icon after the text `<Trans>` passes in. */
+function OpenRouterKeysLink({ children }: { children?: React.ReactNode }) {
+  return (
+    <ExternalAnchor
+      href="https://openrouter.ai/keys"
+      className="text-ink-primary underline underline-offset-2 hover:text-ink-secondary"
+    >
+      {children} <ExternalLink className="inline h-3 w-3" strokeWidth={1.8} />
+    </ExternalAnchor>
   );
 }
 
@@ -2981,13 +3137,14 @@ function ErrorPanel({
 }: {
   state: { kind: 'error'; message: string; bodyExcerpt?: string };
 }) {
+  const { t } = useTranslation('settings');
   return (
     <div className="flex flex-col gap-1 text-xs">
       <p className="text-warn">✗ {state.message}</p>
       {state.bodyExcerpt && (
         <details className="text-2xs text-ink-tertiary">
           <summary className="cursor-pointer hover:text-ink-secondary">
-            provider 回的 body（前 500 字）
+            {t('ai.errorBody')}
           </summary>
           <pre className="mt-1 whitespace-pre-wrap break-words rounded-sm bg-surface-1 p-2 font-mono text-ink-secondary">
             {state.bodyExcerpt}
@@ -3001,18 +3158,19 @@ function ErrorPanel({
 // ============ Advanced ============
 
 export function AdvancedSection() {
+  const { t } = useTranslation('settings');
   const [ignoreThreshold, setIgnoreThreshold] = useState('7');
   const [archivedInStats, setArchivedInStats] = useState(true);
 
   return (
     <SettingsSectionShell
       overline="Advanced"
-      title="高级"
-      description="低频但真实存在的覆盖。99% 用户不需要调整；这里集中放，避免散落在各个视图里。"
+      title={t('advanced.title')}
+      description={t('advanced.description')}
     >
       <Row
-        label="Pending 队列 · 批量忽略阈值"
-        description="点「忽略超过 N 天的事项」时的 N（默认 7）。只影响按钮的作用范围，不会自动处理；用户仍需主动点。"
+        label={t('advanced.ignoreThreshold.label')}
+        description={t('advanced.ignoreThreshold.description')}
         control={
           <div className="flex items-center gap-2">
             <TextField
@@ -3022,13 +3180,15 @@ export function AdvancedSection() {
               mono
               className="w-[80px]"
             />
-            <span className="text-sm text-ink-tertiary">天</span>
+            <span className="text-sm text-ink-tertiary">
+              {t('advanced.ignoreThreshold.unit')}
+            </span>
           </div>
         }
       />
       <Row
-        label="归档 Line 计入长期统计"
-        description="Review 页的节奏热力图 / 标签频次是否包含已归档 Line 的历史数据。默认开（看得见过去的努力）。"
+        label={t('advanced.archivedInStats.label')}
+        description={t('advanced.archivedInStats.description')}
         control={
           <Toggle
             checked={archivedInStats}
@@ -3038,26 +3198,38 @@ export function AdvancedSection() {
         }
       />
       <Row
-        label="日期格式表"
-        description="各视图当前采用的日期格式。只读；后续版本开放自定义。"
+        label={t('advanced.dateFormats.label')}
+        description={t('advanced.dateFormats.description')}
         control={
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            ↓ 下方展开
+            {t('advanced.dateFormats.below')}
           </span>
         }
       />
       <div className="hairline-t mt-1 flex flex-col gap-0.5 py-4">
-        <KeyValue label="Today Track 头" value="Fri · 17 Apr 2026" mono />
+        <KeyValue
+          label={t('advanced.dateFormats.todayHeader')}
+          value="Fri · 17 Apr 2026"
+          mono
+        />
         <KeyValue label="Cycle pager" value="C1 · Apr 13 – Apr 19" mono />
-        <KeyValue label="Cycle 内 day 单元格" value="Mon 13" mono />
+        <KeyValue
+          label={t('advanced.dateFormats.cycleDay')}
+          value="Mon 13"
+          mono
+        />
         <KeyValue label="Review period" value="C1 · Apr 13 – Apr 19" mono />
-        <KeyValue label="Pending 日期组" value="04.16 · THU · 1 天前" mono />
+        <KeyValue
+          label={t('advanced.dateFormats.pendingGroup')}
+          value={t('advanced.dateFormats.pendingGroupExample')}
+          mono
+        />
       </div>
       <UpgradeBackupPrefRow />
       {isTauriRuntime() && (
         <div className="hairline-t mt-6 flex flex-col pt-4">
           <span className="pb-2 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            桌面端
+            {t('advanced.desktop')}
           </span>
           <AutostartRow />
         </div>
@@ -3069,6 +3241,7 @@ export function AdvancedSection() {
 }
 
 function BackupSection() {
+  const { t } = useTranslation('settings');
   // v0.7: JSON download stays as a human-readable inspection format
   // (and v0.6 export-format compatibility for users still on v0.6).
   // Round-trip restore uses .dryj instead — see Settings → 同步 →
@@ -3082,13 +3255,11 @@ function BackupSection() {
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
             Backup
           </span>
-          <h3 className="text-sm text-ink-primary">导出 JSON（仅人读）</h3>
+          <h3 className="text-sm text-ink-primary">
+            {t('advanced.jsonExport.title')}
+          </h3>
           <p className="text-xs text-ink-tertiary">
-            v0.7 用 Yjs CRDT 后,带历史合并语义的"完整备份"走 .dryj 二进制
-            (Settings → 同步 → 「下载本地快照」/「从快照导入」)。这里的
-            JSON 仅用于用编辑器扫一眼数据结构,**无法**通过 v0.7 直接导入
-            还原 —— 想从 v0.6 JSON 恢复需要先跑 tools/migrate/migrate-
-            json-to-yjs.ts 转成 .dryj。
+            {t('advanced.jsonExport.description')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -3098,7 +3269,7 @@ function BackupSection() {
             className="inline-flex items-center gap-1.5 rounded-md border border-hairline/60 px-3 py-1.5 text-xs text-ink-secondary transition hover:border-ink-secondary hover:bg-surface-2 hover:text-ink-primary"
           >
             <Archive className="h-3.5 w-3.5" strokeWidth={1.6} />
-            下载 JSON
+            {t('advanced.jsonExport.button')}
           </button>
         </div>
       </div>
@@ -3107,19 +3278,20 @@ function BackupSection() {
 }
 
 function DangerZone() {
+  const { t } = useTranslation('settings');
   const [resetting, setResetting] = useState(false);
 
   const handleReset = async () => {
-    const msg =
-      '重置本地数据会清空 OPFS 里的所有事件 / 快照 / 缓存，页面刷新后启动到空状态（连了 Drive 的话会优先从远端拉取已有快照）。\n\n这个操作不可撤销 —— 继续？';
-    if (!window.confirm(msg)) return;
+    if (!window.confirm(t('advanced.reset.confirm'))) return;
     setResetting(true);
     try {
       await resetLocalData();
     } catch (err) {
       setResetting(false);
       window.alert(
-        `重置失败：${err instanceof Error ? err.message : String(err)}`,
+        t('advanced.reset.failed', {
+          message: err instanceof Error ? err.message : String(err),
+        }),
       );
     }
   };
@@ -3131,11 +3303,9 @@ function DangerZone() {
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
             Danger zone
           </span>
-          <h3 className="text-sm text-ink-primary">重置本地数据</h3>
+          <h3 className="text-sm text-ink-primary">{t('advanced.reset.title')}</h3>
           <p className="text-xs text-ink-tertiary">
-            清空 OPFS 里的事件日志、快照、缓存；刷新后启动到空状态。连了
-            Drive 会优先从远端拉取已有快照恢复。schema 升级或排查坏状态
-            时用。
+            {t('advanced.reset.description')}
           </p>
         </div>
         <button
@@ -3145,7 +3315,7 @@ function DangerZone() {
           className="inline-flex items-center gap-1.5 self-start rounded-md border border-hairline/60 px-3 py-1.5 text-xs text-ink-secondary transition hover:border-red-500/60 hover:bg-red-500/5 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.6} />
-          {resetting ? '正在清空…' : '清空并重载'}
+          {resetting ? t('advanced.reset.busy') : t('advanced.reset.button')}
         </button>
       </div>
     </div>
@@ -3168,6 +3338,7 @@ interface StorageStatus {
  *  `request()` call below re-tries on a user gesture, which carries
  *  more weight than the boot-time auto-call. */
 function useStorageStatus(): StorageStatus {
+  const { t } = useTranslation('settings');
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [usage, setUsage] = useState<string | undefined>(undefined);
 
@@ -3213,17 +3384,18 @@ function useStorageStatus(): StorageStatus {
 
   const label =
     persisted === true
-      ? '已启用（OPFS 受保护）'
+      ? t('about.storage.persisted')
       : persisted === false
-        ? '未启用（可能被回收）'
+        ? t('about.storage.notPersisted')
         : persisted === null
-          ? '不支持'
-          : '未知';
+          ? t('about.storage.unsupported')
+          : t('about.storage.unknown');
 
   return { label, persisted, usage, refresh, request };
 }
 
 function StorageStatusRow({ storage }: { storage: StorageStatus }) {
+  const { t } = useTranslation('settings');
   const [requesting, setRequesting] = useState(false);
   const handleRequest = async () => {
     setRequesting(true);
@@ -3235,7 +3407,9 @@ function StorageStatusRow({ storage }: { storage: StorageStatus }) {
   };
   return (
     <div className="flex items-center justify-between gap-3 py-0.5">
-      <span className="text-sm text-ink-tertiary">存储持久化</span>
+      <span className="text-sm text-ink-tertiary">
+        {t('about.storagePersistence')}
+      </span>
       <div className="flex items-center gap-2">
         <span
           className={clsx(
@@ -3254,10 +3428,12 @@ function StorageStatusRow({ storage }: { storage: StorageStatus }) {
             type="button"
             onClick={() => void handleRequest()}
             disabled={requesting}
-            title="显式请求浏览器持久化 · 用户手势下成功率更高"
+            title={t('about.storage.requestTitle')}
             className="rounded-sm border border-hairline/60 px-2 py-0.5 text-xs text-ink-secondary transition hover:border-ink-secondary hover:bg-surface-2 hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {requesting ? '申请中…' : '申请'}
+            {requesting
+              ? t('about.storage.requesting')
+              : t('about.storage.request')}
           </button>
         )}
       </div>
@@ -3273,9 +3449,10 @@ function formatBytes(n: number): string {
 }
 
 export function AboutSection() {
+  const { t } = useTranslation('settings');
   const storage = useStorageStatus();
   return (
-    <SettingsSectionShell overline="About" title="关于 DayRail">
+    <SettingsSectionShell overline="About" title={t('about.title')}>
       <div className="flex flex-col items-start gap-6 pt-2">
         <div className="flex items-center gap-4">
           <DayRailMarkLarge />
@@ -3288,19 +3465,19 @@ export function AboutSection() {
         </div>
 
         <div className="hairline-t flex w-full flex-col gap-0.5 py-4">
-          <KeyValue label="版本" value={`v${__APP_VERSION__}`} mono />
+          <KeyValue label={t('about.version')} value={`v${__APP_VERSION__}`} mono />
           <KeyValue
-            label="构建"
+            label={t('about.build')}
             value={`${__APP_BUILD_DATE__} · ${__APP_GIT_SHA__}`}
             mono
           />
           <KeyValue
-            label="环境"
-            value={import.meta.env.DEV ? 'DEV (本地开发)' : 'PROD'}
+            label={t('about.environment')}
+            value={import.meta.env.DEV ? t('about.devEnvironment') : 'PROD'}
             mono
           />
-          <KeyValue label="许可证" value="MIT" />
-          <KeyValue label="维护者" value="FreeJolan" />
+          <KeyValue label={t('about.license')} value="MIT" />
+          <KeyValue label={t('about.maintainer')} value="FreeJolan" />
           {/* PWA-only · the persistence indicator advertises a real
               browser eviction risk that doesn't apply to Tauri (per-app
               isolated WebKit storage, no shared quota). Showing
@@ -3310,7 +3487,7 @@ export function AboutSection() {
               independently useful. */}
           {!isTauriRuntime() && <StorageStatusRow storage={storage} />}
           {storage.usage && (
-            <KeyValue label="存储用量" value={storage.usage} mono />
+            <KeyValue label={t('about.storageUsage')} value={storage.usage} mono />
           )}
         </div>
 
@@ -3321,34 +3498,34 @@ export function AboutSection() {
             href="https://dayrail-web-dusky.vercel.app/privacy.html"
             className="inline-flex items-center gap-1.5 text-sm text-ink-primary underline underline-offset-4 hover:text-ink-secondary"
           >
-            隐私政策
+            {t('about.privacy')}
             <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
           </ExternalAnchor>
           <ExternalAnchor
             href="https://dayrail-web-dusky.vercel.app/terms.html"
             className="inline-flex items-center gap-1.5 text-sm text-ink-secondary underline underline-offset-4 hover:text-ink-primary"
           >
-            使用条款
+            {t('about.terms')}
             <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
           </ExternalAnchor>
           <ExternalAnchor
             href="https://github.com/FreeJolan/dayrail"
             className="inline-flex items-center gap-1.5 text-sm text-ink-primary underline underline-offset-4 hover:text-ink-secondary"
           >
-            源码仓库
+            {t('about.source')}
             <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
           </ExternalAnchor>
           <ExternalAnchor
             href="https://github.com/FreeJolan/dayrail/issues"
             className="inline-flex items-center gap-1.5 text-sm text-ink-secondary underline underline-offset-4 hover:text-ink-primary"
           >
-            贡献 · 开 issue / 提 PR
+            {t('about.contribute')}
             <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
           </ExternalAnchor>
         </div>
 
         <p className="max-w-xl text-xs text-ink-tertiary">
-          DayRail 是以本机存储为主的个人规划工具，无需注册账号。你可以选择用自己的 Google Drive 同步数据。
+          {t('about.blurb')}
         </p>
 
         <p className="text-xs text-ink-tertiary/80">
@@ -3390,21 +3567,19 @@ function DayRailMarkLarge() {
 // ------------------------------------------------------------------
 
 function UpdateCheckRow() {
+  const { t } = useTranslation('settings');
   const { checkNow, lastCheckedAt, status } = useVersionUpdate();
   const { requestUpgrade, surface: upgradeSurface } = useUpgradeFlow();
   const [flash, setFlash] = useState<'up-to-date' | null>(null);
-  const [relative, setRelative] = useState<string>(() =>
-    formatRelativeCheck(lastCheckedAt),
-  );
+  // The label is derived at render (so it follows the UI language);
+  // this tick re-renders every 30s so "N minutes ago" doesn't freeze
+  // while the user is parked on the About page.
+  const [, setTick] = useState(0);
   useEffect(() => {
-    setRelative(formatRelativeCheck(lastCheckedAt));
-    // Tick every 30s so the "N 分钟前" label doesn't freeze while the
-    // user is parked on the About page.
-    const id = window.setInterval(() => {
-      setRelative(formatRelativeCheck(lastCheckedAt));
-    }, 30_000);
+    const id = window.setInterval(() => setTick((n) => n + 1), 30_000);
     return () => window.clearInterval(id);
-  }, [lastCheckedAt]);
+  }, []);
+  const relative = formatRelativeCheck(lastCheckedAt);
 
   const handleClick = async () => {
     setFlash(null);
@@ -3427,7 +3602,7 @@ function UpdateCheckRow() {
         disabled={busy}
         className="inline-flex items-center gap-1.5 rounded-md border border-hairline/60 bg-surface-0 px-3 py-1.5 text-xs text-ink-primary transition hover:border-ink-tertiary hover:bg-surface-1 disabled:opacity-60"
       >
-        {busy ? '检查中…' : '检查更新'}
+        {busy ? t('about.update.checking') : t('about.update.check')}
       </button>
       {updateReady && (
         <button
@@ -3436,11 +3611,11 @@ function UpdateCheckRow() {
           className="inline-flex items-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-xs font-medium text-cta-foreground transition hover:bg-cta-hover"
         >
           <ArrowUp className="h-3 w-3" strokeWidth={2} />
-          升级
+          {t('about.update.upgrade')}
         </button>
       )}
       <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-        {flash === 'up-to-date' ? '已是最新版本' : relative}
+        {flash === 'up-to-date' ? t('about.update.upToDate') : relative}
       </span>
       {upgradeSurface}
     </div>
@@ -3456,6 +3631,7 @@ function UpdateCheckRow() {
 // ------------------------------------------------------------------
 
 function UpgradeBackupPrefRow() {
+  const { t } = useTranslation('settings');
   const [pref, setPrefState] = useState<UpgradePref>(() => getUpgradePref());
   useEffect(() => subscribeUpgradePref((next) => setPrefState(next)), []);
   const handleChange = (next: UpgradePref) => {
@@ -3466,19 +3642,19 @@ function UpgradeBackupPrefRow() {
     <div className="hairline-t flex w-full items-start justify-between gap-6 py-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-sm font-medium text-ink-primary">
-          升级前备份
+          {t('advanced.upgradeBackup.label')}
         </span>
         <p className="text-xs text-ink-tertiary">
-          升级前是否先把当前数据导出一份到本地。「询问」时每次升级前弹窗确认。
+          {t('advanced.upgradeBackup.description')}
         </p>
       </div>
       <Segmented<UpgradePref>
         value={pref}
         onChange={handleChange}
         options={[
-          { key: 'ask', label: '询问' },
-          { key: 'always', label: '总是' },
-          { key: 'never', label: '从不' },
+          { key: 'ask', label: t('advanced.upgradeBackup.ask') },
+          { key: 'always', label: t('advanced.upgradeBackup.always') },
+          { key: 'never', label: t('advanced.upgradeBackup.never') },
         ]}
       />
     </div>
@@ -3486,14 +3662,14 @@ function UpgradeBackupPrefRow() {
 }
 
 function formatRelativeCheck(ts: number | null): string {
-  if (ts == null) return '未检查';
+  if (ts == null) return i18n.t('settings:about.update.neverChecked');
   const sec = Math.floor((Date.now() - ts) / 1000);
-  if (sec < 5) return '刚刚';
-  if (sec < 60) return `${sec} 秒前`;
+  if (sec < 5) return i18n.t('settings:about.update.justNow');
+  if (sec < 60) return i18n.t('settings:time.secondsAgo', { count: sec });
   const min = Math.floor(sec / 60);
-  if (min < 60) return `${min} 分钟前`;
+  if (min < 60) return i18n.t('settings:time.minutesAgo', { count: min });
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr} 小时前`;
+  if (hr < 24) return i18n.t('settings:time.hoursAgo', { count: hr });
   const day = Math.floor(hr / 24);
-  return `${day} 天前`;
+  return i18n.t('settings:time.daysAgo', { count: day });
 }

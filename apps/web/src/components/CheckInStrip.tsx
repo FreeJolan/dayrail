@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
 import type { RailColor } from '@/data/sample';
 import { RAIL_COLOR_HEX } from './railColors';
 
@@ -37,6 +38,7 @@ interface Props {
 }
 
 export function CheckInStrip({ queue, onAction }: Props) {
+  const { t } = useTranslation('today');
   const [open, setOpen] = useState(true); // start open in the mock for density
   if (queue.length === 0) return null;
 
@@ -57,7 +59,7 @@ export function CheckInStrip({ queue, onAction }: Props) {
           {queue.length}
         </span>
         <span className="flex-1 text-sm text-ink-primary">
-          条已结束的 Rail 待标记
+          {t('checkIn.title', { count: queue.length })}
         </span>
         {open ? (
           <ChevronUp className="h-4 w-4 text-ink-tertiary" strokeWidth={1.6} />
@@ -91,6 +93,7 @@ function CheckInRow({
   first: boolean;
   onAction: (entry: CheckInEntry, action: CheckInAction) => void;
 }) {
+  const { t } = useTranslation('today');
   const accent = RAIL_COLOR_HEX[entry.color];
   return (
     <li
@@ -123,13 +126,13 @@ function CheckInRow({
 
       <span className="ml-auto flex items-center gap-1">
         <ActionChip variant="primary" onClick={() => onAction(entry, 'done')}>
-          完成
+          {t('actions.done')}
         </ActionChip>
         <ActionChip onClick={() => onAction(entry, 'defer')}>
-          以后再说
+          {t('actions.later')}
         </ActionChip>
         <ActionChip variant="ghost" onClick={() => onAction(entry, 'archive')}>
-          归档
+          {t('actions.archive')}
         </ActionChip>
       </span>
     </li>

@@ -1,0 +1,58 @@
+{
+  "rhythm": {
+    "window": "最近 {count} 天 · 点击回填",
+    "cellTitle": "{date} · {state}",
+    "cellTitleBackfill": "{date} · {state} · 点击回填",
+    "current": "当前 · {state}"
+  },
+  "state": {
+    "done": "完成",
+    "deferred": "以后再说",
+    "archived": "跳过",
+    "pending": "未标记",
+    "empty": "不参与"
+  },
+  "backfill": {
+    "done": "完成",
+    "deferred": "以后再说",
+    "archived": "跳过",
+    "clear": "清除标记"
+  },
+  "schedule": {
+    "count": "{count} 条节奏",
+    "empty": "还没有绑定任何节奏。点下方「+ 新节奏」把此 habit 绑到 Template Editor 里已有的一条 rail。",
+    "noRailsHint": "先去 Template Editor 建一条 rail,再回来绑",
+    "new": "新节奏",
+    "weekdays": "限定星期",
+    "editWeekdaysHint": "点击编辑哪些星期生效",
+    "everyDay": "每天(按 rail 循环)",
+    "noOverlap": "限定星期与模板「{template}」实际生效的日期没有交集,这条 binding 永远不会生成 task。去掉这些 weekday,或换到一条不同模板的 rail。",
+    "partialOverlap": "模板「{template}」不生效于 {days},这些日子不会物化任务。",
+    "editRailHint": "去 Template Editor 改这条 rail",
+    "unbind": "解除绑定",
+    "save": "保存",
+    "cancel": "取消",
+    "updateConfirm": "更新「{habit}」在「{rail}」上的星期过滤\n· {count} 个未开始的 auto-task 会在新配置下重新生成\n· 已完成/跳过/归档的保留\n继续?",
+    "removeConfirm": "解除 habit「{habit}」与 rail「{rail}」的绑定?\n· {count} 个未开始的 auto-task 会被清理\n· 已完成/跳过/归档的保留\n继续?",
+    "removeConfirmNone": "解除 habit「{habit}」与 rail「{rail}」的绑定?\n未来不再生成 auto-task;过去已有的保留。\n继续?"
+  },
+  "form": {
+    "template": "模板",
+    "rail": "选择 Rail",
+    "weekdays": "限定星期",
+    "weekdaysHint": "(不选 = 按 rail 自己的循环)",
+    "cancel": "取消",
+    "bind": "绑定"
+  },
+  "notes": {
+    "placeholder": "+ 写一些动机、目标或要记住的上下文 · Markdown",
+    "dialogTitle": "{name} · 备注",
+    "aria": "Habit 备注"
+  },
+  "danger": {
+    "archiveConfirm": "归档「{name}」?归档后不在主列表显示;随时可从\"已归档\"恢复。",
+    "deleteConfirm": "把「{name}」移到回收站?关联的 auto-task 历史会保留在事件日志里,但列表不再显示。",
+    "archive": "归档此 habit",
+    "delete": "移到回收站"
+  }
+}

@@ -1,5 +1,6 @@
 import { AgentSettings } from '@/components/AgentSettings';
 import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { clsx } from 'clsx';
 import {
@@ -37,16 +38,16 @@ function isSectionKey(s: string | undefined): s is SectionKey {
 
 interface NavItem {
   key: SectionKey;
-  label: string;
   icon: typeof Cloud;
 }
 
+// Labels resolve at render via `settings:nav.<key>`.
 const NAV_ITEMS: NavItem[] = [
-  { key: 'appearance', label: '外观', icon: Palette },
-  { key: 'sync', label: '同步', icon: Cloud },
-  { key: 'ai', label: 'AI 辅助', icon: Sparkles },
-  { key: 'advanced', label: '高级', icon: SettingsIcon },
-  { key: 'about', label: '关于', icon: Info },
+  { key: 'appearance', icon: Palette },
+  { key: 'sync', icon: Cloud },
+  { key: 'ai', icon: Sparkles },
+  { key: 'advanced', icon: SettingsIcon },
+  { key: 'about', icon: Info },
 ];
 
 export function Settings() {
@@ -123,6 +124,7 @@ function NavBtn({
   active: boolean;
   onClick: () => void;
 }) {
+  const { t } = useTranslation('settings');
   const Icon = item.icon;
   return (
     <button
@@ -139,7 +141,9 @@ function NavBtn({
         className="h-3.5 w-3.5 text-ink-tertiary"
         strokeWidth={active ? 1.8 : 1.6}
       />
-      <span className={active ? 'font-medium' : undefined}>{item.label}</span>
+      <span className={active ? 'font-medium' : undefined}>
+        {t(`nav.${item.key}`)}
+      </span>
       {active && (
         <span
           aria-hidden

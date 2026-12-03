@@ -1,0 +1,35 @@
+{
+  "title": "Awaiting a decision",
+  "itemCount": "{count, plural, one {# item} other {# items}}",
+  "oldest": "· Oldest {date}",
+  "bulkArchive": {
+    "confirm": "Archive {count, plural, one {# item} other {# items}} still undecided after more than {days, plural, one {# day} other {# days}}?\nThey stay searchable in history but leave this queue.",
+    "hint": "Archive items still undecided after more than {days, plural, one {# day} other {# days}}",
+    "label": "Archive items older than {days, plural, one {# day} other {# days}}"
+  },
+  "group": {
+    "unknownDate": "Unknown date",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "daysAgo": "{count, plural, one {# day ago} other {# days ago}}",
+    "weeksAgo": "{count, plural, one {# week ago} other {# weeks ago}}",
+    "monthsAgo": "{count, plural, one {# month ago} other {# months ago}}"
+  },
+  "row": {
+    "unscheduled": "Unscheduled",
+    "sourceDeferred": "Marked “Later”",
+    "sourceUnmarked": "Not marked when it ended",
+    "note": "Note",
+    "done": "Done",
+    "archive": "Archive",
+    "reschedule": "Reschedule"
+  },
+  "empty": {
+    "title": "The queue is empty",
+    "body": "Rails that ended without a decision, and anything you marked “Later”, gather here so you can handle them in one go."
+  },
+  "footnote": {
+    "rule": "ERD §5.7 · Unresolved items wait for you to decide",
+    "threshold": "Archive threshold: {days, plural, one {# day} other {# days}}"
+  }
+}

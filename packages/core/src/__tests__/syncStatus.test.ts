@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifySyncStatus,
-  formatDurationAgo,
-  formatDurationLong,
+  elapsedSince,
+  failureDuration,
   PENDING_PILE_THRESHOLD,
   type SyncStatusInputs,
 } from '../syncStatus';
@@ -32,61 +32,62 @@ function inputs(over: Partial<SyncStatusInputs> = {}): SyncStatusInputs {
   };
 }
 
-describe('formatDurationAgo', () => {
-  it('returns "刚刚" for sub-minute deltas', () => {
-    expect(formatDurationAgo(iso(-30 * 1000), NOW)).toBe('刚刚');
-    expect(formatDurationAgo(iso(0), NOW)).toBe('刚刚');
+describe('elapsedSince', () => {
+  it('is justNow for sub-minute deltas', () => {
+    expect(elapsedSince(iso(-30 * 1000), NOW)).toEqual({ unit: 'justNow' });
+    expect(elapsedSince(iso(0), NOW)).toEqual({ unit: 'justNow' });
   });
 
-  it('returns "N 分钟前" for sub-hour deltas', () => {
-    expect(formatDurationAgo(iso(-3 * 60 * 1000), NOW)).toBe('3 分钟前');
-    expect(formatDurationAgo(iso(-59 * 60 * 1000), NOW)).toBe('59 分钟前');
+  it('counts whole minutes below an hour', () => {
+    expect(elapsedSince(iso(-3 * 60 * 1000), NOW)).toEqual({ unit: 'minute', value: 3 });
+    expect(elapsedSince(iso(-59 * 60 * 1000), NOW)).toEqual({ unit: 'minute', value: 59 });
   });
 
-  it('returns "N 小时前" for sub-day deltas', () => {
-    expect(formatDurationAgo(iso(-2 * 60 * 60 * 1000), NOW)).toBe('2 小时前');
-    expect(formatDurationAgo(iso(-23 * 60 * 60 * 1000), NOW)).toBe('23 小时前');
+  it('counts whole hours below a day', () => {
+    expect(elapsedSince(iso(-2 * 60 * 60 * 1000), NOW)).toEqual({ unit: 'hour', value: 2 });
+    expect(elapsedSince(iso(-23 * 60 * 60 * 1000), NOW)).toEqual({ unit: 'hour', value: 23 });
   });
 
-  it('returns "N 天前" for multi-day deltas', () => {
-    expect(formatDurationAgo(iso(-2 * 24 * 60 * 60 * 1000), NOW)).toBe('2 天前');
-    expect(formatDurationAgo(iso(-30 * 24 * 60 * 60 * 1000), NOW)).toBe('30 天前');
+  it('counts whole days beyond that', () => {
+    expect(elapsedSince(iso(-2 * 24 * 60 * 60 * 1000), NOW)).toEqual({ unit: 'day', value: 2 });
+    expect(elapsedSince(iso(-30 * 24 * 60 * 60 * 1000), NOW)).toEqual({ unit: 'day', value: 30 });
   });
 
-  it('handles future timestamps as "刚刚" (clamped to 0)', () => {
-    expect(formatDurationAgo(iso(60 * 1000), NOW)).toBe('刚刚');
+  it('treats future timestamps as justNow (clamped to 0)', () => {
+    expect(elapsedSince(iso(60 * 1000), NOW)).toEqual({ unit: 'justNow' });
   });
 
-  it('returns "未知时间" for unparseable input', () => {
-    expect(formatDurationAgo('not-an-iso', NOW)).toBe('未知时间');
+  it('returns null for unparseable input', () => {
+    expect(elapsedSince('not-an-iso', NOW)).toBeNull();
   });
 });
 
-describe('formatDurationLong (warn state copy)', () => {
-  it('"传不上去 N 小时了" for sub-day', () => {
-    expect(formatDurationLong(3 * 60 * 60 * 1000)).toBe('传不上去 3 小时了');
+describe('failureDuration (warn state)', () => {
+  it('counts hours below a day', () => {
+    expect(failureDuration(3 * 60 * 60 * 1000)).toEqual({ unit: 'hour', value: 3 });
   });
 
-  it('"已经 N 天多没传上去" for multi-day', () => {
-    expect(formatDurationLong(3 * 24 * 60 * 60 * 1000 + 17 * 60 * 60 * 1000)).toBe(
-      '已经 3 天多没传上去',
-    );
+  it('counts whole days beyond that', () => {
+    expect(failureDuration(3 * 24 * 60 * 60 * 1000 + 17 * 60 * 60 * 1000)).toEqual({
+      unit: 'day',
+      value: 3,
+    });
   });
 
   it('falls back to minute precision below the hour boundary', () => {
-    expect(formatDurationLong(45 * 60 * 1000)).toBe('传不上去 45 分钟了');
+    expect(failureDuration(45 * 60 * 1000)).toEqual({ unit: 'minute', value: 45 });
   });
 
   it('clamps negative durations', () => {
-    expect(formatDurationLong(-5000)).toBe('传不上去 0 分钟了');
+    expect(failureDuration(-5000)).toEqual({ unit: 'minute', value: 0 });
   });
 
   // The never-pushed classification carries durationMs = Infinity; the
   // UI surfaces (SyncStatusBanner / SideNav hover) pass it straight in.
-  // Without a guard the copy read "已经 Infinity 天多没传上去".
-  it('renders the never-pushed Infinity duration as honest copy', () => {
-    expect(formatDurationLong(Number.POSITIVE_INFINITY)).toBe('一直没能传上去');
-    expect(formatDurationLong(Number.NaN)).toBe('一直没能传上去');
+  // Without a guard the copy read "Infinity days".
+  it('maps the never-pushed Infinity duration to never', () => {
+    expect(failureDuration(Number.POSITIVE_INFINITY)).toEqual({ unit: 'never' });
+    expect(failureDuration(Number.NaN)).toEqual({ unit: 'never' });
   });
 });
 

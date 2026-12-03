@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
 import { Plus, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useIme } from '@/lib/ime';
 
 // §5.2 Reason toast — the lightweight replacement for the old Shift-tag
@@ -19,7 +21,14 @@ import { useIme } from '@/lib/ime';
 
 const TIMEOUT_MS = 6_000;
 
-const FALLBACK_TAGS = ['天气', '太累', '会议'];
+// Default reason suggestions, translated at render time. The stored
+// tag is whatever the user clicks, so these may differ by language;
+// tags already recorded keep their original text.
+const FALLBACK_TAG_KEYS = [
+  'toast.fallbackTags.weather',
+  'toast.fallbackTags.tired',
+  'toast.fallbackTags.meeting',
+] as const;
 
 export type ToastAction =
   | 'done'
@@ -49,6 +58,7 @@ interface Props {
 const ANIM_MS = 200;
 
 export function ReasonToast({ state, onAddTag, onUndo, onClose }: Props) {
+  const { t } = useTranslation('today');
   const [appliedTags, setAppliedTags] = useState<string[]>([]);
   // Custom-tag input state. `null` = not in input mode; string = the
   // current input value (may be empty while the user is still typing).
@@ -131,10 +141,10 @@ export function ReasonToast({ state, onAddTag, onUndo, onClose }: Props) {
       seen.add(tag);
       out.push(tag);
     };
-    for (const t of recommended ?? []) push(t);
-    for (const t of FALLBACK_TAGS) push(t);
+    for (const tag of recommended ?? []) push(tag);
+    for (const key of FALLBACK_TAG_KEYS) push(t(key));
     return out;
-  }, [recommended]);
+  }, [recommended, t]);
 
   if (typeof document === 'undefined' || !cached) return null;
 
@@ -202,7 +212,9 @@ export function ReasonToast({ state, onAddTag, onUndo, onClose }: Props) {
   // ShiftTagBars without adding information.
   const showSkipTagAffirm = showChips;
   const skipTagLabel =
-    cached.action === 'reschedule' ? '正常改期' : '正常取消';
+    cached.action === 'reschedule'
+      ? t('toast.skipTagReschedule')
+      : t('toast.skipTag');
 
   return createPortal(
     <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-6">
@@ -218,8 +230,10 @@ export function ReasonToast({ state, onAddTag, onUndo, onClose }: Props) {
         )}
       >
         <span className="shrink-0">
-          <span className="font-medium">{headline(cached.action)}</span>
-          <span className="ml-2 text-ink-secondary">「{cached.railName}」</span>
+          <span className="font-medium">{headline(cached.action, t)}</span>
+          <span className="ml-2 text-ink-secondary">
+            {t('toast.subject', { name: cached.railName })}
+          </span>
         </span>
         {showChips && (
           <>
@@ -247,8 +261,8 @@ export function ReasonToast({ state, onAddTag, onUndo, onClose }: Props) {
                 <button
                   type="button"
                   onClick={enterCustom}
-                  aria-label="添加自定义原因"
-                  title="添加自定义原因"
+                  aria-label={t('toast.addCustomReason')}
+                  title={t('toast.addCustomReason')}
                   className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-sm border border-dashed border-hairline/60 text-ink-tertiary transition hover:border-ink-tertiary hover:text-ink-secondary"
                 >
                   <Plus className="h-3 w-3" strokeWidth={1.8} />
@@ -257,7 +271,7 @@ export function ReasonToast({ state, onAddTag, onUndo, onClose }: Props) {
                 <input
                   autoFocus
                   value={customInput}
-                  placeholder="原因…"
+                  placeholder={t('toast.reasonPlaceholder')}
                   onChange={(e) => setCustomInput(e.target.value)}
                   onCompositionStart={ime.onCompositionStart}
                   onCompositionEnd={ime.onCompositionEnd}
@@ -292,14 +306,16 @@ export function ReasonToast({ state, onAddTag, onUndo, onClose }: Props) {
               }}
               className="text-xs font-medium text-ink-secondary underline-offset-2 hover:text-ink-primary hover:underline"
             >
-              撤销
+              {t('toast.undo')}
             </button>
           </>
         )}
         {cached.action === 'archive' && cached.isRecurring && (
           <>
             <span className="h-4 w-px bg-hairline/40" aria-hidden />
-            <span className="text-xs text-ink-tertiary">明天的仍会生成</span>
+            <span className="text-xs text-ink-tertiary">
+              {t('toast.recurringHint')}
+            </span>
           </>
         )}
         {showSkipTagAffirm && (
@@ -317,7 +333,7 @@ export function ReasonToast({ state, onAddTag, onUndo, onClose }: Props) {
         <button
           type="button"
           onClick={onClose}
-          aria-label="关闭"
+          aria-label={t('toast.close')}
           className="ml-1 rounded-sm p-1 text-ink-tertiary transition hover:text-ink-primary"
         >
           <X className="h-3 w-3" strokeWidth={1.6} />
@@ -328,17 +344,17 @@ export function ReasonToast({ state, onAddTag, onUndo, onClose }: Props) {
   );
 }
 
-function headline(action: ToastAction): string {
+function headline(action: ToastAction, t: TFunction<'today'>): string {
   switch (action) {
     case 'done':
-      return '已完成';
+      return t('toast.headline.done');
     case 'defer':
-      return '以后再说';
+      return t('toast.headline.defer');
     case 'archive':
-      return '已归档';
+      return t('toast.headline.archive');
     case 'reschedule':
-      return '已改期';
+      return t('toast.headline.reschedule');
     case 'unschedule':
-      return '已取消排期';
+      return t('toast.headline.unschedule');
   }
 }

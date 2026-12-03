@@ -1,0 +1,43 @@
+{
+  "scopeHint": {
+    "day": "Day replay",
+    "cycle": "This cycle's rhythm",
+    "month": "This month's rhythm"
+  },
+  "scopeLabel": {
+    "cycle": "{month} · Cycle {n}"
+  },
+  "habitFilter": {
+    "label": "Habit rhythm",
+    "allRails": "All Rails"
+  },
+  "adhocHint": {
+    "body": "“{name}” came up on <mono>{weekday}</mono> {count, plural, one {<num>#</num> week} other {<num>#</num> weeks}} in a row. Add it to a template?",
+    "addToTemplate": "Add to template",
+    "keepAdhoc": "Keep as ad-hoc",
+    "dismiss": "Don't show again"
+  },
+  "reflectionLog": {
+    "title": "Reflection log",
+    "empty": "No reflections in this period yet — write one in Today Track or the Day scope and it will show up here.",
+    "expand": "Expand",
+    "collapse": "Collapse"
+  },
+  "dayReflectionTitle": "Daily reflection",
+  "reflection": {
+    "title": "Today's reflection",
+    "placeholder": "+ Write anything · journal / reflection / mood, it's up to you · Markdown"
+  },
+  "heatmap": {
+    "noRows": "No Rail instances for this habit in this period",
+    "deltaFlat": "Same as last period · last period {prev}%",
+    "deltaCompared": "Compared with last period · last period {prev}%"
+  },
+  "state": {
+    "done": "Done",
+    "shifted": "Shift",
+    "skipped": "Skipped",
+    "unmarked": "Unmarked",
+    "empty": "Not counted"
+  }
+}

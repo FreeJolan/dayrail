@@ -550,15 +550,18 @@ async fn respond_and_close(stream: &mut tokio::net::TcpStream, status: &str, bod
     let _ = stream.shutdown().await;
 }
 
-fn result_page(heading: &str, detail: &str) -> String {
+/// The loopback result page. Rust doesn't know the UI language, so the
+/// page is statically bilingual: the heading carries both languages and
+/// the detail is one paragraph per language.
+fn result_page(heading: &str, detail_en: &str, detail_zh: &str) -> String {
     format!(
         "<!doctype html>\n\
-<html lang=\"zh-CN\">\n\
+<html lang=\"en\">\n\
 <head><meta charset=\"utf-8\"><title>DayRail</title>\n\
 <style>body{{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;max-width:480px;margin:80px auto;padding:0 24px;color:#222;line-height:1.6}}h1{{font-weight:500;font-size:1.4rem}}p{{color:#555}}</style>\n\
 </head>\n\
-<body><h1>{}</h1><p>{}</p></body></html>\n",
-        heading, detail
+<body><h1>{}</h1><p>{}</p><p lang=\"zh-CN\">{}</p></body></html>\n",
+        heading, detail_en, detail_zh
     )
 }
 
@@ -590,12 +593,20 @@ async fn wait_for_callback(listener: TcpListener, expected_state: &str) -> Resul
 
         match evaluate_callback_request(&first_line, expected_state) {
             CallbackOutcome::Code(code) => {
-                let body = result_page("✓ Drive 已连接", "可以关闭此页面，回到 DayRail。");
+                let body = result_page(
+                    "✓ Drive connected · Drive 已连接",
+                    "You can close this page and return to DayRail.",
+                    "可以关闭此页面，回到 DayRail。",
+                );
                 respond_and_close(&mut stream, "200 OK", &body).await;
                 return Ok(code);
             }
             CallbackOutcome::Denied(err) => {
-                let body = result_page("Drive 连接未完成", "授权被拒绝。可以关闭此页面，回到 DayRail 重试。");
+                let body = result_page(
+                    "Drive not connected · Drive 连接未完成",
+                    "Authorization was declined. You can close this page and return to DayRail to try again.",
+                    "授权被拒绝。可以关闭此页面，回到 DayRail 重试。",
+                );
                 respond_and_close(&mut stream, "200 OK", &body).await;
                 return Err(format!("OAuth denied: {}", err));
             }

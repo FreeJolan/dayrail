@@ -1,0 +1,90 @@
+{
+  "config": {
+    "aiDisabled": "AI isn't turned on yet",
+    "noApiKey": "No API key yet",
+    "noModel": "No model selected yet"
+  },
+  "confirmClose": "Closing discards {count, plural, one {# proposal that hasn't been created} other {# proposals that haven't been created}}. Close anyway?",
+  "close": "Close",
+  "input": {
+    "placeholder": "Paste in the to-dos you worked out with an AI · plain language / Markdown",
+    "dialogTitle": "Proposals input",
+    "ariaLabel": "Proposals natural-language input",
+    "hint": "After pasting, click elsewhere, then “Parse” · the text stays after parsing, so you can edit it and parse again"
+  },
+  "parse": "Parse",
+  "parsing": "Parsing…",
+  "notConfigured": "{reason} — <link>set it up in Settings → AI</link>, then you can paste in your to-dos and parse them.",
+  "error": {
+    "empty": "AI didn't find any to-dos to create in this text — try phrasing it differently?",
+    "parseFailed": "Parsing failed",
+    "noStructuredResult": "The AI didn't return a structured result as expected.",
+    "invalidStructuredResult": "The AI's structured result wasn't in the expected format.",
+    "details": "See what went wrong ⌄"
+  },
+  "created": "Created “{label}”",
+  "undo": "Undo",
+  "empty": {
+    "ready": "Paste some text and click “Parse” to try it.",
+    "notConfigured": "Once AI is set up, you can paste and parse."
+  },
+  "card": {
+    "unrecognized": "This proposal couldn't be recognized",
+    "discard": "Discard",
+    "creating": "Creating…",
+    "create": "Create"
+  },
+  "shape": {
+    "habit": "Habit",
+    "task": "Task"
+  },
+  "priority": {
+    "none": "None"
+  },
+  "weekdays": {
+    "any": "Any (follows the Rail)"
+  },
+  "note": {
+    "label": "Note",
+    "placeholder": "+ Note · Markdown",
+    "dialogTitle": "Note",
+    "ariaLabel": "Proposal note"
+  },
+  "task": {
+    "title": "Title",
+    "line": "Project",
+    "priority": "Priority",
+    "steps": "Splits (optional · milestone % allowed)",
+    "noSteps": "No splits — created as a single task",
+    "stepPlaceholder": "Step name",
+    "milestonePlaceholder": "Milestone",
+    "removeStep": "Remove step",
+    "newStep": "New step",
+    "addStep": "Add split"
+  },
+  "habit": {
+    "name": "Habit name",
+    "slots": "Time slots",
+    "noSlots": "No time slots yet — add one",
+    "slotNew": "New",
+    "slotExisting": "Existing",
+    "removeSlot": "Remove time slot",
+    "appliesTo": "Applies to",
+    "weekdays": "Weekdays",
+    "addSlot": "Add time slot",
+    "everyDay": "Every day"
+  },
+  "minutes": "min",
+  "template": "Template",
+  "pickRail": "Pick a Rail…",
+  "pickOneRail": "Pick a Rail…",
+  "schedule": {
+    "optional": "Schedule (optional)",
+    "label": "Schedule",
+    "none": "Unscheduled",
+    "noneShort": "None",
+    "rail": "On a Rail",
+    "free": "At a set time",
+    "templateFromDate": "Template {name} · set by the date"
+  }
+}

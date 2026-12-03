@@ -1,0 +1,70 @@
+{
+  "groups": {
+    "expected": {
+      "attention": "Needs attention",
+      "current": "Current Cycle",
+      "before": "Expected earlier",
+      "none": "No expected window",
+      "after": "Upcoming"
+    },
+    "noPriority": "No priority",
+    "unknownProject": "Unknown project"
+  },
+  "header": {
+    "currentCycle": "This cycle {count}",
+    "newTask": "New task",
+    "newTaskHint": "New task in Inbox"
+  },
+  "search": {
+    "placeholder": "Find a task…"
+  },
+  "groupBy": {
+    "label": "Group",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "expected": "Expected",
+    "none": "None",
+    "priority": "Priority",
+    "project": "Project"
+  },
+  "attention": {
+    "title": "Needs attention · {count}",
+    "untitled": "Untitled",
+    "overdue": "{count, plural, one {# day overdue} other {# days overdue}}",
+    "lateSchedules": "{count} scheduled late"
+  },
+  "splitCue": {
+    "title": "To break down this cycle"
+  },
+  "empty": {
+    "noMatch": "No matching tasks",
+    "allScheduled": "Every task is scheduled or archived. Try adding a few in Tasks."
+  },
+  "footer": {
+    "dragHint": "Drag a task onto a Rail cell on the left to schedule it.",
+    "noDropTarget": "Nothing to drop onto on this page. Switch to the Cycle view to drag and schedule.",
+    "goCycle": "Go to Cycle"
+  },
+  "deleteConfirm": {
+    "ariaLabel": "Delete task · {title}",
+    "title": "Delete “{title}”?",
+    "body": "It moves to the Trash. You can restore it from Tasks → Trash.",
+    "cancel": "Cancel",
+    "confirm": "Move to Trash"
+  },
+  "quickCreate": {
+    "placeholder": "New task · Enter to add"
+  },
+  "card": {
+    "deferredHint": "Marked “Later” earlier · Drag onto a cell to reschedule, click for details",
+    "dragHint": "Drag onto a cell to schedule, click for details",
+    "inheritedFromProject": "Project",
+    "split": "Split",
+    "later": "Later",
+    "delete": "Delete task",
+    "moveToTrash": "Move to Trash",
+    "openDetails": "Click to open task details",
+    "splitCount": "{count, plural, one {# split} other {# splits}}",
+    "occurrenceHint": "Drag onto a Cycle cell to schedule, click to open this split"
+  }
+}

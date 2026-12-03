@@ -1,0 +1,35 @@
+{
+  "title": "待决定",
+  "itemCount": "{count} 条",
+  "oldest": "· 最早 {date}",
+  "bulkArchive": {
+    "confirm": "归档超过 {days} 天仍未决定的 {count} 条事项？\n它们在历史里仍可检索，但不再出现在此队列。",
+    "hint": "归档超过 {days} 天仍未决定的事项",
+    "label": "归档超过 {days} 天的事项"
+  },
+  "group": {
+    "unknownDate": "未知日期",
+    "today": "今天",
+    "yesterday": "昨天",
+    "daysAgo": "{count} 天前",
+    "weeksAgo": "{count} 周前",
+    "monthsAgo": "{count} 月前"
+  },
+  "row": {
+    "unscheduled": "未排期",
+    "sourceDeferred": "显式「以后再说」",
+    "sourceUnmarked": "结束时未标记",
+    "note": "备注",
+    "done": "完成",
+    "archive": "归档",
+    "reschedule": "改期"
+  },
+  "empty": {
+    "title": "队列为空",
+    "body": "已结束但还没决定的 Rail —— 以及你显式点过「以后再说」的 —— 都会汇总在这里，可以一次性处理。"
+  },
+  "footnote": {
+    "rule": "ERD §5.7 · 未决定项需由用户主动处理",
+    "threshold": "归档阈值：{days} 天"
+  }
+}

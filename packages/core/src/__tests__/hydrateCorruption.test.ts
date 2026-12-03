@@ -33,7 +33,7 @@ vi.mock('@dayrail/db/yjsPersistence', () => ({
 }));
 
 import { encodeDryj } from '@dayrail/db/dryj';
-import { flushPersistence, getYDoc, useStore } from '../store';
+import { flushPersistence, getYDoc, StoreError, useStore } from '../store';
 
 describe('hydrate with an undecodable state file', () => {
   it('quarantines the file, rejects boot, and never persists over it', async () => {
@@ -51,7 +51,17 @@ describe('hydrate with an undecodable state file', () => {
     );
     disk.bytes = intact.subarray(0, intact.length - 4);
 
-    await expect(useStore.getState().hydrate()).rejects.toThrow(/\.dryj/);
+    const err = await useStore.getState().hydrate().then(
+      () => {
+        throw new Error('expected rejection');
+      },
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(StoreError);
+    expect((err as StoreError).message).toMatch(/\.dryj/);
+    // Stable code + params so the UI can render localized copy.
+    expect((err as StoreError).code).toBe('state-file-undecodable');
+    expect((err as StoreError).params.quarantinedAs).toBe('dayrail-state.dryj.corrupt-1');
 
     // The corrupt bytes were moved aside, not left for overwrite.
     expect(disk.quarantineCalls).toBe(1);
@@ -59,7 +69,7 @@ describe('hydrate with an undecodable state file', () => {
     // Recognizable error state instead of a silent empty boot.
     const state = useStore.getState();
     expect(state.ready).toBe(false);
-    expect(state.error).toMatch(/无法解码/);
+    expect(state.error).toMatch(/could not be decoded/);
     expect(state.error).toMatch(/corrupt-1/);
 
     // The persist loop is dead: even an explicit flush (or any later

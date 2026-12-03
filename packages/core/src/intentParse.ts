@@ -37,6 +37,27 @@ const MINUTES_IN_DAY = 24 * 60;
  *  a hung provider would otherwise leave the parse pending forever. */
 export const AI_PARSE_TIMEOUT_MS = 120_000;
 
+/** Why a parse failed when the MODEL (not the network) got structured
+ *  output wrong. Stable codes so the UI renders its own localized copy;
+ *  `message` is English, for logs. */
+export type IntentParseErrorCode =
+  | 'no-structured-result' // no emit_proposals tool call came back
+  | 'invalid-structured-result'; // the tool input failed the schema
+
+/** A `parse-error` AiClientError with a stable `code`. */
+export class IntentParseError extends AiClientError {
+  readonly code: IntentParseErrorCode;
+
+  constructor(
+    code: IntentParseErrorCode,
+    message: string,
+    opts: { bodyExcerpt?: string } = {},
+  ) {
+    super('parse-error', message, opts);
+    this.code = code;
+  }
+}
+
 // ── shared field schemas ────────────────────────────────────────────
 const minutesOfDay = z.number().int().min(0).max(MINUTES_IN_DAY - 1);
 const positiveMinutes = z.number().int().positive();
@@ -292,7 +313,7 @@ export const PARSE_SYSTEM_PROMPT = [
   '- kind:"task" — a one-off / bounded to-do. Fields: title, optional note, optional',
   '  priority (P0/P1/P2), optional steps[], optional schedule. A task is usually',
   '  UNSCHEDULED — omit schedule.',
-  '  STEPS (切分): each is { label, optional percent (0-100 milestone — set ONLY when the',
+  '  STEPS (切分): each is { label, optional percent (0-100 milestone — set ONLY when the', // i18n-ignore — model-facing prompt
   '  user marks it, e.g. "draft = 20%"), optional schedule { railId (from Current setup),',
   '  optional date "YYYY-MM-DD" } }.',
   '  SCHEDULING A TASK — never create a new rail for a task:',
@@ -367,9 +388,11 @@ const defaultGenerate: IntentObjectGenerator = async (config, { system, prompt }
       });
       const call = result.toolCalls.find((c) => c.toolName === 'emit_proposals');
       if (!call) {
-        throw new AiClientError('parse-error', 'AI 没有按预期返回结构化结果。', {
-          ...(result.text ? { bodyExcerpt: result.text.slice(0, 500) } : {}),
-        });
+        throw new IntentParseError(
+          'no-structured-result',
+          'The AI did not return a structured result as expected.',
+          result.text ? { bodyExcerpt: result.text.slice(0, 500) } : {},
+        );
       }
       // A tool call whose input doesn't match the schema is the MODEL
       // failing at structured output, not a network problem — classify
@@ -377,9 +400,11 @@ const defaultGenerate: IntentObjectGenerator = async (config, { system, prompt }
       // 'network' fallback and mislead the user into debugging CORS).
       const parsed = parseResultSchema.safeParse(call.input);
       if (!parsed.success) {
-        throw new AiClientError('parse-error', 'AI 返回的结构化结果不符合预期格式。', {
-          bodyExcerpt: parsed.error.message.slice(0, 500),
-        });
+        throw new IntentParseError(
+          'invalid-structured-result',
+          'The AI returned a structured result in an unexpected format.',
+          { bodyExcerpt: parsed.error.message.slice(0, 500) },
+        );
       }
       return parsed.data;
     } catch (err) {

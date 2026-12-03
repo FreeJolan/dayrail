@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next';
 import {
   computeSummary,
   fmtDurationHours,
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function SummaryStrip({ rails }: Props) {
+  const { t } = useTranslation('today');
   const s = computeSummary(rails);
   const bullet = <span className="px-2 text-ink-tertiary/60">·</span>;
   return (
@@ -23,7 +25,12 @@ export function SummaryStrip({ rails }: Props) {
       </span>
       {bullet}
       <span>
-        合计 <span className="text-ink-primary">{fmtDurationHours(s.totalMin)}</span>
+        <Trans
+          t={t}
+          i18nKey="summaryStrip.total"
+          values={{ duration: fmtDurationHours(s.totalMin) }}
+          components={{ num: <span className="text-ink-primary" /> }}
+        />
       </span>
       {bullet}
       <span>
@@ -33,7 +40,12 @@ export function SummaryStrip({ rails }: Props) {
       </span>
       {bullet}
       <span>
-        <span className="text-ink-primary">{s.gaps.length}</span> 处空隙
+        <Trans
+          t={t}
+          i18nKey="summaryStrip.gaps"
+          values={{ count: s.gaps.length }}
+          components={{ num: <span className="text-ink-primary" /> }}
+        />
         {s.gapTotalMin > 0 && (
           <span className="text-ink-tertiary"> ({fmtDurationHours(s.gapTotalMin)})</span>
         )}

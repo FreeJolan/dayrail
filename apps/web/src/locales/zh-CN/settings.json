@@ -1,0 +1,444 @@
+{
+  "nav": {
+    "appearance": "外观",
+    "sync": "同步",
+    "ai": "AI 辅助",
+    "advanced": "高级",
+    "about": "关于"
+  },
+  "time": {
+    "justNow": "刚才",
+    "secondsAgo": "{count} 秒前",
+    "minutesAgo": "{count} 分钟前",
+    "hoursAgo": "{count} 小时前",
+    "daysAgo": "{count} 天前"
+  },
+  "appearance": {
+    "title": "外观",
+    "description": "主题、语言、显示偏好。跨设备同步前，这些选项存在本设备（device-local，见 §7.2.1）。",
+    "followSystem": "跟随系统",
+    "theme": {
+      "label": "主题",
+      "description": "跟随系统时随 OS prefers-color-scheme 实时切换。",
+      "light": "总是浅色",
+      "dark": "总是深色"
+    },
+    "language": {
+      "label": "界面语言",
+      "description": "跟随系统时按系统首选语言显示（中文用简体中文，其它语言用 English），系统语言改了会随之切换；选定一种则固定使用。AI 输出语言在「AI 辅助」里独立设置。"
+    },
+    "timeFormat": {
+      "label": "时间制",
+      "description": "应用内所有 HH:MM 的显示格式。跟随 locale 时 zh-CN 默认 24 小时，en-US 默认 AM/PM。",
+      "locale": "跟随 locale",
+      "h24": "24 小时"
+    },
+    "holidays": {
+      "label": "节假日",
+      "description": "勾选后，Cycle View / Calendar / Today Track 上会显示对应区域的节假日 chip。数据 bundle 在仓库里，每年 12 月由 PR 更新次年；详见 ERD §14.2。",
+      "unknownRegion": "未识别系统 region \"{region}\"，请手选。当前可选：{options}",
+      "clearAll": "关闭全部",
+      "matchSystem": "跟随系统 region"
+    }
+  },
+  "sync": {
+    "title": "同步",
+    "description": "DayRail 无账号。Google Drive 同步把整份数据放到你自己 Google 账号下的隐藏空间（appdata），其它应用看不到；详见 ERD §7.6。",
+    "anotherDevice": "另一台设备",
+    "tabs": {
+      "overview": "概览",
+      "connect": "连接",
+      "devices": "设备",
+      "backup": "备份",
+      "export": "导出"
+    },
+    "overview": {
+      "notConnected": "还没连接 Drive。去「连接」tab 完成首次授权，数据就会自动同步到你 Google 账号下的隐藏 appdata 空间。"
+    },
+    "devicesTab": {
+      "notConnected": "还没连接 Drive。先去「连接」tab 完成首次授权，之后这里会列出所有同步过的设备 —— 包括这台。"
+    },
+    "backupTab": {
+      "intro": "本地 `.dryj` 快照是完整无损的二进制 round-trip 格式。下载 / 导入都是纯本机操作 —— 不依赖 Drive，即使云端坏了也能用。Drive 备份历史（下方）在连接 Drive 时显示，每次成功 push 自动滚一份，保留最近 14 条。",
+      "driveHistory": "Drive 历史"
+    },
+    "exportTab": {
+      "intro": "把数据导出成其它软件能直接吃的格式 ——「作者跑路了我也能继续用我的数据」心智的真正闭环。 有损导出（DayRail 的模板 / Rail / 节奏概念其它工具不认），但反思 / 任务 / 已排期项的核心信息都带得出去。完整无损 round-trip 仍走「下载本地快照」(.dryj)。"
+    },
+    "export": {
+      "exported": "已导出",
+      "generating": "生成中…",
+      "reflections": {
+        "label": "反思 → Markdown",
+        "description": "所有 DailyReflection 按日期倒序拼成单个 .md 文件。Obsidian / Logseq / 任意笔记软件都能开。",
+        "button": "导出 .md"
+      },
+      "tasks": {
+        "label": "任务 → CSV",
+        "description": "所有任务一行一条 · 列：date / line / title / status / priority / note / done_at 等。Excel / Google Sheets / 数据分析。",
+        "button": "导出 .csv"
+      },
+      "schedule": {
+        "label": "日程 → iCal",
+        "description": "已绑 Rail 的任务（Mode A）每条变成一个 VEVENT，按 Rail 时间窗口生成 DTSTART / DTEND。macOS Calendar / Google Calendar 直接 import。Mode B 自由时间 + 未排期任务不在内。",
+        "button": "导出 .ics"
+      }
+    },
+    "status": {
+      "syncing": "正在同步…",
+      "failed": "同步失败：{message}",
+      "dirty": "本地有 {count} 处改动尚未推送",
+      "lastSync": "最近一次同步 · {ago} · {device}",
+      "waitingFirst": "已连接，等待第一次同步",
+      "localOnly": "DayRail 目前只存在本设备。",
+      "notConnected": "未连接"
+    },
+    "connect": {
+      "authorizing": "正在打开 Google 同意页…",
+      "probing": "正在检查云端…",
+      "pushingInitial": "正在创建初始快照…",
+      "button": "连接 Google Drive",
+      "heading": "连接后端",
+      "oauthHint": "OAuth · 一次同意 · 之后静默续期",
+      "otherBackends": "其它后端（iCloud / WebDAV）尚未支持，见 ERD §7.6 停车列表。",
+      "pulling": "正在拉取云端数据…",
+      "overwriting": "正在覆盖远端…"
+    },
+    "choice": {
+      "heading": "云端已有 DayRail 数据",
+      "from": "来自 <device>{device}</device>，最近编辑：<time> {time}</time>。",
+      "hint": "选择如何处理。在做出选择前 DayRail 不会动你的本地数据。",
+      "pull": "拉取云端（推荐 · 把云端数据当本地）",
+      "overwrite": "用本地覆盖云端（先把云端下载留底）",
+      "cancel": "取消连接"
+    },
+    "safeQuit": {
+      "label": "安全退出",
+      "descriptionCount": "点一下确认你最近的 {count} 个改动都已经传到 Drive · 之后再关窗口",
+      "description": "点一下确认你最近的改动都已经传到 Drive · 之后再关窗口",
+      "button": "检查再退出"
+    },
+    "devices": {
+      "heading": "已连接设备",
+      "onlySelf": "只有这台设备在同步",
+      "selfAndPeers": "这台 + 另 {count} 台设备",
+      "loading": "查询中…",
+      "refresh": "刷新",
+      "thisDevice": "· 这台",
+      "activity": "上次活动 {activity} · 上次传 {pushed}",
+      "notPushedYet": "还没传过 · 第一次成功 push 后这里会显示",
+      "removing": "正在移除…",
+      "remove": "移除这台",
+      "removeConfirm": "把这台设备从同步列表里移除？\n它本地的数据不会动 · 如果之后它再打开 DayRail，会自己重新出现。"
+    },
+    "conflictDemo": {
+      "label": "试看冲突 UI（dev only）",
+      "description": "合成假冲突触发 SyncConflictPanel · 用来验证 UX · 应用并推送会短路掉，不写本地不动 Drive。",
+      "button": "打开演示",
+      "baseTitle": "完成季度计划",
+      "localTitle": "完成 v1.0 sync 重审",
+      "remoteTitle": "完成季度计划 (rev)",
+      "remoteTask": "远端编辑过的任务",
+      "baseReflection": "原本的反思内容",
+      "localReflection": "我改写的本地反思内容，比较长一点试试看截断效果 lorem ipsum dolor sit amet…",
+      "remoteReflection": "另一台设备改的远端反思内容"
+    },
+    "remote": {
+      "heading": "远端状态",
+      "fetchedAt": "读取于 {ago}",
+      "notFetched": "尚未读取",
+      "fetchingSuffix": " · 读取中…",
+      "fetching": "读取中…",
+      "refresh": "刷新",
+      "fetchFailed": "读取失败：{message}",
+      "remoteTitle": "远端 · canonical",
+      "status": "状态",
+      "noCanonical": "远端尚无主文件（首次推送后出现）",
+      "file": "文件",
+      "modified": "修改时间",
+      "writer": "写入设备",
+      "unknown": "未知",
+      "size": "大小",
+      "localTitle": "本地 · lineage",
+      "unpushed": "未推送改动",
+      "unpushedValue": "{count} 处",
+      "lastSync": "最近同步",
+      "notSynced": "尚未同步",
+      "deviceName": "本机设备名",
+      "history": "历史快照：<mono>{count} / 14</mono>",
+      "canonicalMissing": " · 主文件缺失",
+      "totalSize": "合计大小：<mono>{size}</mono>"
+    },
+    "verdict": {
+      "noRemote": "远端尚无主文件 · 第一次推送后会创建",
+      "inSync": "✓ 本地与远端一致",
+      "localAhead": "本地领先 {count} 处 · 下次同步会推送",
+      "remoteAheadPending": "远端较新 · 来自 {device} · 本地还有 {count} 处未推送（CRDT 自动合并，不会丢）",
+      "remoteAhead": "远端较新 · 来自 {device} · 下次启动会拉取",
+      "unknown": "远端文件存在但缺 lineage 元数据（可能是旧版本写的，下次推送后会自动修正）"
+    },
+    "deviceLabel": {
+      "label": "本设备名",
+      "description": "显示给其他设备看的标签。桌面端默认是机器主机名（如 FreeJolan-MBP）；PWA 默认是按 UA 推断。留空恢复默认。"
+    },
+    "bootChoice": {
+      "label": "启动时同步",
+      "description": "冷启动时如果云端较新（且本地无未同步改动）的处理方式。本地有未同步改动时永远会显式弹冲突卡片。",
+      "autoPull": "自动拉取最新",
+      "ask": "每次问我"
+    },
+    "syncNow": {
+      "label": "立即同步",
+      "description": "手动触发一次双向同步：先探测远端，远端有更新则拉取（必要时弹冲突卡），否则推送本地改动。",
+      "offline": "当前离线或 Drive 不可达",
+      "upToDate": "已是最新",
+      "pulled": "已合并云端改动",
+      "busy": "同步中…",
+      "button": "立即同步"
+    },
+    "reconnect": {
+      "label": "重新认证 Google Drive",
+      "description": "授权过期或同步持续离线时，重新打开 Google 登录。本地数据和现有同步设置不会被清除。",
+      "checkAccount": "已完成授权，请确认登录账号",
+      "stillOffline": "授权已完成，但仍无法连接 Drive，请检查网络后重试。",
+      "done": "已重新授权并检查同步",
+      "busy": "正在打开 Google 登录…",
+      "button": "重新认证"
+    },
+    "disconnect": {
+      "confirm": "断开 Google Drive 连接？\n\n本地数据不受影响。",
+      "label": "断开连接",
+      "description": "撤销 OAuth 授权。本地数据保留；下次同步前需要重新授权。",
+      "busy": "断开中…",
+      "button": "断开"
+    },
+    "snapshot": {
+      "downloaded": "已下载 {filename}",
+      "label": "下载本地快照",
+      "description": "把当前本地 Y.Doc 导出成 .dryj 二进制文件留底。桌面端会让你选保存位置；可通过下方「从快照导入」原样恢复。",
+      "button": "下载 .dryj"
+    },
+    "import": {
+      "confirm": "用 \"{filename}\" 替换本地数据？\n\n会先把当前本地清空再载入快照，然后页面会自动刷新。建议先点「下载本地快照」留底。",
+      "label": "从快照导入",
+      "description": "选一个 .dryj 文件（迁移脚本产物 / 历史快照下载 / 上方刚下载的留底），覆盖本地数据。",
+      "busy": "导入中…",
+      "button": "选择 .dryj"
+    },
+    "backupConfig": {
+      "pickTitle": "选择备份文件夹",
+      "dirLabel": "备份目录",
+      "dirCurrent": "当前 · {dir}",
+      "dirDefault": "默认 · 应用数据目录",
+      "dirDefaultWithPath": "默认 · 应用数据目录（{dir}）",
+      "change": "更改…",
+      "resetDefault": "恢复默认",
+      "maxLabel": "最多保留备份数",
+      "maxDescription": "超过此数量时，最旧的自动备份会在下次备份时被删除（{min}–{max}）。"
+    },
+    "autoBackup": {
+      "restoreConfirm": "用 \"{filename}\" 替换本地数据？\n\n会先把当前本地清空再载入这份备份，然后页面会自动刷新。当前本地数据会先被自动备份一份（pre-import），所以这步可以反悔。",
+      "deleteConfirm": "删除自动备份 \"{filename}\"？这个操作不可撤销。",
+      "label": "自动备份",
+      "description": "升级前 / 导入快照前 / 强制推送前 / 回滚前会自动留一份本地备份，写入上方「备份目录」（默认系统应用数据目录，不在 Downloads）；超出「最多保留备份数」的旧备份自动删除。",
+      "collapse": "收起",
+      "manage": "查看 / 管理",
+      "loading": "读取中…",
+      "empty": "暂无自动备份。下次升级 / 导入 / 强制推送时会自动生成。",
+      "restore": "恢复",
+      "export": "导出",
+      "delete": "删除"
+    },
+    "history": {
+      "label": "备份历史",
+      "description": "Drive 上滚动保留最近 14 份历史快照（按设备 + 时间命名）。点「预览」看会变什么；「回滚到此」前自动备份当前到 Downloads。",
+      "refresh": "刷新",
+      "loading": "读取中…",
+      "empty": "暂无历史。第一次推送后会出现。",
+      "backupNoteDesktop": "当前本地数据会先自动备份到应用数据目录（可在「自动备份」里查看 / 导出 · 之后可再导回）",
+      "backupNoteWeb": "当前本地数据会先自动备份到 Downloads / 下载（dryj 文件 · 之后可以再导回）",
+      "rollbackConfirm": "回滚到这份历史快照？\n\n- {backupNote}\n- 然后本地被替换为这份快照的内容\n- 自动推送到 Drive · 替换云端 canonical\n\n继续？",
+      "exportTitle": "导出 Drive 历史快照",
+      "deleteConfirm": "删除这份历史快照？\n\n不会影响主文件。",
+      "unknownDevice": "设备",
+      "previewing": "加载…",
+      "preview": "预览",
+      "rollingBack": "回滚中…",
+      "rollback": "回滚到此",
+      "download": "下载",
+      "delete": "删除"
+    },
+    "rollbackPreview": {
+      "heading": "回滚预览",
+      "source": "快照来源：<value> {device} · {time}</value>",
+      "intro": "如果回滚，下列变化会立即生效（并自动推送到 Drive 替换云端 canonical）：",
+      "added": "将恢复",
+      "addedHint": "历史里有 · 当前没有",
+      "removed": "将删除",
+      "removedHint": "当前有 · 历史里没有",
+      "modified": "将变更",
+      "modifiedHint": "entity 字段不一样",
+      "byStore": "按 store 拆分",
+      "tip": "提示：点「回滚到此」前会先把<strong>当前本地</strong>自动备份成 .dryj 文件到 Downloads；如果回滚后想反悔，把那个文件再 import 回来即可。",
+      "cancel": "取消",
+      "confirm": "回滚到此"
+    }
+  },
+  "ai": {
+    "overline": "AI · OpenAI 兼容协议",
+    "title": "AI 辅助",
+    "description": "DayRail 不自建推理；所有 AI 功能走任何 OpenAI 兼容端点。默认关闭。Base URL / Model / 我的背景 跨设备同步；API key 仅本机存储不上传。详见 ERD §6.6。",
+    "enable": {
+      "label": "启用 AI 辅助",
+      "description": "关闭时，Today Track / Review 的『让 AI 帮我看看』按钮整段不渲染。"
+    },
+    "baseUrl": {
+      "description": "任何兼容 OpenAI <code>/chat/completions</code> 的端点都可以填；默认 OpenRouter。本地 CLI 桥接（claude-code-router / Ollama 等）请确认对 PWA origin 开了 CORS。"
+    },
+    "apiKey": {
+      "description": "<strong>仅本设备保存，不随同步流上传</strong>（ERD §6.6 字段分流原则 · 凭证心智）。OpenRouter key 去 <link>openrouter.ai/keys</link> 获取；CLI 桥接 / 本地 LLM 通常用占位 key 即可。"
+    },
+    "model": {
+      "description": "自由文本 —— 各 provider 模型 ID 命名空间不同。 也可点右侧「刷新可选模型」让 provider 自己报一份（走 OpenAI-compat <code>/v1/models</code>）。",
+      "refreshTitle": "GET /v1/models · 把 provider 当前可用模型 ID 拉到下拉里",
+      "loading": "获取中…",
+      "refresh": "刷新可选模型",
+      "found": "✓ 拉到 {count} 个模型 · 在 Model 输入框内出现下拉提示，或继续手动输入",
+      "empty": "✓ 端点回了空清单 · 该 provider 没暴露模型 ID，手动填即可"
+    },
+    "test": {
+      "label": "测试连接",
+      "description": "按一下打一次 minimal completion，确认 URL / key / model 三件事都通。",
+      "emptyReply": "调通了，但返回为空。模型可能出于流式 / 配置问题没回内容。",
+      "busy": "调用中…",
+      "button": "测试",
+      "ok": "✓ 调通了。"
+    },
+    "language": {
+      "label": "AI 输出语言",
+      "description": "和界面语言解耦。界面用中文 + AI 用英文（或反之）是合法组合。",
+      "followUi": "跟随界面"
+    },
+    "background": {
+      "title": "我的背景",
+      "description": "单 Markdown blob，AI 调用前 prepend 到 system prompt；心智对标 Claude Code <code>CLAUDE.md</code>。说说你的角色 / 习惯 / 在意的事 —— AI 给的反馈会贴近这些上下文。详见 ERD §6.6.1。",
+      "placeholder": "+ 添加背景 · Markdown · 例如『研究生 · 周末跑步 · 在备考 GRE』",
+      "dialogTitle": "我的背景 · userProfile.background",
+      "ariaLabel": "AI 背景 Markdown"
+    },
+    "errorBody": "provider 回的 body（前 500 字）"
+  },
+  "advanced": {
+    "title": "高级",
+    "description": "低频但真实存在的覆盖。99% 用户不需要调整；这里集中放，避免散落在各个视图里。",
+    "ignoreThreshold": {
+      "label": "Pending 队列 · 批量忽略阈值",
+      "description": "点「忽略超过 N 天的事项」时的 N（默认 7）。只影响按钮的作用范围，不会自动处理；用户仍需主动点。",
+      "unit": "天"
+    },
+    "archivedInStats": {
+      "label": "归档 Line 计入长期统计",
+      "description": "Review 页的节奏热力图 / 标签频次是否包含已归档 Line 的历史数据。默认开（看得见过去的努力）。"
+    },
+    "dateFormats": {
+      "label": "日期格式表",
+      "description": "各视图当前采用的日期格式。只读；后续版本开放自定义。",
+      "below": "↓ 下方展开",
+      "todayHeader": "Today Track 头",
+      "cycleDay": "Cycle 内 day 单元格",
+      "pendingGroup": "Pending 日期组",
+      "pendingGroupExample": "04.16 · THU · 1 天前"
+    },
+    "desktop": "桌面端",
+    "autostart": {
+      "label": "开机自启动",
+      "description": "登录系统时自动启动 DayRail，<strong>在后台启动</strong>（dock / menubar 显示图标，主窗口不弹）。点击 dock 图标才显示窗口。",
+      "failed": " · 操作失败: {message}"
+    },
+    "upgradeBackup": {
+      "label": "升级前备份",
+      "description": "升级前是否先把当前数据导出一份到本地。「询问」时每次升级前弹窗确认。",
+      "ask": "询问",
+      "always": "总是",
+      "never": "从不"
+    },
+    "jsonExport": {
+      "title": "导出 JSON（仅人读）",
+      "description": "v0.7 用 Yjs CRDT 后,带历史合并语义的\"完整备份\"走 .dryj 二进制 (Settings → 同步 → 「下载本地快照」/「从快照导入」)。这里的 JSON 仅用于用编辑器扫一眼数据结构,**无法**通过 v0.7 直接导入 还原 —— 想从 v0.6 JSON 恢复需要先跑 tools/migrate/migrate- json-to-yjs.ts 转成 .dryj。",
+      "button": "下载 JSON"
+    },
+    "reset": {
+      "confirm": "重置本地数据会清空 OPFS 里的所有事件 / 快照 / 缓存，页面刷新后启动到空状态（连了 Drive 的话会优先从远端拉取已有快照）。\n\n这个操作不可撤销 —— 继续？",
+      "failed": "重置失败：{message}",
+      "title": "重置本地数据",
+      "description": "清空 OPFS 里的事件日志、快照、缓存；刷新后启动到空状态。连了 Drive 会优先从远端拉取已有快照恢复。schema 升级或排查坏状态 时用。",
+      "busy": "正在清空…",
+      "button": "清空并重载"
+    }
+  },
+  "about": {
+    "title": "关于 DayRail",
+    "version": "版本",
+    "build": "构建",
+    "environment": "环境",
+    "devEnvironment": "DEV (本地开发)",
+    "license": "许可证",
+    "maintainer": "维护者",
+    "storageUsage": "存储用量",
+    "storagePersistence": "存储持久化",
+    "storage": {
+      "persisted": "已启用（OPFS 受保护）",
+      "notPersisted": "未启用（可能被回收）",
+      "unsupported": "不支持",
+      "unknown": "未知",
+      "requestTitle": "显式请求浏览器持久化 · 用户手势下成功率更高",
+      "requesting": "申请中…",
+      "request": "申请"
+    },
+    "privacy": "隐私政策",
+    "terms": "使用条款",
+    "source": "源码仓库",
+    "contribute": "贡献 · 开 issue / 提 PR",
+    "blurb": "DayRail 是以本机存储为主的个人规划工具，无需注册账号。你可以选择用自己的 Google Drive 同步数据。",
+    "update": {
+      "checking": "检查中…",
+      "check": "检查更新",
+      "upgrade": "升级",
+      "upToDate": "已是最新版本",
+      "neverChecked": "未检查",
+      "justNow": "刚刚"
+    }
+  },
+  "agent": {
+    "title": "本地 Agent",
+    "allow": {
+      "label": "允许本地 Agent 访问",
+      "description": "允许本机命令读取规划数据和修改安排，改动会直接显示在应用中。删除仍需在这里确认。"
+    },
+    "status": {
+      "running": "已开启，应用运行期间可用。",
+      "notConnected": "尚未连接。",
+      "off": "已关闭。"
+    },
+    "details": "查看详情",
+    "showCliCommand": "查看 CLI 安装命令",
+    "confirm": {
+      "title": "确认删除？",
+      "request": "本地 Agent 请求删除「{name}」。{reason}",
+      "requestHabitBinding": "本地 Agent 请求删除「习惯的时间绑定」。{reason}",
+      "requestTaskSplit": "本地 Agent 请求删除「任务切分」。{reason}",
+      "requestUnnamed": "本地 Agent 请求删除一项内容。{reason}",
+      "cancel": "取消",
+      "confirm": "确认删除",
+      "reason": {
+        "trash": "删除后可在回收站恢复。",
+        "habitBinding": "移除后，习惯不再按这条绑定安排。需要时可以重新添加。",
+        "template": "对应的时间轨道也会一并删除，历史记录保留。",
+        "effectiveDate": "将从指定生效日期起移除，历史记录保留。",
+        "calendarEvent": "日历事件将从安排中移除。",
+        "permanent": "删除后无法直接恢复。",
+        "taskSplit": "删除这条切分后无法直接恢复，父任务保留。"
+      }
+    }
+  }
+}

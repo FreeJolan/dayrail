@@ -1,0 +1,62 @@
+{
+  "reset": {
+    "nothingToReset": "Nothing to reset today: every task is still pending.",
+    "confirm": "Reset {count, plural, one {the # task} other {the # tasks}} you marked today back to pending? Checking in again undoes this."
+  },
+  "menu": {
+    "resetDay": "Reset today to template"
+  },
+  "timeline": {
+    "showAllHint": "Click · Show all Rails (including ones without tasks)",
+    "onlyWithTasksHint": "Click · Show only Rails with tasks",
+    "onlyWithTasks": "Tasks only",
+    "emptyFiltered": "No Rails with tasks today · Turn off “Tasks only” to see all.",
+    "empty": "No Rails to show today."
+  },
+  "checkIn": {
+    "title": "{count, plural, one {ended Rail to mark} other {ended Rails to mark}}"
+  },
+  "actions": {
+    "done": "Done",
+    "later": "Later",
+    "archive": "Archive"
+  },
+  "railCard": {
+    "undoLater": "Undo “Later”",
+    "unarchive": "Unarchive",
+    "undoDone": "Undo done",
+    "subItems": "Subtasks {done}/{total}",
+    "note": "Note"
+  },
+  "summaryStrip": {
+    "total": "<num>{duration}</num> total",
+    "gaps": "{count, plural, one {<num>#</num> gap} other {<num>#</num> gaps}}"
+  },
+  "shiftTags": {
+    "title": "Reasons",
+    "hint": "Reason tags picked in the 6-second toast after choosing “Later” or “Archive” in check-in or Unresolved",
+    "empty": "No reasons recorded this cycle. When you choose “Later” or “Archive”, the reason chips you pick in the toast are collected here."
+  },
+  "toast": {
+    "headline": {
+      "done": "Done",
+      "defer": "Later",
+      "archive": "Archived",
+      "reschedule": "Rescheduled",
+      "unschedule": "Unscheduled"
+    },
+    "subject": "“{name}”",
+    "fallbackTags": {
+      "weather": "Weather",
+      "tired": "Too tired",
+      "meeting": "Meeting"
+    },
+    "addCustomReason": "Add a custom reason",
+    "reasonPlaceholder": "Reason…",
+    "undo": "Undo",
+    "recurringHint": "Tomorrow’s will still be created",
+    "skipTagReschedule": "Just rescheduling",
+    "skipTag": "No reason",
+    "close": "Close"
+  }
+}

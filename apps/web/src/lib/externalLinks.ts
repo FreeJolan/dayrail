@@ -6,6 +6,7 @@
 // the whole app UI with no way back.
 // Web / PWA: a new tab, so the app tab stays where it was.
 
+import i18n from '../i18n';
 import { isTauriRuntime } from './versionUpdateContext';
 
 /** Schemes treated as "leave the app". Must match `OUTBOUND_SCHEMES`
@@ -36,6 +37,6 @@ export function handleOutboundClick(
   event.preventDefault();
   openInSystemBrowser(href).catch((err: unknown) => {
     console.error('[external-links] open failed', err);
-    window.alert(`无法用系统浏览器打开链接：\n${href}`);
+    window.alert(i18n.t('shell:externalLink.openFailed', { href }));
   });
 }

@@ -11,6 +11,7 @@
 // hand.
 
 import { encodeDryj } from '@dayrail/db/dryj';
+import i18n from '../../i18n';
 import { exportYDocAsUpdate } from '@dayrail/core';
 import { getDeviceId, getDeviceLabel } from './identity';
 import { isTauriRuntime } from '../versionUpdateContext';
@@ -125,7 +126,7 @@ export async function exportBackupToUserPath(
   if (!isTauriRuntime()) return false;
   const { save } = await import('@tauri-apps/plugin-dialog');
   const dest = await save({
-    title: '导出 .dryj 快照',
+    title: i18n.t('sync:backup.exportTitle'),
     defaultPath: entry.filename,
     filters: [{ name: 'DayRail snapshot', extensions: ['dryj'] }],
   });
@@ -148,7 +149,7 @@ export async function exportLocalSnapshotToUserPath(): Promise<boolean> {
   const { save } = await import('@tauri-apps/plugin-dialog');
   const today = new Date().toISOString().slice(0, 10);
   const dest = await save({
-    title: '下载本地快照',
+    title: i18n.t('sync:backup.downloadTitle'),
     defaultPath: `dayrail-${today}.dryj`,
     filters: [{ name: 'DayRail snapshot', extensions: ['dryj'] }],
   });

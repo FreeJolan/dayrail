@@ -89,6 +89,7 @@ import {
   saveLastPulledDocBytes,
 } from './lastPulledDoc';
 import { isTauriRuntime } from '../versionUpdateContext';
+import i18n, { intlLocale } from '../../i18n';
 
 // 8s · ERD §7.8 P4 trigger tightening (was 60s in v0.7). Short
 // enough to feel responsive cross-device, long enough to coalesce
@@ -245,26 +246,27 @@ function buildSanityWarning(
       issues.push(`${label}: ${before} → ${after}`);
     }
   };
-  check('模板', prev.templates, curr.templates);
-  check('任务', prev.tasks, curr.tasks);
-  check('反思', prev.reflections, curr.reflections);
+  check(i18n.t('sync:pushGuard.templates'), prev.templates, curr.templates);
+  check(i18n.t('sync:pushGuard.tasks'), prev.tasks, curr.tasks);
+  check(i18n.t('sync:pushGuard.reflections'), prev.reflections, curr.reflections);
   // Lines: -1 from "Inbox is auto-created on every fresh boot" so
   // decreasing by exactly 1 isn't suspicious. Skip the strict check.
   if (prev.lines > 5 && curr.lines < prev.lines / 2 && prev.lines - curr.lines > 5) {
-    issues.push(`列表 (Lines): ${prev.lines} → ${curr.lines}`);
+    issues.push(`${i18n.t('sync:pushGuard.lines')}: ${prev.lines} → ${curr.lines}`);
   }
   if (issues.length === 0) return null;
   return [
-    '⚠️ 本地比上次推送少了很多内容：',
+    i18n.t('sync:pushGuard.header'),
     '',
     ...issues.map((s) => `  · ${s}`),
     '',
-    `（上次推送：${new Date(prevAt).toLocaleString('zh-CN')}）`,
+    i18n.t('sync:pushGuard.lastPush', {
+      time: new Date(prevAt).toLocaleString(intlLocale()),
+    }),
     '',
-    '继续推送会用当前本地覆盖云端。如果是升级 / 重装 / 异常重启后看到这个，',
-    '建议取消，先在 Settings → 同步 →「从快照导入」恢复一份 .dryj 备份再推。',
+    i18n.t('sync:pushGuard.overwrite'),
     '',
-    '继续推送？取消会保留本地，不动云端。',
+    i18n.t('sync:pushGuard.confirm'),
   ].join('\n');
 }
 
@@ -837,7 +839,7 @@ export async function runForcePush(): Promise<void> {
       });
       syncStore.setPhase({
         kind: 'error',
-        message: (err as Error).message ?? '强制推送失败',
+        message: (err as Error).message ?? i18n.t('sync:errors.forcePushFailed'),
       });
       throw err;
     } finally {
@@ -857,9 +859,7 @@ export async function runForcePush(): Promise<void> {
  *  their samples-only / cursor state untouched. */
 function assertNoPendingIdentityMismatch(): void {
   if (syncStore.getSnapshot().pendingIdentityMismatch !== null) {
-    throw new Error(
-      'IDENTITY_MISMATCH · 当前登录的 Google 账号与本设备绑定的账号不一致，已暂停拉取',
-    );
+    throw new Error(`IDENTITY_MISMATCH · ${i18n.t('sync:errors.identityMismatch')}`);
   }
 }
 
@@ -1000,7 +1000,7 @@ async function runPullFromRemote(remote: RemoteMeta): Promise<void> {
       });
       syncStore.setPhase({
         kind: 'error',
-        message: (err as Error).message ?? '拉取失败',
+        message: (err as Error).message ?? i18n.t('sync:errors.pullFailed'),
       });
       throw err;
     } finally {
@@ -1511,7 +1511,7 @@ export async function runBootProbe(
     if (outcome.kind === 'offline') {
       syncStore.setPhase({
         kind: 'offline',
-        message: timedOut ? '同步探测超时' : outcome.reason,
+        message: timedOut ? i18n.t('sync:errors.probeTimeout') : outcome.reason,
       });
     } else {
       syncStore.setPhase({ kind: 'idle' });
@@ -1587,7 +1587,7 @@ export async function replaceLocalFromRemote(remote: RemoteMeta): Promise<void> 
       console.warn('[sync] replace-from-remote failed:', err);
       syncStore.setPhase({
         kind: 'error',
-        message: (err as Error).message ?? '替换本地失败',
+        message: (err as Error).message ?? i18n.t('sync:errors.replaceFailed'),
       });
       throw err;
     } finally {

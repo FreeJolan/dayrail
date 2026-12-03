@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
 import { useVersionUpdate } from '@/lib/versionUpdateContext';
 
 // ------------------------------------------------------------------
@@ -24,6 +25,7 @@ import { useVersionUpdate } from '@/lib/versionUpdateContext';
 // ------------------------------------------------------------------
 
 export function UpdateInstallOverlay() {
+  const { t } = useTranslation('sync');
   const { installing, installProgress } = useVersionUpdate();
 
   if (typeof document === 'undefined' || !installing) return null;
@@ -36,12 +38,12 @@ export function UpdateInstallOverlay() {
       role="alertdialog"
       aria-modal="true"
       aria-busy="true"
-      aria-label="正在更新 DayRail"
+      aria-label={t('upgrade.installingAria')}
       className="fixed inset-0 z-[400] flex items-center justify-center bg-surface-0/85 backdrop-blur-sm animate-[overlayIn_180ms_ease-out]"
     >
       <div className="flex w-[260px] flex-col items-center gap-3 text-center">
         <span className="text-sm font-medium text-ink-primary">
-          {determinate ? '正在下载新版本' : '正在准备更新…'}
+          {determinate ? t('upgrade.downloading') : t('upgrade.preparing')}
         </span>
 
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
@@ -61,12 +63,10 @@ export function UpdateInstallOverlay() {
             !determinate && 'opacity-70',
           )}
         >
-          {determinate ? `${pct}%` : '准备中…'}
+          {determinate ? `${pct}%` : t('upgrade.preparingShort')}
         </span>
 
-        <span className="text-2xs text-ink-tertiary">
-          完成后将自动重启 DayRail
-        </span>
+        <span className="text-2xs text-ink-tertiary">{t('upgrade.restartHint')}</span>
       </div>
     </div>,
     document.body,

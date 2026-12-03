@@ -1,0 +1,181 @@
+{
+  "views": {
+    "archived": "Archived",
+    "trash": "Trash"
+  },
+  "nav": {
+    "title": "Tasks",
+    "new": "+ New",
+    "newProjectPlaceholder": "New Project · type a name, then Enter",
+    "noProjects": "No Projects yet",
+    "newHabitPlaceholder": "New Habit · type a name, then Enter",
+    "noHabits": "No Habits yet",
+    "namePlaceholder": "Type a name, then Enter"
+  },
+  "page": {
+    "purgeConfirm": "Delete “{title}” forever?\nThis can't be undone.",
+    "emptyTrashConfirm": "Empty Trash? {count, plural, one {# task} other {# tasks}} will be deleted forever. This can't be undone.",
+    "archiveLineConfirm": "Archive “{name}”? It will be hidden from the main list. You can restore it from Archived anytime.",
+    "emptyTrash": "Empty Trash · {count}",
+    "expected": "Expected window",
+    "descriptionPlaceholder": "+ Add a description · Markdown",
+    "descriptionDialogTitle": "{name} · Description",
+    "descriptionAria": "Project description",
+    "newTaskPlaceholder": "+ New task · Enter"
+  },
+  "header": {
+    "rename": "Rename",
+    "renameHint": "Rename · or double-click the title",
+    "taskCount": "{done}<dim>/{total}</dim> {total, plural, one {task} other {tasks}}"
+  },
+  "lineMenu": {
+    "rename": "Rename",
+    "color": "Color",
+    "archive": "Archive"
+  },
+  "filter": {
+    "any": "Any schedule",
+    "today": "Today",
+    "thisWeek": "This week",
+    "overdue": "Overdue",
+    "scheduled": "Scheduled",
+    "unscheduled": "Unscheduled",
+    "searchPlaceholder": "Search titles / notes",
+    "line": "Belongs to",
+    "clear": "Clear"
+  },
+  "drawer": {
+    "line": "Belongs to",
+    "title": "Title",
+    "autoTitleHint": "Habit auto-task titles follow the habit's name. Rename it on the habit's page.",
+    "note": "Notes",
+    "notePlaceholder": "+ Add a note · Markdown",
+    "noteDialogTitle": "{title} · Notes",
+    "untitled": "Task",
+    "noteAria": "Task notes",
+    "milestone": "Milestone",
+    "milestonePlaceholder": "Optional · 0-100",
+    "milestoneHint": "Blank = not a milestone",
+    "expected": "Expected window",
+    "schedule": "Schedule",
+    "scheduleAutoHint": "Set by the habit's rhythms. Change them on the habit's page.",
+    "scheduleSplitHint": "Split · schedule each split in Splits above",
+    "change": "Change",
+    "scheduleAction": "Schedule…",
+    "footerHint": "Esc to close · Changes save when you click away"
+  },
+  "priority": {
+    "label": "Priority",
+    "hint": "For sorting and filtering only"
+  },
+  "splits": {
+    "badge": "· Splits {done}/{total}",
+    "title": "Splits",
+    "addFirstPlaceholder": "+ Split · step name, or a progress number 0-100 · Enter (blank is fine)",
+    "addMorePlaceholder": "Add another · name or progress number · Enter",
+    "unscheduled": "Unscheduled",
+    "stepPlaceholder": "Step",
+    "note": "Note",
+    "addNote": "Add note",
+    "notePlaceholder": "+ Add a note · Markdown",
+    "noteDialogTitle": "{title} · Notes",
+    "fallbackTitle": "Split",
+    "noteAria": "Split notes",
+    "clear": "Clear",
+    "cancel": "Cancel",
+    "apply": "Apply"
+  },
+  "phases": {
+    "intro": "This habit runs on a fixed rhythm for now. If you have phased goals (say, training for a race or building up volume in stages), turn on phase tracking to record each phase's goal over time.",
+    "enable": "Turn on phase tracking",
+    "new": "New phase",
+    "current": "Current",
+    "planned": "Starts {date}",
+    "started": "From {date}",
+    "name": "Name",
+    "namePlaceholder": "e.g. Base phase",
+    "goal": "Goal",
+    "goalPlaceholder": "Optional, e.g. three 30-minute easy runs a week",
+    "startDate": "Start date",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "list": {
+    "open": "Open",
+    "allDone": "All done ✓",
+    "done": "Done"
+  },
+  "row": {
+    "splitHint": "Split · complete each split in the task details",
+    "restore": "Restore",
+    "restoreHint": "Restore from Trash",
+    "purge": "Delete forever",
+    "purgeHint": "Delete forever (can't be restored)",
+    "unarchive": "Unarchive",
+    "unarchiveHint": "Move back to open",
+    "schedule": "Schedule",
+    "archive": "Archive",
+    "archiveHint": "Archive (can be restored)",
+    "delete": "Delete",
+    "deleteHint": "Move to Trash (can be restored)",
+    "more": "More"
+  },
+  "scheduleInfo": {
+    "unscheduled": "— Unscheduled"
+  },
+  "empty": {
+    "noMatch": "No matching tasks",
+    "noMatchHint": "Clear the search or try a different filter.",
+    "inbox": {
+      "heading": "Inbox is empty",
+      "body": "Drop things here as they come to mind. Later you can move them into a Project or schedule them onto a Rail."
+    },
+    "line": {
+      "heading": "This Project has no tasks yet",
+      "body": "Add one with the input above, or drag existing tasks in from the Inbox."
+    },
+    "archived": {
+      "heading": "No archived tasks",
+      "body": "Tasks you archive will show up here."
+    },
+    "trash": {
+      "heading": "Trash is empty",
+      "body": "Deleted tasks land here. You can restore them or delete them forever."
+    }
+  },
+  "expectedWindow": {
+    "set": "Set expected window",
+    "inheritedFrom": "From {source}",
+    "today": "Today",
+    "thisWeek": "This week",
+    "nextWeek": "Next week",
+    "thisMonth": "This month",
+    "nextMonth": "Next month",
+    "title": "Expected window",
+    "hint": "A reminder for planning. It won't take up any specific date.",
+    "invalid": "The end date must be on or after the start date.",
+    "clearToInherit": "Clear and follow the Project",
+    "clear": "Clear expected window",
+    "save": "Save"
+  },
+  "schedulePopover": {
+    "splitOf": "{title} · Split",
+    "date": "Date",
+    "slot": "Time",
+    "templateByDate": "Template <name/> · set by the date",
+    "noRailsInTemplate": "This Template has no Rails yet. Create one in the Template Editor, or switch to “Set a time”.",
+    "noRails": "No Rails yet. Create one in the Template Editor, or switch to “Set a time”.",
+    "unschedule": "Unschedule",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "modeRail": "On a Rail",
+    "modeFree": "Set a time"
+  },
+  "rowMenu": {
+    "properties": "Properties",
+    "showInCheckin": "Show on check-in strip",
+    "actions": "Actions",
+    "duplicate": "Duplicate Rail",
+    "delete": "Delete Rail"
+  }
+}

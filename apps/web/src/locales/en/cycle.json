@@ -1,0 +1,46 @@
+{
+  "picker": {
+    "current": "Now",
+    "backToCurrent": "Back to now",
+    "rename": "Rename",
+    "labelCycle": "Label this cycle",
+    "labelPlaceholder": "e.g. Exam prep sprint",
+    "removeLabel": "Remove label",
+    "cancel": "Cancel",
+    "save": "Save",
+    "renameLabel": "✎ Rename “{label}”",
+    "addLabel": "+ Label this cycle"
+  },
+  "section": {
+    "offRail": "Off-rail",
+    "offRailHint": "Off-rail · Drag back onto any Rail to restore",
+    "reflectionWritten": "Daily review · written",
+    "restoreDefault": "Restore default",
+    "viewReview": "View review",
+    "writeReview": "Write review"
+  },
+  "cell": {
+    "lateExpected": "Past expected",
+    "unschedule": "Unschedule",
+    "done": "Done",
+    "undoDone": "Undo done",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "details": "Details",
+    "project": "Project",
+    "subtasks": "Subtasks",
+    "markNotDone": "Mark not done",
+    "markDone": "Mark done",
+    "quickCreatePlaceholder": "Task title · Enter to add"
+  },
+  "summary": {
+    "empty": "Nothing scheduled yet. Drag tasks in from the Backlog and they show up here.",
+    "viewInTasks": "View {name} in Tasks"
+  },
+  "editSession": {
+    "noChanges": "No changes",
+    "changes": "{count, plural, one {<num>#</num> change} other {<num>#</num> changes}}",
+    "undoHint": "Undo this session’s edits (the session closes on its own after 15 min of inactivity)",
+    "undo": "Undo this session"
+  }
+}

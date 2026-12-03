@@ -13,13 +13,17 @@
 // suppresses the banner entirely · no noise for backup-mode users.
 
 import { useEffect, useState } from 'react';
-import { formatDurationAgo, type PeerSummary } from '@dayrail/core';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { type PeerSummary } from '@dayrail/core';
+import { formatAgo } from '@/i18n/durations';
 import { syncStore, useSyncStatus } from '@/lib/sync/syncStore';
 import { getLastSuccessAt } from '@/lib/sync/identity';
 
 const HEALTHY_FADE_MS = 5 * 1000;
 
 export function ReconcileBanner() {
+  const { t } = useTranslation('sync');
   const { bootReconcile } = useSyncStatus();
   const [dismissed, setDismissed] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -50,13 +54,12 @@ export function ReconcileBanner() {
       <BannerShell tone="ok" onDismiss={onDismiss}>
         <span aria-hidden>✓</span>
         <span>
-          一切就绪 ·{' '}
           {onlyPeer
-            ? `${onlyPeer.deviceName} 也是 ${formatDurationAgo(
-                onlyPeer.lastPushedAt,
-                Date.now(),
-              )}的版本`
-            : `共 ${bootReconcile.peers.length} 台设备都对得上`}
+            ? t('reconcile.healthyOne', {
+                device: onlyPeer.deviceName,
+                ago: formatAgo(onlyPeer.lastPushedAt, Date.now()),
+              })
+            : t('reconcile.healthyMany', { count: bootReconcile.peers.length })}
         </span>
       </BannerShell>
     );
@@ -72,7 +75,7 @@ export function ReconcileBanner() {
       <BannerShell tone="warn" onDismiss={onDismiss}>
         <span aria-hidden>⚠</span>
         <span>
-          {peerStaleCopy(first, bootReconcile.stalePeers.length)}
+          {peerStaleCopy(first, bootReconcile.stalePeers.length, t)}
         </span>
       </BannerShell>
     );
@@ -84,22 +87,27 @@ export function ReconcileBanner() {
     <BannerShell tone="warn" onDismiss={onDismiss}>
       <span aria-hidden>✕</span>
       <span>
-        现在连不上 Drive · 显示的是这台机器上保存的版本
         {lastPush
-          ? `（最后同步 ${formatDurationAgo(lastPush, Date.now())}）`
-          : ''}
+          ? t('reconcile.offlineWithLast', { ago: formatAgo(lastPush, Date.now()) })
+          : t('reconcile.offline')}
       </span>
     </BannerShell>
   );
 }
 
-function peerStaleCopy(peer: PeerSummary, totalStale: number): string {
-  const activityAgo = formatDurationAgo(peer.lastActivityAt, Date.now());
-  const pushAgo = formatDurationAgo(peer.lastPushedAt, Date.now());
+function peerStaleCopy(
+  peer: PeerSummary,
+  totalStale: number,
+  t: TFunction<'sync'>,
+): string {
   if (totalStale === 1) {
-    return `${peer.deviceName} 今天有用，但最新内容可能还没传过来（活动 ${activityAgo} · 最后传 ${pushAgo}）`;
+    return t('reconcile.peerStaleOne', {
+      device: peer.deviceName,
+      activityAgo: formatAgo(peer.lastActivityAt, Date.now()),
+      pushAgo: formatAgo(peer.lastPushedAt, Date.now()),
+    });
   }
-  return `有 ${totalStale} 台设备最近活动过但没传完最新内容 · 这里看到的可能不是最新`;
+  return t('reconcile.peerStaleMany', { count: totalStale });
 }
 
 function BannerShell({
@@ -111,6 +119,7 @@ function BannerShell({
   onDismiss: () => void;
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation('sync');
   return (
     <div
       role="status"
@@ -130,7 +139,7 @@ function BannerShell({
         onClick={onDismiss}
         className="rounded-md px-2.5 py-1 text-2xs text-ink-tertiary transition hover:text-ink-secondary"
       >
-        知道了
+        {t('reconcile.dismiss')}
       </button>
     </div>
   );

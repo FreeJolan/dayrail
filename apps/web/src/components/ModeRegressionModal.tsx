@@ -24,6 +24,7 @@
 // escape hatch, and folds technical detail behind a disclosure.
 
 import { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { syncStore, useSyncStatus } from '@/lib/sync/syncStore';
 import { connectDrive } from '@/lib/sync/driveAuth';
 import { recordExplicitDowngrade } from '@/lib/sync/identity';
@@ -36,6 +37,7 @@ export function ModeRegressionModal() {
 }
 
 function Panel() {
+  const { t } = useTranslation('sync');
   const { pendingModeRegression } = useSyncStatus();
   const [busy, setBusy] = useState<'reconnect' | 'downgrade' | 'defer' | null>(
     null,
@@ -103,18 +105,24 @@ function Panel() {
         <div className="flex flex-col gap-4 px-5 py-5">
           <div className="flex flex-col gap-2">
             <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              {pinnedMode === 'sync' ? '设备同步' : '云端备份'}
+              {pinnedMode === 'sync'
+                ? t('modeRegression.overlineSync')
+                : t('modeRegression.overlineBackup')}
             </span>
-            <p className="text-base text-ink-primary">
-              跟 Drive 的连接好像断了
-            </p>
+            <p className="text-base text-ink-primary">{t('modeRegression.title')}</p>
             <p className="text-xs leading-relaxed text-ink-secondary">
-              这台设备之前在和{' '}
-              <strong className="font-mono text-ink-primary">
-                {pinnedAccountEmail}
-              </strong>{' '}
-              {pinnedMode === 'sync' ? '同步' : '备份'}，现在看起来连接掉了。
-              你的本地数据完好，可以随时继续用。
+              <Trans
+                t={t}
+                i18nKey={
+                  pinnedMode === 'sync'
+                    ? 'modeRegression.bodySync'
+                    : 'modeRegression.bodyBackup'
+                }
+                values={{ email: pinnedAccountEmail }}
+                components={{
+                  strong: <strong className="font-mono text-ink-primary" />,
+                }}
+              />
             </p>
           </div>
 
@@ -127,7 +135,9 @@ function Panel() {
               disabled={busy !== null}
               className="rounded-md bg-cta px-3 py-2 text-sm font-medium text-cta-ink transition hover:bg-cta-hover disabled:opacity-50"
             >
-              {busy === 'reconnect' ? '正在重新连接…' : '重新连一下 Drive'}
+              {busy === 'reconnect'
+                ? t('modeRegression.reconnecting')
+                : t('modeRegression.reconnect')}
             </button>
             <button
               type="button"
@@ -135,7 +145,7 @@ function Panel() {
               disabled={busy !== null}
               className="rounded-md bg-surface-2 px-3 py-2 text-sm text-ink-primary transition hover:bg-surface-3 disabled:opacity-50"
             >
-              {busy === 'downgrade' ? '正在切换…' : '先不连了，本地用就好'}
+              {busy === 'downgrade' ? t('switching') : t('modeRegression.downgrade')}
             </button>
             <button
               type="button"
@@ -143,7 +153,7 @@ function Panel() {
               disabled={busy !== null}
               className="rounded-md px-3 py-2 text-sm text-ink-secondary transition hover:text-ink-primary disabled:opacity-50"
             >
-              稍后再说 · 下次启动再问
+              {t('modeRegression.defer')}
             </button>
           </div>
 
@@ -153,14 +163,11 @@ function Panel() {
               onClick={() => setShowDetail((v) => !v)}
               className="self-start text-2xs text-ink-tertiary transition hover:text-ink-secondary"
             >
-              {showDetail
-                ? '收起说明 ⌃'
-                : '为什么会这样？看看 ⌄'}
+              {showDetail ? t('hideDetail') : t('modeRegression.showDetail')}
             </button>
             {showDetail ? (
               <p className="text-2xs leading-relaxed text-ink-tertiary">
-                常见原因是 OS 缓存被清 / 软件升级重置了一些设置 / OAuth 凭证过期。
-                数据本身没问题。「重新连一下 Drive」最常解。
+                {t('modeRegression.detail')}
               </p>
             ) : null}
           </div>

@@ -1,0 +1,90 @@
+{
+  "config": {
+    "aiDisabled": "AI 还没启用",
+    "noApiKey": "还没填 API key",
+    "noModel": "还没选模型"
+  },
+  "confirmClose": "退出会丢弃 {count} 条尚未创建的提案,确定退出?",
+  "close": "关闭",
+  "input": {
+    "placeholder": "把和 AI 聊出来的待办贴进来 · 纯自然语言 / Markdown",
+    "dialogTitle": "Proposals 输入",
+    "ariaLabel": "Proposals 自然语言输入",
+    "hint": "贴完点一下别处再「解析」· 解析后文本保留,可改了再解析"
+  },
+  "parse": "解析",
+  "parsing": "解析中…",
+  "notConfigured": "{reason} —— <link>去 Settings → AI 配置</link>,配好就能把聊出来的待办贴进来解析。",
+  "error": {
+    "empty": "AI 没从这段文字里读出可建的待办 —— 换种说法试试?",
+    "parseFailed": "解析失败",
+    "noStructuredResult": "AI 没有按预期返回结构化结果。",
+    "invalidStructuredResult": "AI 返回的结构化结果不符合预期格式。",
+    "details": "看看具体怎么了 ⌄"
+  },
+  "created": "已创建「{label}」",
+  "undo": "撤销",
+  "empty": {
+    "ready": "贴一段文字,点「解析」试试。",
+    "notConfigured": "配好 AI 后即可粘贴解析。"
+  },
+  "card": {
+    "unrecognized": "这条提案无法识别",
+    "discard": "丢弃",
+    "creating": "创建中…",
+    "create": "确认创建"
+  },
+  "shape": {
+    "habit": "习惯",
+    "task": "任务"
+  },
+  "priority": {
+    "none": "无"
+  },
+  "weekdays": {
+    "any": "不限(随 Rail)"
+  },
+  "note": {
+    "label": "备注",
+    "placeholder": "+ 备注 · Markdown",
+    "dialogTitle": "备注",
+    "ariaLabel": "提案备注"
+  },
+  "task": {
+    "title": "标题",
+    "line": "所属",
+    "priority": "优先级",
+    "steps": "切分(选填 · 可填里程碑 %)",
+    "noSteps": "无切分 —— 作为单条任务创建",
+    "stepPlaceholder": "步骤名",
+    "milestonePlaceholder": "里程碑",
+    "removeStep": "删除步骤",
+    "newStep": "新步骤",
+    "addStep": "添加切分"
+  },
+  "habit": {
+    "name": "习惯名",
+    "slots": "时段",
+    "noSlots": "还没有时段 —— 加一个",
+    "slotNew": "新建",
+    "slotExisting": "选已有",
+    "removeSlot": "删除时段",
+    "appliesTo": "适用",
+    "weekdays": "星期",
+    "addSlot": "添加时段",
+    "everyDay": "每天"
+  },
+  "minutes": "分钟",
+  "template": "模板",
+  "pickRail": "选 Rail…",
+  "pickOneRail": "选一条 Rail…",
+  "schedule": {
+    "optional": "排期(选填)",
+    "label": "排期",
+    "none": "不排期",
+    "noneShort": "不排",
+    "rail": "绑 Rail",
+    "free": "指定时间",
+    "templateFromDate": "模板 {name} · 由日期决定"
+  }
+}

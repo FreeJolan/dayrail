@@ -30,7 +30,8 @@ export interface ShiftTagStat {
 
 export interface AdhocHint {
   eventName: string;
-  weekdayLabel: string;
+  /** 0..6 (Sun..Sat); named via Intl at render. */
+  weekday: number;
   occurrences: number;
 }
 

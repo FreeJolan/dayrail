@@ -1,4 +1,5 @@
 import { MoreHorizontal, Copy, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -29,6 +30,7 @@ export function RowMenu({
   onDelete,
   onDuplicate,
 }: Props) {
+  const { t } = useTranslation('tasks');
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -41,24 +43,24 @@ export function RowMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel>属性</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('rowMenu.properties')}</DropdownMenuLabel>
         <DropdownMenuCheckboxItem
           checked={showInCheckin}
           onCheckedChange={onToggleCheckin}
         >
-          <span className="flex-1">在 check-in 条显示</span>
+          <span className="flex-1">{t('rowMenu.showInCheckin')}</span>
         </DropdownMenuCheckboxItem>
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuLabel>操作</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('rowMenu.actions')}</DropdownMenuLabel>
         <DropdownMenuItem onSelect={onDuplicate}>
           <Copy className="h-3.5 w-3.5 text-ink-tertiary" strokeWidth={1.8} />
-          复制 Rail
+          {t('rowMenu.duplicate')}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onDelete} destructive>
           <Trash2 className="h-3.5 w-3.5 text-ink-tertiary" strokeWidth={1.8} />
-          删除 Rail
+          {t('rowMenu.delete')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { EditableRail } from '@/data/sampleTemplate';
 import { RAIL_COLOR_HEX } from './railColors';
 import { TimePillPopover } from './TimePillPopover';
@@ -36,6 +37,7 @@ export function RailEditCard({
   onDelete,
   onDuplicate,
 }: Props) {
+  const { t } = useTranslation('templates');
   const [title, setTitle] = useState(rail.name);
   const [subtitle, setSubtitle] = useState(rail.subtitle ?? '');
   // If the Rail never had a subtitle, the input stays collapsed behind
@@ -77,7 +79,7 @@ export function RailEditCard({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={() => title !== rail.name && onChange({ name: title })}
-            aria-label={`${rail.name} 名称`}
+            aria-label={t('railCard.nameAria', { name: rail.name })}
             className="min-w-0 flex-1 rounded-sm bg-transparent px-0 py-0.5 text-base font-medium text-ink-primary outline-none placeholder:text-ink-tertiary hover:bg-surface-3/40 focus:bg-surface-3"
           />
           <RailColorPopover
@@ -102,7 +104,7 @@ export function RailEditCard({
         {subtitleOpen ? (
           <input
             value={subtitle}
-            placeholder="副标题"
+            placeholder={t('railCard.subtitle')}
             autoFocus={!rail.subtitle}
             onChange={(e) => setSubtitle(e.target.value)}
             onBlur={() => {
@@ -111,7 +113,7 @@ export function RailEditCard({
               }
               if (!subtitle) setSubtitleOpen(false);
             }}
-            aria-label={`${rail.name} 副标`}
+            aria-label={t('railCard.subtitleAria', { name: rail.name })}
             className="rounded-sm bg-transparent px-0 py-0.5 text-sm text-ink-tertiary outline-none placeholder:text-ink-tertiary/50 hover:bg-surface-3/40 focus:bg-surface-3"
           />
         ) : (
@@ -121,14 +123,14 @@ export function RailEditCard({
             className="inline-flex w-fit items-center gap-1 text-xs text-ink-tertiary/70 opacity-0 transition hover:text-ink-secondary group-hover:opacity-100"
           >
             <Plus className="h-3 w-3" strokeWidth={1.6} />
-            副标题
+            {t('railCard.subtitle')}
           </button>
         )}
 
         {!rail.showInCheckin && (
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-tertiary">
             <span className="rounded-sm bg-surface-3 px-1.5 py-0.5">
-              不参与 check-in
+              {t('railCard.notInCheckin')}
             </span>
           </div>
         )}

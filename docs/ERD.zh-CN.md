@@ -2752,6 +2752,19 @@ master-detail（左列表 + 右详情）、单栏列表、左 sticky sidebar + �
 - **"这个 RailInstance 属于哪一天"永远以 `Track.tz` 为准**，不用浏览器当前时区 —— 跨时区飞行时的视图稳定性依赖这一点（见 §7.4）。
 - `Intl.DateTimeFormat` 实例 memoize 到 `(locale, options)` 作为 key 的 cache 里，避免每次 render 都重新构造（老机型上 format 构造是可感知成本）。
 
+#### v0.18 落地纪要 —— 英文界面上线
+
+状态：v0.18.0 发布。此前设置里的界面语言只是占位开关，界面文案全部硬编码为中文。实际落地如下，与上表不同的地方已注明：
+
+- **技术栈按计划：** i18next + react-i18next + i18next-icu（ICU 消息格式；开启 `ignoreTag`，所以 `<Trans>` 可用）。通过 `CustomTypeOptions` 以英文目录为准做 key 类型检查。
+- **目录位置与打包（有变化）：** `apps/web/src/locales/{en,zh-CN}/<namespace>.json`，静态打包。没有单独的 `packages/locales` 包，也不按路由懒加载：整个目录的体积比懒加载一次往返的开销还小。namespace 按界面区域划分（`common`、`settings`、`today`、`cycle`、`backlog`、`pending`、`tasks`、`habits`、`calendar`、`templates`、`review`、`ai`、`proposals`、`editor`、`sync`、`shell`）。
+- **偏好设置：** 界面语言（`auto` / `zh-CN` / `en`，默认 `auto`）和 AI 输出语言（`ui` / `zh-CN` / `en`，默认 `ui`）与主题一样只存在本机（§7.2.1），键名 `dayrail.uiLanguage` / `dayrail.aiLanguage`。`auto` 把任何 `zh*` 系统语言映射为 zh-CN，其余映射为英文；系统语言变化时实时跟随，并同步设置 `<html lang>`。切换即时生效，无需刷新。**老安装保持中文：** v0.18 首次启动时，如果本机已有数据（随手记已存在）且没有保存过语言偏好，就记录为 `zh-CN`。这些安装的"首次启动"发生在只有中文的时候，一次更新不应该在不询问的情况下把用户的界面和 AI 复盘换成另一种语言。全新安装记录为 `auto`。
+- **回退：** `fallbackLng: 'en'`。两份目录必须 key 完全一致，回退只是兜底，不是功能。
+- **core 不产出文案：** `packages/core` 返回错误码和结构化数据（如 `elapsedSince` / `failureDuration` 给出的同步时长分档），由 web 层负责措辞。AI system prompt 仍是唯一的英文规范版本（§6.2），也是 core 里唯一保留中文的地方。
+- **用户数据从不翻译。** 内置的随手记创建时按当时的界面语言命名；只要用户没改名，就按当前界面语言显示。节假日数据本身带 `zh-CN` 和 `en` 两种名称，跟随界面语言显示。原因 tag 的建议 chip 会翻译；存下来的 tag 就是用户点选的那个。
+- **护栏：** `apps/web/scripts/i18n.test.mjs`（随 `pnpm test` 运行）在以下情况失败：两种语言 key 不一致、ICU 语法错误、`apps/web/src` 和 `packages/core/src` 的非注释代码中出现中日韩文字（有意保留的地方用 `i18n-ignore` 注释标注）。
+- **暂未完成：** 时间制设置（24 小时 / AM-PM）仍是占位，两种语言下时间都按 24 小时 `HH:MM` 显示。RTL 与 `Temporal` 仍然推迟。
+
 ### 9.8 仓库结构
 
 - Monorepo：pnpm workspaces

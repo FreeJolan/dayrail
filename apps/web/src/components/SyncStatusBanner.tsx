@@ -17,16 +17,17 @@
 // click dismissable (session-scoped, re-surfaces on severity escalation).
 
 import { useState } from 'react';
-import {
-  formatDurationLong,
-  type SyncStatusClassification,
-} from '@dayrail/core';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { type SyncStatusClassification } from '@dayrail/core';
+import { formatPushFailingFor } from '@/i18n/durations';
 import { runManualSync } from '@/lib/sync/syncController';
 import { useSyncClassification } from '@/lib/sync/useSyncClassification';
 
 const HOUR_MS = 60 * 60 * 1000;
 
 export function SyncStatusBanner() {
+  const { t } = useTranslation('sync');
   const classification = useSyncClassification();
   // Session-scoped dismiss, keyed by severity so a mild → distinct →
   // heavy escalation re-surfaces the banner.
@@ -65,21 +66,21 @@ export function SyncStatusBanner() {
       <span aria-hidden className="text-warn">
         {severity === 'mild' ? '⚠' : '⚠⚠'}
       </span>
-      <span className="flex-1">{bannerCopy(classification)}</span>
+      <span className="flex-1">{bannerCopy(classification, t)}</span>
       <button
         type="button"
         onClick={onRetry}
         disabled={retrying}
         className="rounded-md bg-surface-2 px-2.5 py-1 text-2xs font-medium text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary disabled:opacity-50"
       >
-        {retrying ? '正在重试…' : '再试一次'}
+        {retrying ? t('statusBanner.retrying') : t('tryAgain')}
       </button>
       <button
         type="button"
         onClick={onDismiss}
         className="rounded-md px-2.5 py-1 text-2xs text-ink-tertiary transition hover:text-ink-secondary"
       >
-        先关掉
+        {t('statusBanner.dismiss')}
       </button>
     </div>
   );
@@ -102,12 +103,15 @@ function shouldShow(
   return dismissedSeverity !== classification.severity;
 }
 
-function bannerCopy(c: SyncStatusClassification): string {
+function bannerCopy(c: SyncStatusClassification, t: TFunction<'sync'>): string {
   if (c.kind === 'push-failure') {
-    return `${c.count} 个改动没传上去 · ${formatDurationLong(c.durationMs)}`;
+    return t('statusBanner.pushFailing', {
+      count: c.count,
+      duration: formatPushFailingFor(c.durationMs),
+    });
   }
   if (c.kind === 'pull-failure') {
-    return '连不上云端 · 这台机器看到的可能不是最新版本';
+    return t('statusBanner.pullFailing');
   }
   return '';
 }

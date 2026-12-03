@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Trans, useTranslation } from 'react-i18next';
 import { Check, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { exportDryjSnapshot } from '@/lib/exportData';
@@ -34,10 +35,11 @@ const TOAST_AUTO_DISMISS_MS = 4000;
 
 type ToastKind = 'backed-up' | 'failed';
 
+// No pre-translated text in state: the toast resolves its copy at
+// render so a language switch while it's visible stays consistent.
 interface ToastState {
   kind: ToastKind;
   filename?: string;
-  message?: string;
 }
 
 export interface UseUpgradeFlowResult {
@@ -104,10 +106,7 @@ export function useUpgradeFlow(): UseUpgradeFlowResult {
       console.error('[upgrade] backup failed', err);
       setBusy(false);
       setDialogOpen(false);
-      setToast({
-        kind: 'failed',
-        message: '备份失败，已取消升级',
-      });
+      setToast({ kind: 'failed' });
       return;
     }
     setToast({ kind: 'backed-up', filename });
@@ -198,6 +197,7 @@ function UpgradeFlowToast({
   toast: ToastState | null;
   onClose: () => void;
 }) {
+  const { t } = useTranslation('sync');
   if (typeof document === 'undefined' || !toast) return null;
   const isFail = toast.kind === 'failed';
   return createPortal(
@@ -214,16 +214,21 @@ function UpgradeFlowToast({
         strokeWidth={2}
       />
       {isFail ? (
-        <span>{toast.message ?? '备份失败，已取消升级'}</span>
+        <span>{t('upgrade.backupFailed')}</span>
       ) : (
         <span>
-          已备份到 <span className="font-mono">{toast.filename}</span> · 即将升级…
+          <Trans
+            t={t}
+            i18nKey="upgrade.backedUp"
+            values={{ filename: toast.filename }}
+            components={{ mono: <span className="font-mono" /> }}
+          />
         </span>
       )}
       <button
         type="button"
         onClick={onClose}
-        aria-label="关闭"
+        aria-label={t('close')}
         className="ml-1 rounded-sm p-0.5 text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
       >
         <X className="h-3 w-3" strokeWidth={1.8} />

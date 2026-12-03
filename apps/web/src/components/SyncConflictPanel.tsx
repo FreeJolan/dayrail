@@ -14,6 +14,8 @@
 // by entity, value diff highlighting, etc.) is a follow-up.
 
 import { useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { ENTITY_LEVEL_CONFLICT_FIELD, type FieldConflict } from '@dayrail/core';
 import { useSyncStatus, syncStore } from '@/lib/sync/syncStore';
 import {
@@ -30,6 +32,7 @@ export function SyncConflictPanel() {
 }
 
 function Panel() {
+  const { t } = useTranslation('sync');
   const { pendingConflict } = useSyncStatus();
   // Resolutions state — per-conflict choice. Default 'remote'
   // (safer: remote is what Drive currently has, and "user chose
@@ -120,28 +123,18 @@ function Panel() {
         <div className="flex flex-col gap-4 px-5 py-5">
           <div className="flex flex-col gap-1">
             <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              {pendingConflict.demo
-                ? '冲突 UI 预览（演示 · 不会触动真数据）'
-                : '同步冲突 · v1.0 smart diff'}
+              {pendingConflict.demo ? t('conflict.demoTitle') : t('conflict.title')}
             </span>
             <p className="text-sm text-ink-primary">
-              {pendingConflict.demo ? (
-                <>
-                  这是 dev-only 测试入口合成的{' '}
-                  <strong>{conflicts.length}</strong>{' '}
-                  个假冲突，用来预览真冲突时的交互。
-                </>
-              ) : (
-                <>
-                  检测到 <strong>{conflicts.length}</strong>{' '}
-                  个字段在本地和云端被同时改成了不同值。请逐项选择保留哪边。
-                </>
-              )}
+              <Trans
+                t={t}
+                i18nKey={pendingConflict.demo ? 'conflict.demoBody' : 'conflict.body'}
+                values={{ count: conflicts.length }}
+                components={{ strong: <strong /> }}
+              />
             </p>
             <p className="text-2xs text-ink-tertiary">
-              {pendingConflict.demo
-                ? '点「应用并推送」会直接关掉这个面板 · 不写 Y.Doc · 不动 lastPulled · 不推 Drive。'
-                : '默认保留云端（更安全）· 选完后点「应用并推送」会把你的选择合并到本地，并把合并结果推到 Drive。'}
+              {pendingConflict.demo ? t('conflict.demoHint') : t('conflict.hint')}
             </p>
           </div>
 
@@ -151,14 +144,14 @@ function Panel() {
               onClick={() => setAll('local')}
               className="rounded-md bg-surface-2 px-2.5 py-1 text-2xs font-medium text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary"
             >
-              全部用本地
+              {t('conflict.useAllLocal')}
             </button>
             <button
               type="button"
               onClick={() => setAll('remote')}
               className="rounded-md bg-surface-2 px-2.5 py-1 text-2xs font-medium text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary"
             >
-              全部用云端
+              {t('conflict.useAllRemote')}
             </button>
           </div>
 
@@ -167,13 +160,13 @@ function Panel() {
               <thead className="sticky top-0 bg-surface-1">
                 <tr className="text-left text-ink-tertiary">
                   <th className="w-[28%] px-3 py-2 font-mono uppercase tracking-widest">
-                    字段
+                    {t('conflict.field')}
                   </th>
                   <th className="w-[36%] px-3 py-2 font-mono uppercase tracking-widest">
-                    本地值
+                    {t('conflict.localValue')}
                   </th>
                   <th className="w-[36%] px-3 py-2 font-mono uppercase tracking-widest">
-                    云端值
+                    {t('conflict.remoteValue')}
                   </th>
                 </tr>
               </thead>
@@ -192,7 +185,7 @@ function Panel() {
                         </div>
                         <div className="font-mono text-xs">
                           {c.field === ENTITY_LEVEL_CONFLICT_FIELD
-                            ? '（整体）'
+                            ? t('conflict.wholeEntity')
                             : c.field}
                         </div>
                       </td>
@@ -229,7 +222,7 @@ function Panel() {
 
           {errMsg && (
             <div className="rounded-md bg-red-50 px-3 py-2 text-2xs text-red-700">
-              应用失败：{errMsg}
+              {t('conflict.applyFailed', { message: errMsg })}
             </div>
           )}
 
@@ -240,7 +233,7 @@ function Panel() {
               disabled={applying}
               className="rounded-md bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary disabled:opacity-50"
             >
-              取消
+              {t('cancel')}
             </button>
             <button
               type="button"
@@ -249,7 +242,7 @@ function Panel() {
               autoFocus
               className="rounded-md bg-ink-primary px-3 py-1.5 text-xs font-medium text-surface-0 transition hover:brightness-95 disabled:opacity-50"
             >
-              {applying ? '应用中…' : '应用并推送'}
+              {applying ? t('conflict.applying') : t('conflict.apply')}
             </button>
           </div>
         </div>
@@ -259,16 +252,17 @@ function Panel() {
 }
 
 function ValueCell({ value }: { value: unknown }) {
+  const { t } = useTranslation('sync');
   return (
     <span className="break-words font-mono text-2xs text-ink-secondary">
-      {renderValue(value)}
+      {renderValue(value, t)}
     </span>
   );
 }
 
-function renderValue(value: unknown): string {
-  if (value === null) return '(已删除)';
-  if (value === undefined) return '(未设置)';
+function renderValue(value: unknown, t: TFunction<'sync'>): string {
+  if (value === null) return t('conflict.deleted');
+  if (value === undefined) return t('conflict.unset');
   if (typeof value === 'string') return value.length > 80 ? value.slice(0, 77) + '…' : value;
   if (typeof value === 'boolean') return value ? '✓' : '✗';
   if (typeof value === 'number') return String(value);

@@ -48,7 +48,7 @@ export const MOCK_NOW = {
 export const SAMPLE_RAILS: SampleRail[] = [
   {
     id: 'rail-morning-run',
-    name: '晨跑',
+    name: '晨跑', // i18n-ignore — dead sample data, never rendered
     start: '06:00',
     end: '07:00',
     color: 'grass',
@@ -57,8 +57,8 @@ export const SAMPLE_RAILS: SampleRail[] = [
   },
   {
     id: 'rail-408',
-    name: '408 复习',
-    subtitle: '操作系统 · 进程调度',
+    name: '408 复习', // i18n-ignore — dead sample data, never rendered
+    subtitle: '操作系统 · 进程调度', // i18n-ignore — dead sample data, never rendered
     start: '07:00',
     end: '09:00',
     color: 'sand',
@@ -67,8 +67,8 @@ export const SAMPLE_RAILS: SampleRail[] = [
   },
   {
     id: 'rail-deep-am',
-    name: '工作 · 深度任务',
-    subtitle: '审技术方案 · DayRail 静态页',
+    name: '工作 · 深度任务', // i18n-ignore — dead sample data, never rendered
+    subtitle: '审技术方案 · DayRail 静态页', // i18n-ignore — dead sample data, never rendered
     start: '09:00',
     end: '12:00',
     color: 'teal',
@@ -77,7 +77,7 @@ export const SAMPLE_RAILS: SampleRail[] = [
   },
   {
     id: 'rail-lunch',
-    name: '午休',
+    name: '午休', // i18n-ignore — dead sample data, never rendered
     start: '12:00',
     end: '13:00',
     color: 'slate',
@@ -86,8 +86,8 @@ export const SAMPLE_RAILS: SampleRail[] = [
   },
   {
     id: 'rail-code-pm',
-    name: '工作 · 编码',
-    subtitle: 'DayRail Today Track 静态页',
+    name: '工作 · 编码', // i18n-ignore — dead sample data, never rendered
+    subtitle: 'DayRail Today Track 静态页', // i18n-ignore — dead sample data, never rendered
     start: '14:00',
     end: '16:00',
     color: 'teal',
@@ -96,7 +96,7 @@ export const SAMPLE_RAILS: SampleRail[] = [
   },
   {
     id: 'rail-oss',
-    name: '开源项目',
+    name: '开源项目', // i18n-ignore — dead sample data, never rendered
     start: '16:00',
     end: '18:00',
     color: 'plum',
@@ -105,7 +105,7 @@ export const SAMPLE_RAILS: SampleRail[] = [
   },
   {
     id: 'rail-english',
-    name: '英语 · 口语',
+    name: '英语 · 口语', // i18n-ignore — dead sample data, never rendered
     start: '19:00',
     end: '20:30',
     color: 'amber',
@@ -114,8 +114,8 @@ export const SAMPLE_RAILS: SampleRail[] = [
   },
   {
     id: 'rail-algo',
-    name: '算法',
-    subtitle: 'LeetCode Hot 100 · 动态规划',
+    name: '算法', // i18n-ignore — dead sample data, never rendered
+    subtitle: 'LeetCode Hot 100 · 动态规划', // i18n-ignore — dead sample data, never rendered
     start: '20:30',
     end: '21:30',
     color: 'pink',
@@ -124,7 +124,7 @@ export const SAMPLE_RAILS: SampleRail[] = [
   },
   {
     id: 'rail-cardio',
-    name: '有氧',
+    name: '有氧', // i18n-ignore — dead sample data, never rendered
     start: '22:00',
     end: '22:30',
     color: 'grass',
@@ -133,7 +133,7 @@ export const SAMPLE_RAILS: SampleRail[] = [
   },
   {
     id: 'rail-review',
-    name: '复盘',
+    name: '复盘', // i18n-ignore — dead sample data, never rendered
     start: '23:00',
     end: '23:30',
     color: 'slate',

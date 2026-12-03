@@ -18,6 +18,8 @@
 // boot gate has resolved. Renders nothing in the idle state.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { isDriveConnected } from './driveAuth';
 import { isSyncProbeSuppressed } from './identity';
 import { getBootSyncChoice } from './identity';
@@ -183,10 +185,11 @@ function Spinner() {
 }
 
 function AutoPullingPanel() {
+  const { t } = useTranslation('sync');
   return (
     <div className="flex items-center gap-3">
       <Spinner />
-      <span className="text-sm text-ink-secondary">正在拉取最新数据…</span>
+      <span className="text-sm text-ink-secondary">{t('pulling')}</span>
     </div>
   );
 }
@@ -198,6 +201,7 @@ function LinearConfirmPanel({
   remote: RemoteMeta;
   setState: (s: State) => void;
 }) {
+  const { t } = useTranslation('sync');
   const onPull = () => {
     setState({ kind: 'auto-pulling' });
     void doPull(remote, setState);
@@ -209,18 +213,20 @@ function LinearConfirmPanel({
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          云端有新改动
+          {t('runtimeDialog.title')}
         </span>
         <p className="text-sm text-ink-primary">
-          检测到云端在你离开期间被另一台设备更新过：
-          <span className="text-ink-secondary">
-            {' '}
-            {fmtRelative(remote.modifiedTime)} · {remote.deviceLabel ?? '另一台设备'}
-          </span>
+          <Trans
+            t={t}
+            i18nKey="runtimeDialog.body"
+            values={{
+              ago: fmtRelative(remote.modifiedTime),
+              device: remote.deviceLabel ?? t('anotherDevice'),
+            }}
+            components={{ muted: <span className="text-ink-secondary" /> }}
+          />
         </p>
-        <p className="text-2xs text-ink-tertiary">
-          v0.7 用 Yjs CRDT 自动合并，本地未推送的改动也会保留。
-        </p>
+        <p className="text-2xs text-ink-tertiary">{t('remoteAhead.crdtNote')}</p>
       </div>
       <div className="flex items-center gap-2">
         <button
@@ -229,14 +235,14 @@ function LinearConfirmPanel({
           autoFocus
           className="rounded-md bg-ink-primary px-3 py-1.5 text-xs font-medium text-surface-0 transition hover:brightness-95"
         >
-          拉取最新
+          {t('remoteAhead.pull')}
         </button>
         <button
           type="button"
           onClick={onUseLocalOnce}
           className="rounded-md bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary"
         >
-          稍后处理（仅本次）
+          {t('remoteAhead.later')}
         </button>
       </div>
     </section>
@@ -244,15 +250,15 @@ function LinearConfirmPanel({
 }
 
 function fmtRelative(iso: string): string {
-  if (!iso) return '刚才';
+  if (!iso) return i18n.t('sync:ago.justNow');
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return iso;
   const diffMs = Date.now() - t;
-  if (diffMs < 60_000) return '刚才';
+  if (diffMs < 60_000) return i18n.t('sync:ago.justNow');
   const min = Math.round(diffMs / 60_000);
-  if (min < 60) return `${min} 分钟前`;
+  if (min < 60) return i18n.t('sync:ago.minutes', { count: min });
   const hr = Math.round(min / 60);
-  if (hr < 24) return `${hr} 小时前`;
+  if (hr < 24) return i18n.t('sync:ago.hours', { count: hr });
   const day = Math.round(hr / 24);
-  return `${day} 天前`;
+  return i18n.t('sync:ago.days', { count: day });
 }

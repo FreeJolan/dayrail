@@ -20,6 +20,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { clsx } from 'clsx';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   AiClientError,
   callChatCompletion,
@@ -29,6 +30,8 @@ import {
 } from '@dayrail/core';
 import { getAiApiKey, subscribeAiApiKey } from '@/lib/aiApiKey';
 import { MarkdownView } from '@/components/MarkdownField';
+import { useIntlLocale } from '@/i18n';
+import { formatDate, formatNumber } from '@/i18n/format';
 
 const AI_BASE_URL_DEFAULT = 'https://openrouter.ai/api/v1';
 const AI_MODEL_DEFAULT = 'meta-llama/llama-3.1-8b-instruct:free';
@@ -40,7 +43,8 @@ export interface PreparedAiCall {
   /** Rough token estimate; used for the >8k warning. */
   tokensEstimate: number;
   /** Single-line human-readable summary of payload contents shown in
-   *  the confirm step. e.g. "含背景 · 当天 3 个任务 · 86 字 reflection". */
+   *  the confirm step, in the UI language. e.g. "Background included ·
+   *  3 tasks that day · 86 characters of reflection". */
   promptDescription: string;
 }
 
@@ -58,7 +62,7 @@ export interface AiObservationCardProps {
   /** Called with the validated observation when a call succeeds.
    *  Wire to the store action that writes `lastAiObservation`. */
   onCommit: (observation: AiObservation) => void;
-  /** Used in copy ("AI 复盘 · {scopeLabel}"). e.g. "今日" / "Cycle". */
+  /** Used in copy ("AI review · {scopeLabel}"). e.g. "Day · 2026-04-16". */
   scopeLabel: string;
 }
 
@@ -75,6 +79,7 @@ export function AiObservationCard({
   onCommit,
   scopeLabel,
 }: AiObservationCardProps) {
+  const { t } = useTranslation('ai');
   const userProfile = useStore((s) => s.userProfile);
   const baseUrl = (userProfile?.aiBaseUrl ?? '').trim() || AI_BASE_URL_DEFAULT;
   const model = (userProfile?.aiModel ?? '').trim() || AI_MODEL_DEFAULT;
@@ -167,20 +172,20 @@ export function AiObservationCard({
 
   return (
     <section
-      aria-label={`AI 复盘 · ${scopeLabel}`}
+      aria-label={t('card.title', { scope: scopeLabel })}
       className="flex flex-col gap-3 rounded-md border border-ink-tertiary/20 bg-surface-1 p-3"
     >
       <header className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-widest text-ink-tertiary">
           <Sparkles className="h-3 w-3" strokeWidth={1.8} />
-          AI 复盘 · {scopeLabel}
+          {t('card.title', { scope: scopeLabel })}
         </span>
         {state.kind === 'idle' && (
           <button
             type="button"
             onClick={handleAsk}
             disabled={callMissingApiKey}
-            title={callMissingApiKey ? '请先在 Settings → AI 填 API key' : undefined}
+            title={callMissingApiKey ? t('card.needApiKey') : undefined}
             className={clsx(
               'rounded-md border px-2.5 py-1 text-xs transition',
               callMissingApiKey
@@ -188,7 +193,7 @@ export function AiObservationCard({
                 : 'border-ink-tertiary/60 text-ink-primary hover:bg-surface-2',
             )}
           >
-            {cached ? '再问一次' : '让 AI 帮我看看'}
+            {cached ? t('card.askAgain') : t('card.ask')}
           </button>
         )}
       </header>
@@ -206,10 +211,9 @@ export function AiObservationCard({
       {state.kind === 'loading' && (
         <div className="flex flex-col gap-2 text-xs">
           <p className="text-ink-tertiary">
-            调用中…{' '}
             {state.streamingText.length > 0
-              ? `已收到 ${state.streamingText.length} 字`
-              : '等待第一段返回'}
+              ? t('card.loadingReceived', { count: state.streamingText.length })
+              : t('card.loadingWaiting')}
           </p>
           {state.streamingText.length > 0 && (
             <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-surface-2 p-2 font-mono text-2xs text-ink-secondary">
@@ -225,7 +229,7 @@ export function AiObservationCard({
           {state.bodyExcerpt && (
             <details className="text-2xs text-ink-tertiary">
               <summary className="cursor-pointer hover:text-ink-secondary">
-                provider 回的 body（前 500 字）
+                {t('card.bodyExcerpt')}
               </summary>
               <pre className="mt-1 whitespace-pre-wrap break-words rounded-sm bg-surface-2 p-2 font-mono text-ink-secondary">
                 {state.bodyExcerpt}
@@ -238,14 +242,14 @@ export function AiObservationCard({
               onClick={handleCancel}
               className="rounded-md border border-ink-tertiary/60 px-2.5 py-1 text-xs text-ink-primary transition hover:bg-surface-2"
             >
-              关闭
+              {t('card.close')}
             </button>
             <button
               type="button"
               onClick={handleAsk}
               className="rounded-md border border-ink-tertiary/60 px-2.5 py-1 text-xs text-ink-primary transition hover:bg-surface-2"
             >
-              再试一次
+              {t('card.retry')}
             </button>
           </div>
         </div>
@@ -275,18 +279,28 @@ function ConfirmPanel({
   onCancel,
   onSend,
 }: ConfirmPanelProps) {
+  const { t } = useTranslation('ai');
+  const locale = useIntlLocale();
   const overWarn = prepared.tokensEstimate > TOKEN_WARN_THRESHOLD;
   return (
     <div className="flex flex-col gap-2 rounded-md bg-surface-2 p-3 text-xs">
       <p className="text-ink-secondary">
-        即将发送 ~{prepared.tokensEstimate.toLocaleString()} token · {prepared.promptDescription}
+        {t('confirm.summary', {
+          tokens: formatNumber(prepared.tokensEstimate, {}, locale),
+          description: prepared.promptDescription,
+        })}
       </p>
       <p className="text-2xs text-ink-tertiary">
-        目标 · <code className="font-mono">{baseUrl}</code> · model <code className="font-mono">{model}</code>
+        <Trans
+          t={t}
+          i18nKey="confirm.target"
+          values={{ baseUrl, model }}
+          components={{ code: <code className="font-mono" /> }}
+        />
       </p>
       {overWarn && (
         <p className="text-2xs text-warn">
-          ⚠ 数据较多 · 部分 provider 可能拒绝（context limit）。
+          {t('confirm.overLimit')}
         </p>
       )}
       <div className="flex gap-2 pt-1">
@@ -295,14 +309,14 @@ function ConfirmPanel({
           onClick={onCancel}
           className="rounded-md border border-ink-tertiary/60 px-2.5 py-1 text-xs text-ink-primary transition hover:bg-surface-1"
         >
-          取消
+          {t('confirm.cancel')}
         </button>
         <button
           type="button"
           onClick={onSend}
           className="rounded-md bg-cta px-3 py-1 text-xs font-medium text-cta-foreground transition hover:bg-cta-hover"
         >
-          发送
+          {t('confirm.send')}
         </button>
       </div>
     </div>
@@ -316,8 +330,14 @@ interface ObservationViewProps {
 }
 
 function ObservationView({ observation }: ObservationViewProps) {
+  const { t } = useTranslation('ai');
+  const locale = useIntlLocale();
   const { markdown, generatedAt, model } = observation;
-  const ts = new Date(generatedAt).toLocaleString();
+  const ts = formatDate(
+    generatedAt,
+    { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+    locale,
+  );
   const handleCopyMarkdown = () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       void navigator.clipboard.writeText(markdown).catch(() => {
@@ -333,7 +353,7 @@ function ObservationView({ observation }: ObservationViewProps) {
       </div>
 
       <p className="text-2xs text-ink-tertiary">
-        · 供参考 · 「方括号」内是引用 prompt 入参的原文，与数据对不上就别信
+        {t('observation.disclaimer')}
       </p>
 
       <footer className="flex items-center justify-between gap-2 text-2xs text-ink-tertiary">
@@ -345,7 +365,7 @@ function ObservationView({ observation }: ObservationViewProps) {
           onClick={handleCopyMarkdown}
           className="rounded-sm border border-ink-tertiary/40 px-2 py-0.5 text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
-          复制为 Markdown
+          {t('observation.copyMarkdown')}
         </button>
       </footer>
     </div>

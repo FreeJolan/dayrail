@@ -1,0 +1,43 @@
+{
+  "card": {
+    "title": "AI review · {scope}",
+    "needApiKey": "Add an API key in Settings → AI first",
+    "ask": "Ask AI to take a look",
+    "askAgain": "Ask again",
+    "loadingReceived": "Calling… {count, plural, one {# character} other {# characters}} received",
+    "loadingWaiting": "Calling… waiting for the first chunk",
+    "bodyExcerpt": "Provider response body (first 500 characters)",
+    "close": "Close",
+    "retry": "Try again"
+  },
+  "confirm": {
+    "summary": "About to send ~{tokens} tokens · {description}",
+    "target": "Target · <code>{baseUrl}</code> · model <code>{model}</code>",
+    "overLimit": "⚠ That's a lot of data · some providers may reject it (context limit).",
+    "cancel": "Cancel",
+    "send": "Send"
+  },
+  "observation": {
+    "disclaimer": "· For reference only · text in 「brackets」 quotes the prompt input verbatim — if it doesn't match your data, don't trust it",
+    "copyMarkdown": "Copy as Markdown"
+  },
+  "scope": {
+    "day": "Day · {date}"
+  },
+  "day": {
+    "hint": "✨ Once you've written a reflection, AI can take a look (based on your reflection and this day's data)."
+  },
+  "payload": {
+    "withBackground": "Background included",
+    "noBackground": "No background",
+    "dayTasks": "{count, plural, one {# task} other {# tasks}} that day",
+    "reflectionChars": "{count, plural, one {# character} other {# characters}} of reflection",
+    "baseline": "7-day baseline ({days, plural, one {# day} other {# days}} of data)",
+    "noBaseline": "No 7-day baseline",
+    "rails": "{count, plural, one {# rail} other {# rails}}",
+    "reflectionDays": "{days, plural, one {# day} other {# days}} of reflection ({chars, plural, one {# character} other {# characters}})",
+    "shiftTagKinds": "{count, plural, one {# kind of shift tag} other {# kinds of shift tags}}",
+    "phaseChanges": "{count, plural, one {# phase change} other {# phase changes}}",
+    "daySpan": "spans {count, plural, one {# day} other {# days}}"
+  }
+}

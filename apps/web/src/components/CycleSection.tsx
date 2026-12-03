@@ -2,6 +2,7 @@ import { clsx } from 'clsx';
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, ChevronDown, NotebookPen } from 'lucide-react';
 import * as RadixHoverCard from '@radix-ui/react-hover-card';
+import { useTranslation } from 'react-i18next';
 import { useDndContext, useDroppable } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -30,6 +31,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from './primitives/Popover';
+import { useIntlLocale } from '@/i18n';
 
 // ERD §5.3 D1-1B — per-template stacked section. Cells own their own
 // popovers now (per-pill action popover + cell-level add-bar popover);
@@ -135,6 +137,7 @@ export function CycleSection({
   onQuickCreate,
   lineLookup,
 }: Props) {
+  const { t } = useTranslation('cycle');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [hasHorizontalOffset, setHasHorizontalOffset] = useState(false);
   const stripColor = RAIL_COLOR_HEX[templateColor];
@@ -390,7 +393,7 @@ export function CycleSection({
                           cellKey={offRailCellKey}
                           cycleId={`cycle-${d.date}`}
                           railId={OFF_RAIL_RAIL_ID}
-                          railName="未归属"
+                          railName={t('section.offRail')}
                           slotTaskIds={offRailTaskIds}
                           {...(onClearSlot && { onClearTask: onClearSlot })}
                           {...(onMarkTaskDone && { onMarkTaskDone })}
@@ -602,8 +605,10 @@ function DayCellButton({
   onClearOverride: () => void;
   onOpenReflection: () => void;
 }) {
+  const { t } = useTranslation('cycle');
+  const locale = useIntlLocale();
   const [open, setOpen] = useState(false);
-  const { weekday, dayNum } = formatDayLabel(day);
+  const { weekday, dayNum } = formatDayLabel(day, locale);
   // ERD §14 — hover preview when the day carries external events.
   // Mirrors Calendar's HoverCard treatment so users get a quick
   // glance at the full list (chip is truncated to ~110px in-cell).
@@ -660,7 +665,7 @@ function DayCellButton({
               doesn't shift column geometry. */}
           {hasReflection && (
             <NotebookPen
-              aria-label="今日复盘 · 已写"
+              aria-label={t('section.reflectionWritten')}
               className="ml-1 h-3 w-3 text-ink-secondary"
               strokeWidth={2}
             />
@@ -784,7 +789,7 @@ function DayCellButton({
               }}
               className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
             >
-              恢复默认
+              {t('section.restoreDefault')}
             </button>
           </>
         )}
@@ -798,7 +803,7 @@ function DayCellButton({
           className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           <NotebookPen className="h-3.5 w-3.5" strokeWidth={1.8} />
-          <span className="flex-1">{hasReflection ? '查看复盘' : '写复盘'}</span>
+          <span className="flex-1">{hasReflection ? t('section.viewReview') : t('section.writeReview')}</span>
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
             ↗
           </span>
@@ -863,6 +868,7 @@ function RailRowLabel({
 }
 
 function OffRailRowLabel() {
+  const { t } = useTranslation('cycle');
   // Visually distinct from a real rail row: no color bar, dashed
   // outline, italic copy. Communicates "these tasks lost their rail"
   // without pretending to be a peer of the user's own rails.
@@ -876,11 +882,11 @@ function OffRailRowLabel() {
   // recovery hint is a one-time learning moment.
   return (
     <div
-      title="未归属 · 拖回任意 rail 即可恢复"
+      title={t('section.offRailHint')}
       className="flex max-w-full items-center gap-2 overflow-hidden rounded-sm border border-dashed border-hairline/60 bg-surface-0/40 px-1.5 py-1"
     >
       <span className="truncate text-sm italic text-ink-secondary">
-        未归属
+        {t('section.offRail')}
       </span>
     </div>
   );

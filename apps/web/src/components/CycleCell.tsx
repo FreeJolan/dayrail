@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useTranslation } from 'react-i18next';
 import type { TaskPriority } from '@dayrail/core';
 import {
   Popover,
@@ -34,6 +35,7 @@ import {
 import type { RailColor } from '@/data/sample';
 import type { SlotTaskState, SlotTaskSummary } from '@/data/sampleCycle';
 import { useIme, type ImeHandlers } from '@/lib/ime';
+import { formatDate } from '@/i18n/format';
 
 // ERD §5.3 — cell = stack of per-task pills. Each pill owns its own
 // Radix popover (actions) and Radix tooltip (details on hover). The
@@ -460,6 +462,7 @@ const PillBody = forwardRef<HTMLDivElement, PillBodyProps>(function PillBody(
   props,
   ref,
 ) {
+  const { t } = useTranslation(['cycle', 'common']);
   const {
     task,
     color,
@@ -532,7 +535,7 @@ const PillBody = forwardRef<HTMLDivElement, PillBodyProps>(function PillBody(
             className={clsx('line-clamp-2 text-xs', style.titleClass)}
             style={style.titleStyle}
           >
-            {task.title || '未命名任务'}
+            {task.title || t('common:untitledTask')}
           </span>
         </div>
       </div>
@@ -655,6 +658,7 @@ function PillBadges({
    *  those two and only carries priority + habit chips. */
   hideProgress?: boolean;
 }) {
+  const { t } = useTranslation('cycle');
   const showProgress = !hideProgress;
   const anything =
     line != null ||
@@ -677,7 +681,7 @@ function PillBadges({
       {task.isAutoTask && <span>habit</span>}
       {task.isLateExpected && (
         <span className={tone === 'on-solid' ? '' : 'text-amber-700'}>
-          晚于预期
+          {t('cell.lateExpected')}
         </span>
       )}
       {showProgress && task.subItemsTotal > 0 && (
@@ -775,11 +779,12 @@ function ClearButton({
   onClear: () => void;
   tone: 'default' | 'on-solid';
 }) {
+  const { t } = useTranslation('cycle');
   return (
     <button
       type="button"
-      aria-label="移除排期"
-      title="移除排期"
+      aria-label={t('cell.unschedule')}
+      title={t('cell.unschedule')}
       onClick={(e) => {
         e.stopPropagation();
         onClear();
@@ -823,6 +828,7 @@ function PillPopoverBody({
   onOpenProject?: () => void;
   onToggleSubItem?: (subItemId: string) => void;
 }) {
+  const { t } = useTranslation(['cycle', 'common']);
   const done = task.state === 'done';
   const pending = task.state === 'pending';
   const archived = task.state === 'archived';
@@ -843,7 +849,7 @@ function PillPopoverBody({
               : 'text-ink-primary',
           )}
         >
-          {task.title || '未命名任务'}
+          {task.title || t('common:untitledTask')}
         </span>
         {line && (
           <span className="flex items-center gap-1.5 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
@@ -873,7 +879,7 @@ function PillPopoverBody({
             icon={<Check className="h-3 w-3" strokeWidth={2} />}
             onClick={onMarkDone}
           >
-            完成
+            {t('cell.done')}
           </PopoverAction>
         )}
         {onUndoDone && done && (
@@ -881,7 +887,7 @@ function PillPopoverBody({
             icon={<RotateCcw className="h-3 w-3" strokeWidth={1.8} />}
             onClick={onUndoDone}
           >
-            撤销完成
+            {t('cell.undoDone')}
           </PopoverAction>
         )}
         {onArchive && pending && (
@@ -889,7 +895,7 @@ function PillPopoverBody({
             icon={<Archive className="h-3 w-3" strokeWidth={1.8} />}
             onClick={onArchive}
           >
-            归档
+            {t('cell.archive')}
           </PopoverAction>
         )}
         {onUnarchive && archived && (
@@ -897,18 +903,18 @@ function PillPopoverBody({
             icon={<RotateCcw className="h-3 w-3" strokeWidth={1.8} />}
             onClick={onUnarchive}
           >
-            撤销归档
+            {t('cell.unarchive')}
           </PopoverAction>
         )}
         {onOpenDetail && (
-          <PopoverAction onClick={onOpenDetail}>详情</PopoverAction>
+          <PopoverAction onClick={onOpenDetail}>{t('cell.details')}</PopoverAction>
         )}
         {onOpenProject && (
           <PopoverAction
             icon={<ExternalLink className="h-3 w-3" strokeWidth={1.8} />}
             onClick={onOpenProject}
           >
-            项目
+            {t('cell.project')}
           </PopoverAction>
         )}
         {onClear && (
@@ -916,7 +922,7 @@ function PillPopoverBody({
             icon={<X className="h-3 w-3" strokeWidth={1.8} />}
             onClick={onClear}
           >
-            移除排期
+            {t('cell.unschedule')}
           </PopoverAction>
         )}
       </div>
@@ -931,12 +937,13 @@ function PopoverSubItems({
   items: Array<{ id: string; title: string; done: boolean }>;
   onToggle?: (id: string) => void;
 }) {
+  const { t } = useTranslation('cycle');
   const doneCount = items.filter((i) => i.done).length;
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          子任务
+          {t('cell.subtasks')}
         </span>
         <span className="font-mono text-2xs tabular-nums text-ink-tertiary">
           {doneCount}/{items.length}
@@ -949,7 +956,7 @@ function PopoverSubItems({
               type="button"
               onClick={() => onToggle?.(it.id)}
               disabled={!onToggle}
-              aria-label={it.done ? '标记未完成' : '标记完成'}
+              aria-label={it.done ? t('cell.markNotDone') : t('cell.markDone')}
               className={clsx(
                 'mt-0.5 shrink-0 transition',
                 onToggle
@@ -1010,6 +1017,7 @@ function PillTooltipBody({
   task: SlotTaskSummary;
   line?: { name: string; color?: RailColor };
 }) {
+  const { t } = useTranslation(['cycle', 'common']);
   // Cap visible rows so a 20-item checklist doesn't turn the tooltip
   // into a wall; surplus is summarized as `… +N more`.
   const SUB_LIMIT = 6;
@@ -1024,7 +1032,7 @@ function PillTooltipBody({
         </span>
       )}
       <span className="line-clamp-3 text-2xs font-medium leading-snug text-surface-0">
-        {task.title || '未命名任务'}
+        {task.title || t('common:untitledTask')}
       </span>
       <PillMetaChips task={task} line={line} invert />
       {task.noteSnippet && (
@@ -1243,11 +1251,12 @@ function QuickCreatePopoverBody({
   onSubmit: (title: string) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('cycle');
   const [value, setValue] = useState('');
   const submit = () => {
-    const t = value.trim();
-    if (!t) return;
-    onSubmit(t);
+    const title = value.trim();
+    if (!title) return;
+    onSubmit(title);
   };
   return (
     <div className="flex flex-col gap-2">
@@ -1258,7 +1267,7 @@ function QuickCreatePopoverBody({
         type="text"
         value={value}
         autoFocus
-        placeholder="任务标题 · Enter 添加"
+        placeholder={t('cell.quickCreatePlaceholder')}
         onChange={(e) => setValue(e.target.value)}
         onCompositionStart={ime.onCompositionStart}
         onCompositionEnd={ime.onCompositionEnd}
@@ -1280,11 +1289,7 @@ function QuickCreatePopoverBody({
 
 function formatSlotDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
-  return d.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: '2-digit',
-  });
+  return formatDate(d, { weekday: 'short', month: 'short', day: '2-digit' });
 }
 
 function PlannedEmptyPlaceholder() {

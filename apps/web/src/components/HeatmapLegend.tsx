@@ -1,5 +1,6 @@
 import type { HeatmapState } from '@/data/sampleReview';
 import { ArrowUpRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 // Small visual legend so users can decode the five heatmap states
 // without having to hover every cell. Appears inline with the heatmap
@@ -7,13 +8,7 @@ import { ArrowUpRight } from 'lucide-react';
 // STATE, not Rail identity — the same state glyph reads the same on
 // any Rail hue.
 
-const items: Array<{ state: HeatmapState; label: string }> = [
-  { state: 'done', label: '完成' },
-  { state: 'shifted', label: 'Shift' },
-  { state: 'skipped', label: '跳过' },
-  { state: 'unmarked', label: '未标记' },
-  { state: 'empty', label: '不参与' },
-];
+const STATES: HeatmapState[] = ['done', 'shifted', 'skipped', 'unmarked', 'empty'];
 
 // Neutral slate family for the legend swatches so the glyph pattern
 // reads clearly against every real Rail color in the heatmap.
@@ -23,13 +18,14 @@ const SLATE_STEP_6 = '#C1C4CD';
 const SLATE_STEP_4 = '#E0E1E6';
 
 export function HeatmapLegend() {
+  const { t } = useTranslation('review');
   return (
     <ul className="flex flex-wrap items-center gap-3 text-xs text-ink-tertiary">
       <li className="font-mono text-2xs uppercase tracking-widest">Legend</li>
-      {items.map((it) => (
-        <li key={it.state} className="flex items-center gap-1.5">
-          <LegendSwatch state={it.state} />
-          <span>{it.label}</span>
+      {STATES.map((state) => (
+        <li key={state} className="flex items-center gap-1.5">
+          <LegendSwatch state={state} />
+          <span>{t(`state.${state}`)}</span>
         </li>
       ))}
     </ul>

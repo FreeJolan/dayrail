@@ -1,0 +1,62 @@
+{
+  "reset": {
+    "nothingToReset": "今日暂无需要重置的 Rail —— 所有任务都是 pending。",
+    "confirm": "把今日 {count} 条已操作的任务重置回 pending？本次重置可通过再次 check-in 撤回。"
+  },
+  "menu": {
+    "resetDay": "重置今日为模板"
+  },
+  "timeline": {
+    "showAllHint": "点击 · 显示所有 Rail（含没有 task 的）",
+    "onlyWithTasksHint": "点击 · 仅显示带 task 的 Rail",
+    "onlyWithTasks": "仅显示 Task",
+    "emptyFiltered": "今日没有带 task 的 Rail · 关掉「仅显示 Task」看全部。",
+    "empty": "今日没有需要显示的 Rail。"
+  },
+  "checkIn": {
+    "title": "条已结束的 Rail 待标记"
+  },
+  "actions": {
+    "done": "完成",
+    "later": "以后再说",
+    "archive": "归档"
+  },
+  "railCard": {
+    "undoLater": "取消以后再说",
+    "unarchive": "取消归档",
+    "undoDone": "撤回完成",
+    "subItems": "子项 {done}/{total}",
+    "note": "备注"
+  },
+  "summaryStrip": {
+    "total": "合计 <num>{duration}</num>",
+    "gaps": "<num>{count}</num> 处空隙"
+  },
+  "shiftTags": {
+    "title": "偏离原因",
+    "hint": "在 check-in / Pending 里点「以后再说」或「归档」时,6 秒 toast 里选的原因标签",
+    "empty": "这个周期内没有记录偏离原因。点「以后再说」/「归档」时,toast 里的原因 chip 会在这里汇总。"
+  },
+  "toast": {
+    "headline": {
+      "done": "已完成",
+      "defer": "以后再说",
+      "archive": "已归档",
+      "reschedule": "已改期",
+      "unschedule": "已取消排期"
+    },
+    "subject": "「{name}」",
+    "fallbackTags": {
+      "weather": "天气",
+      "tired": "太累",
+      "meeting": "会议"
+    },
+    "addCustomReason": "添加自定义原因",
+    "reasonPlaceholder": "原因…",
+    "undo": "撤销",
+    "recurringHint": "明天的仍会生成",
+    "skipTagReschedule": "正常改期",
+    "skipTag": "正常取消",
+    "close": "关闭"
+  }
+}

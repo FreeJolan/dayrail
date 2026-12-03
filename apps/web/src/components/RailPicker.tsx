@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { clsx } from 'clsx';
 import { Check, ChevronDown } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   toIsoDate,
   useStore,
@@ -62,10 +63,11 @@ export function RailPicker({
   onChange,
   activeTemplateKey,
   usageDate,
-  placeholder = '选择 Rail…',
+  placeholder,
   className,
   flat = false,
 }: Props) {
+  const { t } = useTranslation('templates');
   const [open, setOpen] = useState(false);
 
   // Subscribe to raw maps only, derive usage via useMemo — see the
@@ -133,7 +135,9 @@ export function RailPicker({
               </span>
             </>
           ) : (
-            <span className="text-ink-tertiary">{placeholder}</span>
+            <span className="text-ink-tertiary">
+              {placeholder ?? t('railPicker.placeholder')}
+            </span>
           )}
           <ChevronDown
             aria-hidden
@@ -149,7 +153,7 @@ export function RailPicker({
       >
         {rails.length === 0 && (
           <p className="px-3 py-2 text-xs text-ink-tertiary">
-            还没有 Rail。去 Template Editor 建一条。
+            {t('railPicker.empty')}
           </p>
         )}
         {flat && rails.length > 0 && (
@@ -185,7 +189,7 @@ export function RailPicker({
           // No template resolved for the picked date — hint at top so
           // the user understands why no "active" group is shown.
           <p className="px-3 pb-1 pt-2 text-xs text-ink-tertiary">
-            当天没有解析出模板,可从下方任意模板挑一条 Rail。
+            {t('railPicker.noTemplateHint')}
           </p>
         )}
         {!flat && otherGroups.length > 0 && activeGroup !== null && (
@@ -202,7 +206,9 @@ export function RailPicker({
               )}
               strokeWidth={1.8}
             />
-            <span className="font-mono">其它模板的 Rail · {otherCount}</span>
+            <span className="font-mono">
+              {t('railPicker.otherTemplates', { count: otherCount })}
+            </span>
           </button>
         )}
         {!flat &&
@@ -246,6 +252,7 @@ function RailGroup({
   usageByRail: Map<string, RailUsage>;
   onPick: (railId: string) => void;
 }) {
+  const { t } = useTranslation('templates');
   const tpl = templates[templateKey];
   return (
     <div className="flex flex-col">
@@ -256,7 +263,7 @@ function RailGroup({
           </span>
           {isActive && (
             <span className="font-mono text-2xs uppercase tracking-widest text-ink-primary">
-              · 当天模板
+              {t('railPicker.activeTemplate')}
             </span>
           )}
         </div>
@@ -309,22 +316,23 @@ interface RailUsage {
 }
 
 function UsageChips({ usage }: { usage: RailUsage }) {
+  const { t } = useTranslation('templates');
   return (
     <span className="flex items-center gap-1">
       {usage.bindings > 0 && (
         <span
-          title={`已有 ${usage.bindings} 个 habit 绑定到这条 rail`}
+          title={t('railPicker.bindingsTitle', { count: usage.bindings })}
           className="rounded-sm bg-surface-2 px-1 py-0.5 font-mono text-[10px] tabular-nums text-ink-tertiary"
         >
-          绑 ×{usage.bindings}
+          {t('railPicker.bindingsChip', { count: usage.bindings })}
         </span>
       )}
       {usage.tasksToday > 0 && (
         <span
-          title={`这条 rail 今天还有 ${usage.tasksToday} 个未完成任务`}
+          title={t('railPicker.tasksTitle', { count: usage.tasksToday })}
           className="rounded-sm bg-surface-2 px-1 py-0.5 font-mono text-[10px] tabular-nums text-ink-tertiary"
         >
-          今 ×{usage.tasksToday}
+          {t('railPicker.tasksChip', { count: usage.tasksToday })}
         </span>
       )}
     </span>

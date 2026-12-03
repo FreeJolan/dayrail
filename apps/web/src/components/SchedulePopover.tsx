@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
 import { Check } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   toIsoDate,
   useStore,
@@ -70,6 +71,7 @@ function Body({
   occurrence?: TaskOccurrence;
   onDone: () => void;
 }) {
+  const { t } = useTranslation('tasks');
   const railsMap = useStore((s) => s.rails);
   const templatesMap = useStore((s) => s.templates);
   const adhocsMap = useStore((s) => s.adhocEvents);
@@ -198,13 +200,13 @@ function Body({
         <span className="truncate text-sm text-ink-primary">{headerTitle}</span>
         {isOccurrence && headerTitle !== task.title && (
           <span className="truncate text-xs text-ink-tertiary">
-            {task.title} · 切分
+            {t('schedulePopover.splitOf', { title: task.title })}
           </span>
         )}
       </header>
 
       <div className="flex flex-col gap-4 px-4 py-4">
-        <Field label="排到某天">
+        <Field label={t('schedulePopover.date')}>
           <input
             type="date"
             value={date}
@@ -213,7 +215,7 @@ function Body({
           />
         </Field>
 
-        <Field label="时段">
+        <Field label={t('schedulePopover.slot')}>
           {/* §10.6 — occurrences schedule onto rails only (no free-time
               mode), so the mode picker is hidden for occurrence rows. */}
           {!isOccurrence && <ModePicker value={mode} onChange={setMode} />}
@@ -222,12 +224,20 @@ function Body({
             <div className="mt-2 flex flex-col gap-2">
               {resolvedTemplateKey && (
                 <p className="text-2xs text-ink-tertiary">
-                  模板{' '}
-                  <span className="text-ink-secondary">
-                    {templatesMap[resolvedTemplateKey]?.name ??
-                      resolvedTemplateKey}
-                  </span>{' '}
-                  · 由日期决定
+                  {/* The template name (user data) is the component's own
+                      child, not an interpolated value, so it renders verbatim. */}
+                  <Trans
+                    t={t}
+                    i18nKey="schedulePopover.templateByDate"
+                    components={{
+                      name: (
+                        <span className="text-ink-secondary">
+                          {templatesMap[resolvedTemplateKey]?.name ??
+                            resolvedTemplateKey}
+                        </span>
+                      ),
+                    }}
+                  />
                 </p>
               )}
               <RailPicker
@@ -242,8 +252,8 @@ function Body({
               {railsInScope.length === 0 && (
                 <p className="text-xs text-ink-tertiary">
                   {resolvedTemplateKey
-                    ? '这个模板下还没有 Rail。去 Template Editor 建一条，或改成"直接指定时间"。'
-                    : '还没有 Rail。去 Template Editor 建一条，或改成"直接指定时间"。'}
+                    ? t('schedulePopover.noRailsInTemplate')
+                    : t('schedulePopover.noRails')}
                 </p>
               )}
               {railId && (
@@ -277,7 +287,7 @@ function Body({
             onClick={() => void handleUnschedule()}
             className="text-xs text-ink-tertiary transition hover:text-ink-secondary"
           >
-            取消排期
+            {t('schedulePopover.unschedule')}
           </button>
         ) : (
           <span />
@@ -288,7 +298,7 @@ function Body({
             onClick={onDone}
             className="rounded-md px-3 py-1.5 text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
           >
-            取消
+            {t('schedulePopover.cancel')}
           </button>
           <button
             type="submit"
@@ -301,7 +311,7 @@ function Body({
             )}
           >
             <Check className="h-3.5 w-3.5" strokeWidth={2} />
-            确认排期
+            {t('schedulePopover.confirm')}
           </button>
         </div>
       </footer>
@@ -333,9 +343,10 @@ function ModePicker({
   value: Mode;
   onChange: (m: Mode) => void;
 }) {
+  const { t } = useTranslation('tasks');
   const opts: Array<{ key: Mode; label: string }> = [
-    { key: 'rail', label: '排到某条 Rail' },
-    { key: 'free', label: '直接指定时间' },
+    { key: 'rail', label: t('schedulePopover.modeRail') },
+    { key: 'free', label: t('schedulePopover.modeFree') },
   ];
   return (
     <div className="flex gap-2">

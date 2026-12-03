@@ -1,5 +1,9 @@
 // Device-local opt-in. No agent state or token enters the Y.Doc.
-import { createAgentDispatcher, type AgentRequest } from '@dayrail/core';
+import {
+  createAgentDispatcher,
+  type AgentDeleteConfirmation,
+  type AgentRequest,
+} from '@dayrail/core';
 import { isTauriRuntime } from './versionUpdateContext';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -23,7 +27,7 @@ let dispatcher: ReturnType<typeof createAgentDispatcher> | null = null;
 let unlisten: UnlistenFn | null = null;
 let transition: Promise<void> = Promise.resolve();
 let confirmDelete:
-  | ((label: string, explanation: string) => Promise<boolean>)
+  | ((request: AgentDeleteConfirmation) => Promise<boolean>)
   | undefined;
 
 export function setAgentConfirmation(handler: typeof confirmDelete) {
@@ -51,10 +55,8 @@ export function reconcileAgentBridge(): Promise<void> {
       }
       if (dispatcher) return;
       const next = createAgentDispatcher({
-        confirmDelete: (label, explanation) =>
-          confirmDelete
-            ? confirmDelete(label, explanation)
-            : Promise.resolve(false),
+        confirmDelete: (request) =>
+          confirmDelete ? confirmDelete(request) : Promise.resolve(false),
       });
       try {
         unlisten = await listen<AgentRequest & { channelId: string }>(

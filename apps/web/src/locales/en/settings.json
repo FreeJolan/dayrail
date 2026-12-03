@@ -1,0 +1,444 @@
+{
+  "nav": {
+    "appearance": "Appearance",
+    "sync": "Sync",
+    "ai": "AI assist",
+    "advanced": "Advanced",
+    "about": "About"
+  },
+  "time": {
+    "justNow": "just now",
+    "secondsAgo": "{count, plural, one {# second ago} other {# seconds ago}}",
+    "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
+    "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}",
+    "daysAgo": "{count, plural, one {# day ago} other {# days ago}}"
+  },
+  "appearance": {
+    "title": "Appearance",
+    "description": "Theme, language and display preferences. Until cross-device sync covers them, these options are stored on this device (device-local, see §7.2.1).",
+    "followSystem": "Follow system",
+    "theme": {
+      "label": "Theme",
+      "description": "When following the system, switches live with the OS prefers-color-scheme.",
+      "light": "Always light",
+      "dark": "Always dark"
+    },
+    "language": {
+      "label": "Interface language",
+      "description": "Follow system uses your OS's preferred language (Chinese shows 简体中文, any other language shows English) and switches when that changes; pick a language to keep it fixed. The AI output language is set separately under AI assist."
+    },
+    "timeFormat": {
+      "label": "Time format",
+      "description": "How every HH:MM time in the app is shown. When following the locale, zh-CN defaults to 24-hour and en-US to AM/PM.",
+      "locale": "Follow locale",
+      "h24": "24-hour"
+    },
+    "holidays": {
+      "label": "Holidays",
+      "description": "Selected regions show holiday chips on Cycle View, Calendar and Today Track. The data is bundled in the repo and updated for the next year by a PR each December; see ERD §14.2.",
+      "unknownRegion": "Couldn't match the system region \"{region}\". Please pick one yourself. Available: {options}",
+      "clearAll": "Turn all off",
+      "matchSystem": "Match system region"
+    }
+  },
+  "sync": {
+    "title": "Sync",
+    "description": "DayRail has no accounts. Google Drive sync keeps all your data in a hidden space (appdata) in your own Google account that other apps can't see; see ERD §7.6.",
+    "anotherDevice": "another device",
+    "tabs": {
+      "overview": "Overview",
+      "connect": "Connect",
+      "devices": "Devices",
+      "backup": "Backup",
+      "export": "Export"
+    },
+    "overview": {
+      "notConnected": "Drive isn't connected yet. Finish the first-time authorization in the Connect tab, and your data will sync automatically to the hidden appdata space in your Google account."
+    },
+    "devicesTab": {
+      "notConnected": "Drive isn't connected yet. Finish the first-time authorization in the Connect tab; after that, every device that has synced is listed here — including this one."
+    },
+    "backupTab": {
+      "intro": "A local `.dryj` snapshot is a complete, lossless binary round-trip format. Downloading and importing happen entirely on this device — no Drive needed, so they work even if the cloud copy is broken. Drive backup history (below) appears when Drive is connected; each successful push rolls a new entry, keeping the latest 14.",
+      "driveHistory": "Drive history"
+    },
+    "exportTab": {
+      "intro": "Export your data in formats other apps can open directly — the real follow-through on “even if the author disappears, I can keep using my data.” The export is lossy (other tools don't understand DayRail's Templates, Rails or Rhythm), but the essentials of your reflections, tasks and scheduled items come along. For a complete, lossless round-trip, use “Download local snapshot” (.dryj)."
+    },
+    "export": {
+      "exported": "Exported",
+      "generating": "Generating…",
+      "reflections": {
+        "label": "Reflections → Markdown",
+        "description": "All daily reflections, newest first, in a single .md file. Opens in Obsidian, Logseq or any notes app.",
+        "button": "Export .md"
+      },
+      "tasks": {
+        "label": "Tasks → CSV",
+        "description": "One row per task · columns: date / line / title / status / priority / note / done_at and more. For Excel, Google Sheets or data analysis.",
+        "button": "Export .csv"
+      },
+      "schedule": {
+        "label": "Schedule → iCal",
+        "description": "Each task bound to a Rail (Mode A) becomes a VEVENT, with DTSTART / DTEND taken from the Rail's time window. Import it straight into macOS Calendar or Google Calendar. Mode B free time and unscheduled tasks aren't included.",
+        "button": "Export .ics"
+      }
+    },
+    "status": {
+      "syncing": "Syncing…",
+      "failed": "Sync failed: {message}",
+      "dirty": "{count, plural, one {# local change} other {# local changes}} not pushed yet",
+      "lastSync": "Last synced · {ago} · {device}",
+      "waitingFirst": "Connected, waiting for the first sync",
+      "localOnly": "DayRail currently lives only on this device.",
+      "notConnected": "Not connected"
+    },
+    "connect": {
+      "authorizing": "Opening the Google consent page…",
+      "probing": "Checking the cloud…",
+      "pushingInitial": "Creating the initial snapshot…",
+      "button": "Connect Google Drive",
+      "heading": "Sync backend",
+      "oauthHint": "OAuth · Consent once · Renews quietly after that",
+      "otherBackends": "Other backends (iCloud / WebDAV) aren't supported yet; see the ERD §7.6 parking list.",
+      "pulling": "Pulling cloud data…",
+      "overwriting": "Overwriting the remote copy…"
+    },
+    "choice": {
+      "heading": "The cloud already has DayRail data",
+      "from": "From <device>{device}</device>, last edited <time>{time}</time>.",
+      "hint": "Choose what to do. DayRail won't touch your local data until you decide.",
+      "pull": "Pull from the cloud (recommended · use the cloud data on this device)",
+      "overwrite": "Overwrite the cloud with this device (download the cloud copy first)",
+      "cancel": "Cancel connection"
+    },
+    "safeQuit": {
+      "label": "Safe quit",
+      "descriptionCount": "Click to confirm your {count, plural, one {latest change has} other {latest # changes have}} reached Drive · then close the window",
+      "description": "Click to confirm your recent changes have reached Drive · then close the window",
+      "button": "Check, then quit"
+    },
+    "devices": {
+      "heading": "Connected devices",
+      "onlySelf": "Only this device is syncing",
+      "selfAndPeers": "This device + {count, plural, one {# other} other {# others}}",
+      "loading": "Checking…",
+      "refresh": "Refresh",
+      "thisDevice": "· this device",
+      "activity": "Last active {activity} · Last upload {pushed}",
+      "notPushedYet": "Nothing uploaded yet · Shows up here after the first successful push",
+      "removing": "Removing…",
+      "remove": "Remove",
+      "removeConfirm": "Remove this device from the sync list?\nIts local data stays untouched · If it opens DayRail again later, it will reappear on its own."
+    },
+    "conflictDemo": {
+      "label": "Preview conflict UI (dev only)",
+      "description": "Synthesizes fake conflicts to open SyncConflictPanel · for checking the UX · applying and pushing is short-circuited, so nothing is written locally or to Drive.",
+      "button": "Open demo",
+      "baseTitle": "Finish the quarterly plan",
+      "localTitle": "Finish the v1.0 sync re-review",
+      "remoteTitle": "Finish the quarterly plan (rev)",
+      "remoteTask": "A task edited remotely",
+      "baseReflection": "The original reflection",
+      "localReflection": "My rewritten local reflection, made a bit longer to try out truncation lorem ipsum dolor sit amet…",
+      "remoteReflection": "The remote reflection edited on another device"
+    },
+    "remote": {
+      "heading": "Remote state",
+      "fetchedAt": "Read {ago}",
+      "notFetched": "Not read yet",
+      "fetchingSuffix": " · Reading…",
+      "fetching": "Reading…",
+      "refresh": "Refresh",
+      "fetchFailed": "Couldn't read: {message}",
+      "remoteTitle": "Remote · canonical",
+      "status": "Status",
+      "noCanonical": "No main file on the remote yet (appears after the first push)",
+      "file": "File",
+      "modified": "Modified",
+      "writer": "Written by",
+      "unknown": "Unknown",
+      "size": "Size",
+      "localTitle": "Local · lineage",
+      "unpushed": "Unpushed changes",
+      "unpushedValue": "{count, plural, one {# change} other {# changes}}",
+      "lastSync": "Last sync",
+      "notSynced": "Not synced yet",
+      "deviceName": "This device's name",
+      "history": "History snapshots: <mono>{count} / 14</mono>",
+      "canonicalMissing": " · Main file missing",
+      "totalSize": "Total size: <mono>{size}</mono>"
+    },
+    "verdict": {
+      "noRemote": "No main file on the remote yet · Created on the first push",
+      "inSync": "✓ Local and remote match",
+      "localAhead": "Local is ahead by {count, plural, one {# change} other {# changes}} · Pushed on the next sync",
+      "remoteAheadPending": "Remote is newer · from {device} · {count, plural, one {# local change} other {# local changes}} not pushed yet (CRDT merges automatically, nothing is lost)",
+      "remoteAhead": "Remote is newer · from {device} · Pulled on the next launch",
+      "unknown": "The remote file exists but has no lineage metadata (probably written by an older version; fixed automatically after the next push)"
+    },
+    "deviceLabel": {
+      "label": "Device name",
+      "description": "The label other devices see. On desktop it defaults to the machine's hostname (e.g. FreeJolan-MBP); in the PWA it's inferred from the user agent. Leave empty to restore the default."
+    },
+    "bootChoice": {
+      "label": "Sync at launch",
+      "description": "What to do at a cold start when the cloud is newer (and there are no unsynced local changes). When there are unsynced local changes, the conflict card always appears.",
+      "autoPull": "Pull latest automatically",
+      "ask": "Ask me each time"
+    },
+    "syncNow": {
+      "label": "Sync now",
+      "description": "Runs a two-way sync by hand: checks the remote first and pulls if it has updates (showing the conflict card if needed); otherwise pushes local changes.",
+      "offline": "Offline, or Drive can't be reached",
+      "upToDate": "Already up to date",
+      "pulled": "Merged changes from the cloud",
+      "busy": "Syncing…",
+      "button": "Sync now"
+    },
+    "reconnect": {
+      "label": "Re-authenticate Google Drive",
+      "description": "If authorization has expired or sync keeps staying offline, sign in to Google again. Your local data and current sync settings are kept.",
+      "checkAccount": "Authorized. Please confirm the signed-in account.",
+      "stillOffline": "Authorized, but Drive still can't be reached. Check your network and try again.",
+      "done": "Re-authorized and checked sync",
+      "busy": "Opening Google sign-in…",
+      "button": "Re-authenticate"
+    },
+    "disconnect": {
+      "confirm": "Disconnect Google Drive?\n\nYour local data isn't affected.",
+      "label": "Disconnect",
+      "description": "Revokes the OAuth authorization. Local data is kept; you'll need to authorize again before the next sync.",
+      "busy": "Disconnecting…",
+      "button": "Disconnect"
+    },
+    "snapshot": {
+      "downloaded": "Downloaded {filename}",
+      "label": "Download local snapshot",
+      "description": "Exports the current local Y.Doc as a binary .dryj file for safekeeping. On desktop you choose where to save it; restore it exactly with “Import from snapshot” below.",
+      "button": "Download .dryj"
+    },
+    "import": {
+      "confirm": "Replace local data with \"{filename}\"?\n\nThe current local data is cleared first, then the snapshot is loaded and the page reloads. Consider using “Download local snapshot” first to keep a copy.",
+      "label": "Import from snapshot",
+      "description": "Choose a .dryj file (migration script output, a downloaded history snapshot, or the copy you just downloaded above) to replace local data.",
+      "busy": "Importing…",
+      "button": "Choose .dryj"
+    },
+    "backupConfig": {
+      "pickTitle": "Choose backup folder",
+      "dirLabel": "Backup folder",
+      "dirCurrent": "Current · {dir}",
+      "dirDefault": "Default · App data folder",
+      "dirDefaultWithPath": "Default · App data folder ({dir})",
+      "change": "Change…",
+      "resetDefault": "Use default",
+      "maxLabel": "Backups to keep",
+      "maxDescription": "Beyond this number, the oldest automatic backup is deleted at the next backup ({min}–{max})."
+    },
+    "autoBackup": {
+      "restoreConfirm": "Replace local data with \"{filename}\"?\n\nThe current local data is cleared first, then this backup is loaded and the page reloads. Your current data is backed up automatically first (pre-import), so you can change your mind.",
+      "deleteConfirm": "Delete the automatic backup \"{filename}\"? This can't be undone.",
+      "label": "Automatic backups",
+      "description": "A local backup is saved automatically before upgrading, importing a snapshot, force-pushing or rolling back. It goes to the “Backup folder” above (by default the system app data folder, not Downloads); older backups beyond “Backups to keep” are deleted automatically.",
+      "collapse": "Hide",
+      "manage": "View / manage",
+      "loading": "Loading…",
+      "empty": "No automatic backups yet. One is created at the next upgrade, import or force push.",
+      "restore": "Restore",
+      "export": "Export",
+      "delete": "Delete"
+    },
+    "history": {
+      "label": "Backup history",
+      "description": "Drive keeps a rolling set of the latest 14 history snapshots (named by device and time). Click “Preview” to see what would change; “Roll back to this” first backs up your current data to Downloads.",
+      "refresh": "Refresh",
+      "loading": "Loading…",
+      "empty": "No history yet. It appears after the first push.",
+      "backupNoteDesktop": "Your current local data is backed up to the app data folder first (view or export it under “Automatic backups” · you can import it back later)",
+      "backupNoteWeb": "Your current local data is backed up to Downloads first (a .dryj file · you can import it back later)",
+      "rollbackConfirm": "Roll back to this history snapshot?\n\n- {backupNote}\n- Then local data is replaced with this snapshot\n- It's pushed to Drive automatically, replacing the cloud canonical\n\nContinue?",
+      "exportTitle": "Export Drive history snapshot",
+      "deleteConfirm": "Delete this history snapshot?\n\nThe main file isn't affected.",
+      "unknownDevice": "Device",
+      "previewing": "Loading…",
+      "preview": "Preview",
+      "rollingBack": "Rolling back…",
+      "rollback": "Roll back to this",
+      "download": "Download",
+      "delete": "Delete"
+    },
+    "rollbackPreview": {
+      "heading": "Rollback preview",
+      "source": "Snapshot from: <value> {device} · {time}</value>",
+      "intro": "If you roll back, these changes take effect immediately (and are pushed to Drive automatically, replacing the cloud canonical):",
+      "added": "Will restore",
+      "addedHint": "In history · not current",
+      "removed": "Will remove",
+      "removedHint": "Current · not in history",
+      "modified": "Will change",
+      "modifiedHint": "Entity fields differ",
+      "byStore": "By store",
+      "tip": "Tip: before “Roll back to this” runs, your <strong>current local data</strong> is backed up as a .dryj file to Downloads. To undo the rollback, import that file back.",
+      "cancel": "Cancel",
+      "confirm": "Roll back to this"
+    }
+  },
+  "ai": {
+    "overline": "AI · OpenAI-compatible",
+    "title": "AI assist",
+    "description": "DayRail runs no inference of its own; every AI feature goes through an OpenAI-compatible endpoint of your choice. Off by default. Base URL, Model and My background sync across devices; the API key is stored only on this device and never uploaded. See ERD §6.6.",
+    "enable": {
+      "label": "Enable AI assist",
+      "description": "When off, the “Ask AI to take a look” sections on Today Track and Review aren't shown at all."
+    },
+    "baseUrl": {
+      "description": "Any endpoint compatible with OpenAI <code>/chat/completions</code> works; the default is OpenRouter. For local CLI bridges (claude-code-router, Ollama, etc.), make sure CORS is enabled for the PWA origin."
+    },
+    "apiKey": {
+      "description": "<strong>Stored only on this device, never uploaded with sync</strong> (ERD §6.6 field-split policy · credentials stay local). Get an OpenRouter key at <link>openrouter.ai/keys</link>; CLI bridges and local LLMs usually accept a placeholder key."
+    },
+    "model": {
+      "description": "Free text — each provider names its model IDs differently. You can also click “Refresh models” on the right to have the provider list them (via OpenAI-compat <code>/v1/models</code>).",
+      "refreshTitle": "GET /v1/models · Load the provider's available model IDs into the dropdown",
+      "loading": "Loading…",
+      "refresh": "Refresh models",
+      "found": "✓ Found {count, plural, one {# model} other {# models}} · Suggestions now appear in the Model field, or keep typing your own",
+      "empty": "✓ The endpoint returned an empty list · This provider doesn't expose model IDs, so just type one in"
+    },
+    "test": {
+      "label": "Test connection",
+      "description": "Sends one minimal completion to check that the URL, key and model all work.",
+      "emptyReply": "Connected, but the reply was empty. The model may not have returned content because of a streaming or configuration issue.",
+      "busy": "Calling…",
+      "button": "Test",
+      "ok": "✓ Connected."
+    },
+    "language": {
+      "label": "AI output language",
+      "description": "Independent of the interface language. A Chinese interface with English AI replies (or the other way round) is a valid combination.",
+      "followUi": "Follow interface"
+    },
+    "background": {
+      "title": "My background",
+      "description": "A single Markdown blob, prepended to the system prompt before each AI call — think Claude Code's <code>CLAUDE.md</code>. Describe your role, habits and what you care about, and the AI's feedback will fit that context. See ERD §6.6.1.",
+      "placeholder": "+ Add background · Markdown · e.g. “Grad student · runs on weekends · preparing for the GRE”",
+      "dialogTitle": "My background · userProfile.background",
+      "ariaLabel": "AI background Markdown"
+    },
+    "errorBody": "Response body from the provider (first 500 characters)"
+  },
+  "advanced": {
+    "title": "Advanced",
+    "description": "Rare but real overrides. 99% of users never need to touch these; they're gathered here instead of scattered across the views.",
+    "ignoreThreshold": {
+      "label": "Unresolved queue · Bulk-ignore threshold",
+      "description": "The N in “Ignore items older than N days” (default 7). It only sets what the button covers; nothing is handled automatically, and you still click it yourself.",
+      "unit": "days"
+    },
+    "archivedInStats": {
+      "label": "Count archived Lines in long-term stats",
+      "description": "Whether the Rhythm heatmap and tag frequencies on the Review page include history from archived Lines. On by default (past effort stays visible)."
+    },
+    "dateFormats": {
+      "label": "Date formats",
+      "description": "The date format each view currently uses. Read-only; customization comes in a later version.",
+      "below": "↓ Listed below",
+      "todayHeader": "Today Track header",
+      "cycleDay": "Day cell in Cycle",
+      "pendingGroup": "Unresolved date group",
+      "pendingGroupExample": "04.16 · THU · 1 day ago"
+    },
+    "desktop": "Desktop",
+    "autostart": {
+      "label": "Launch at login",
+      "description": "Starts DayRail automatically when you log in, <strong>in the background</strong> (the icon shows in the dock / menu bar; the main window stays closed). Click the dock icon to show the window.",
+      "failed": " · Failed: {message}"
+    },
+    "upgradeBackup": {
+      "label": "Back up before upgrading",
+      "description": "Whether to export a local copy of your current data before upgrading. With “Ask”, you're asked before each upgrade.",
+      "ask": "Ask",
+      "always": "Always",
+      "never": "Never"
+    },
+    "jsonExport": {
+      "title": "Export JSON (for reading only)",
+      "description": "Since v0.7 moved to Yjs CRDT, a \"full backup\" with history-merge semantics is the binary .dryj (Settings → Sync → “Download local snapshot” / “Import from snapshot”). This JSON is only for skimming the data structure in an editor and cannot be restored by importing it into v0.7 — to recover from v0.6 JSON, first run tools/migrate/migrate-json-to-yjs.ts to convert it to .dryj.",
+      "button": "Download JSON"
+    },
+    "reset": {
+      "confirm": "Resetting local data clears every event, snapshot and cache in OPFS, and the app starts empty after the page reloads (with Drive connected, the existing snapshot is pulled from the remote first).\n\nThis can't be undone. Continue?",
+      "failed": "Reset failed: {message}",
+      "title": "Reset local data",
+      "description": "Clears the event log, snapshots and caches in OPFS; the app starts empty after reloading. With Drive connected, the existing snapshot is pulled from the remote first to restore your data. Use it for schema upgrades or to troubleshoot a broken state.",
+      "busy": "Clearing…",
+      "button": "Clear and reload"
+    }
+  },
+  "about": {
+    "title": "About DayRail",
+    "version": "Version",
+    "build": "Build",
+    "environment": "Environment",
+    "devEnvironment": "DEV (local development)",
+    "license": "License",
+    "maintainer": "Maintainer",
+    "storageUsage": "Storage usage",
+    "storagePersistence": "Storage persistence",
+    "storage": {
+      "persisted": "On (OPFS protected)",
+      "notPersisted": "Off (may be cleared)",
+      "unsupported": "Not supported",
+      "unknown": "Unknown",
+      "requestTitle": "Ask the browser for persistent storage · more likely to succeed after a click",
+      "requesting": "Requesting…",
+      "request": "Request"
+    },
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "source": "Source code",
+    "contribute": "Contribute · open an issue / send a PR",
+    "blurb": "DayRail is a personal planner that keeps your data on your device, with no account required. You can choose to sync it through your own Google Drive.",
+    "update": {
+      "checking": "Checking…",
+      "check": "Check for updates",
+      "upgrade": "Upgrade",
+      "upToDate": "You're up to date",
+      "neverChecked": "Not checked yet",
+      "justNow": "just now"
+    }
+  },
+  "agent": {
+    "title": "Local agent",
+    "allow": {
+      "label": "Allow local agent access",
+      "description": "Lets commands on this computer read your planning data and change your schedule; changes show up in the app right away. Deletions still need your confirmation here."
+    },
+    "status": {
+      "running": "On. Available while the app is running.",
+      "notConnected": "Not connected yet.",
+      "off": "Off."
+    },
+    "details": "Show details",
+    "showCliCommand": "Show CLI install command",
+    "confirm": {
+      "title": "Confirm deletion?",
+      "request": "The local agent asked to delete “{name}”. {reason}",
+      "requestHabitBinding": "The local agent asked to remove a habit's time binding. {reason}",
+      "requestTaskSplit": "The local agent asked to delete a task split. {reason}",
+      "requestUnnamed": "The local agent asked to delete an item. {reason}",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "reason": {
+        "trash": "You can restore it from Trash.",
+        "habitBinding": "Once removed, the habit is no longer scheduled by this binding. You can add it back whenever you like.",
+        "template": "Its Rails are removed along with it; history is kept.",
+        "effectiveDate": "It will be removed from the chosen effective date; history is kept.",
+        "calendarEvent": "The calendar event will be removed from your schedule.",
+        "permanent": "Once deleted, it can't be restored directly.",
+        "taskSplit": "Once deleted, this split can't be restored directly. The parent task stays."
+      }
+    }
+  }
+}

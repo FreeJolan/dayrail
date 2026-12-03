@@ -1,5 +1,6 @@
 import { Archive, ArrowUpRight, Check, Clock } from 'lucide-react';
 import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
 import type { RailColor } from '@/data/sample';
 import {
   CTA_HEX,
@@ -200,6 +201,7 @@ function TaskRow({
   onUndo?: () => void;
   onOpenDetail?: () => void;
 }) {
+  const { t } = useTranslation('today');
   const isPending = task.state === 'pending';
   const isUnmarked = task.state === 'unmarked';
   const isDone = task.state === 'done';
@@ -293,14 +295,15 @@ function TaskRow({
           onAction={onAction}
         />
       )}
-      {isDeferred && <UndoRow label="取消以后再说" onClick={onUndo} />}
-      {isArchived && <UndoRow label="取消归档" onClick={onUndo} />}
-      {isDone && <UndoRow label="撤回完成" onClick={onUndo} />}
+      {isDeferred && <UndoRow label={t('railCard.undoLater')} onClick={onUndo} />}
+      {isArchived && <UndoRow label={t('railCard.unarchive')} onClick={onUndo} />}
+      {isDone && <UndoRow label={t('railCard.undoDone')} onClick={onUndo} />}
     </li>
   );
 }
 
 function TaskBadges({ task }: { task: TimelineTask }) {
+  const { t } = useTranslation('today');
   const anything =
     task.isAutoTask ||
     task.subItemsTotal > 0 ||
@@ -316,7 +319,10 @@ function TaskBadges({ task }: { task: TimelineTask }) {
       )}
       {task.subItemsTotal > 0 && (
         <span className="font-mono text-2xs tabular-nums">
-          子项 {task.subItemsDone}/{task.subItemsTotal}
+          {t('railCard.subItems', {
+            done: task.subItemsDone,
+            total: task.subItemsTotal,
+          })}
         </span>
       )}
       {task.hasNote && task.note ? (
@@ -325,12 +331,12 @@ function TaskBadges({ task }: { task: TimelineTask }) {
             tabIndex={0}
             className="cursor-help rounded-sm font-mono text-2xs uppercase tracking-widest transition hover:text-ink-primary focus:outline-none focus-visible:text-ink-primary"
           >
-            · 备注
+            · {t('railCard.note')}
           </span>
         </NoteHoverPopover>
       ) : task.hasNote ? (
         <span className="font-mono text-2xs uppercase tracking-widest">
-          · 备注
+          · {t('railCard.note')}
         </span>
       ) : null}
       {task.milestonePercent != null && (
@@ -435,6 +441,7 @@ function ActionRow({
   alwaysVisible: boolean;
   onAction?: (action: 'done' | 'defer' | 'archive') => void;
 }) {
+  const { t } = useTranslation('today');
   return (
     <div
       className={clsx(
@@ -447,7 +454,7 @@ function ActionRow({
       <ActionButton
         variant="primary"
         icon={Check}
-        label="完成"
+        label={t('actions.done')}
         onClick={(e) => {
           e.stopPropagation();
           onAction?.('done');
@@ -455,7 +462,7 @@ function ActionRow({
       />
       <ActionButton
         icon={Clock}
-        label="以后再说"
+        label={t('actions.later')}
         onClick={(e) => {
           e.stopPropagation();
           onAction?.('defer');
@@ -463,7 +470,7 @@ function ActionRow({
       />
       <ActionButton
         icon={Archive}
-        label="归档"
+        label={t('actions.archive')}
         onClick={(e) => {
           e.stopPropagation();
           onAction?.('archive');

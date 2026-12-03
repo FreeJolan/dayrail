@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useTranslation } from 'react-i18next';
+import type { AgentDeleteConfirmation } from '@dayrail/core';
 import {
   reconcileAgentBridge,
   setAgentConfirmation,
@@ -9,10 +11,10 @@ import { isTauriRuntime } from '@/lib/versionUpdateContext';
 
 /** Mounted after BootGate so CLI cannot bypass initial data reconciliation. */
 export function AgentBridge() {
-  const [candidate, setCandidate] = useState<{
-    label: string;
-    explanation: string;
-  } | null>(null);
+  const { t } = useTranslation('settings');
+  const [candidate, setCandidate] = useState<AgentDeleteConfirmation | null>(
+    null,
+  );
   const resolver = useRef<((confirmed: boolean) => void) | null>(null);
   const enabled = useAgentBridge((s) => s.enabled);
   useEffect(() => {
@@ -28,10 +30,10 @@ export function AgentBridge() {
   useEffect(() => {
     if (!isTauriRuntime()) return;
     setAgentConfirmation(
-      (label, explanation) =>
+      (request) =>
         new Promise((resolve) => {
           resolver.current = resolve;
-          setCandidate({ label, explanation });
+          setCandidate(request);
         }),
     );
     void reconcileAgentBridge();
@@ -44,6 +46,19 @@ export function AgentBridge() {
   useEffect(() => {
     if (!enabled) settle(false);
   }, [enabled]);
+  // Core sends a stable code (+ the object's own name); the copy is
+  // resolved here so it follows the current UI language.
+  const description = (() => {
+    if (!candidate) return '';
+    const reason = t(`agent.confirm.reason.${candidate.kind}`);
+    if (candidate.name !== undefined)
+      return t('agent.confirm.request', { name: candidate.name, reason });
+    if (candidate.kind === 'habitBinding')
+      return t('agent.confirm.requestHabitBinding', { reason });
+    if (candidate.kind === 'taskSplit')
+      return t('agent.confirm.requestTaskSplit', { reason });
+    return t('agent.confirm.requestUnnamed', { reason });
+  })();
   return (
     <Dialog.Root
       open={candidate !== null}
@@ -55,23 +70,23 @@ export function AgentBridge() {
         <Dialog.Overlay className="fixed inset-0 z-[100] bg-black/25" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-[101] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border-subtle bg-surface-0 p-6 shadow-xl">
           <Dialog.Title className="text-base font-medium text-ink-primary">
-            确认删除？
+            {t('agent.confirm.title')}
           </Dialog.Title>
           <Dialog.Description className="mt-3 break-words text-sm text-ink-secondary">
-            本地 Agent 请求删除「{candidate?.label}」。{candidate?.explanation}
+            {description}
           </Dialog.Description>
           <div className="mt-6 flex justify-end gap-3">
             <button
               className="rounded-md bg-surface-2 px-4 py-2 text-sm text-ink-primary"
               onClick={() => settle(false)}
             >
-              取消
+              {t('agent.confirm.cancel')}
             </button>
             <button
               className="rounded-md bg-warn px-4 py-2 text-sm text-surface-0"
               onClick={() => settle(true)}
             >
-              确认删除
+              {t('agent.confirm.confirm')}
             </button>
           </div>
         </Dialog.Content>

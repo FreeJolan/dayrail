@@ -339,12 +339,10 @@ function findRecurringAdhocHint(
   if (bestKey == null || bestN < 3) return undefined;
   const [name, weekdayStr] = bestKey.split('|');
   const weekday = Number(weekdayStr);
-  const weekdayLabel = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][
-    weekday
-  ] ?? '';
   return {
     eventName: name ?? '',
-    weekdayLabel,
+    // 0..6 (Sun..Sat); the view names it via Intl in the UI language.
+    weekday,
     occurrences: bestN,
   };
 }

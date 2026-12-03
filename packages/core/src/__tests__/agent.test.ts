@@ -201,10 +201,19 @@ describe('live agent primitives', () => {
     expect((await c.call('task.delete', { id: task.id })).error?.code).toBe(
       'CONFIRMATION_REQUIRED',
     );
-    const confirmed = client({ confirmDelete: async () => true });
+    const asked: unknown[] = [];
+    const confirmed = client({
+      confirmDelete: async (request) => {
+        asked.push(request);
+        return true;
+      },
+    });
     expect(
       result(await confirmed.call('task.delete', { id: task.id })).status,
     ).toBe('deleted');
+    // Core passes a stable code + the object's own name; the app
+    // renders the localized explanation.
+    expect(asked).toEqual([{ kind: 'trash', name: 'Write' }]);
     expect(
       result(await confirmed.call('task.restore', { id: task.id })).status,
     ).toBe('pending');

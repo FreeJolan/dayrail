@@ -1,0 +1,17 @@
+{
+  "placeholder": "Markdown: **bold** · `code` · - list · > quote · ⌘⇧E fullscreen",
+  "fullscreen": "Edit fullscreen",
+  "fullscreenTitle": "Edit fullscreen (⌘⇧E)",
+  "editOnlyTitle": "Editor only (⌘P)",
+  "splitTitle": "Split preview (⌘P)",
+  "splitOn": "👁 Split",
+  "editOnly": "✎ Editor only",
+  "discardTitle": "Discard changes and close",
+  "discard": "Discard",
+  "footer": {
+    "save": "⌘+Enter save",
+    "close": "Esc close",
+    "toggleEditOnly": "⌘+P editor only",
+    "toggleSplit": "⌘+P split"
+  }
+}

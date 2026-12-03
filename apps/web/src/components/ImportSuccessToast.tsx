@@ -10,11 +10,13 @@
 // Auto-dismisses after 5s; clickable [×] for immediate dismissal.
 
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { popImportSuccessFlag } from '@/lib/importData';
 
 const AUTO_DISMISS_MS = 5_000;
 
 export function ImportSuccessToast() {
+  const { t } = useTranslation('sync');
   const [filename, setFilename] = useState<string | null>(null);
 
   // Effect 1 · pop the sessionStorage flag exactly once and seed
@@ -46,7 +48,7 @@ export function ImportSuccessToast() {
       <div className="pointer-events-auto flex items-start gap-3 rounded-md bg-surface-0 px-4 py-3 shadow-xl ring-1 ring-hairline/60">
         <div className="flex flex-col gap-0.5">
           <span className="text-sm font-medium text-ink-primary">
-            ✓ 已从快照恢复
+            {t('importToast.restored')}
           </span>
           <span className="font-mono text-2xs text-ink-tertiary">
             {filename}
@@ -55,7 +57,7 @@ export function ImportSuccessToast() {
         <button
           type="button"
           onClick={() => setFilename(null)}
-          aria-label="关闭"
+          aria-label={t('close')}
           className="ml-2 self-start rounded-sm px-1.5 py-0.5 text-xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           ×

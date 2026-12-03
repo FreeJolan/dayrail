@@ -1,0 +1,69 @@
+{
+  "newTemplate": "New template",
+  "copyName": "{name} · Copy",
+  "emptyHint": {
+    "title": "No templates yet",
+    "body": "DayRail uses templates to describe the different shapes your days take.",
+    "cta": "Create your first template →"
+  },
+  "editor": {
+    "deleteRailConfirm": "Delete rail “{name}”?\n· {count, plural, one {# habit auto-task that hasn't started} other {# habit auto-tasks that haven't started}} will be cleared\n· Done, skipped and archived ones are kept\nContinue?",
+    "resetAlert": "Reset to default arrives with v0.3. For now, use ⤺ Undo this session's edits to go back to the session baseline.",
+    "deleteBlockedByRules": "Can't delete “{name}”: {count, plural, one {# calendar rule still points} other {# calendar rules still point}} to it. Change the rules in Calendar first.",
+    "deleteBlockedByTasks": "Can't delete “{name}”: {count, plural, one {# task is} other {# tasks are}} still scheduled on its Rails. Unschedule {count, plural, one {it} other {them}} in Tasks first.",
+    "deleteConfirm": "Delete template “{name}”?\nIts {count, plural, one {# Rail} other {# Rails}} will be removed too. Until this session ends, “Undo this session's edits” rolls it back.",
+    "newRailName": "New Rail",
+    "newTemplateName": "New template",
+    "duplicateAsNew": "Duplicate as new template",
+    "namePlaceholder": "Type a name, then press Enter",
+    "addRail": "Add Rail"
+  },
+  "menu": {
+    "title": "Template actions",
+    "session": "This session",
+    "undo": "Undo this session's edits",
+    "changes": "{count, plural, one {# change} other {# changes}}",
+    "noChanges": "No changes",
+    "template": "Template",
+    "reset": "Reset to default",
+    "builtInOnly": "Built-in only",
+    "duplicate": "Duplicate",
+    "delete": "Delete this template",
+    "builtInLocked": "Built-in"
+  },
+  "gap": {
+    "fill": "Fill Rail"
+  },
+  "railCard": {
+    "nameAria": "{name} name",
+    "subtitle": "Subtitle",
+    "subtitleAria": "{name} subtitle",
+    "notInCheckin": "Not in check-in"
+  },
+  "railPicker": {
+    "placeholder": "Choose a Rail…",
+    "empty": "No Rails yet. Create one in the Template Editor.",
+    "noTemplateHint": "No template applies to this day. Pick a Rail from any template below.",
+    "otherTemplates": "Rails in other templates · {count}",
+    "activeTemplate": "· This day's template",
+    "bindingsTitle": "{count, plural, one {# habit is} other {# habits are}} already bound to this rail",
+    "bindingsChip": "Bound ×{count}",
+    "tasksTitle": "{count, plural, one {# unfinished task} other {# unfinished tasks}} on this rail today",
+    "tasksChip": "Today ×{count}"
+  },
+  "timePill": {
+    "overlapTitle": "Overlaps “{name}”",
+    "overlapDetail": "Overlaps “{name}” {start}–{end}",
+    "endAfterStart": "End must be after Start",
+    "apply": "Apply"
+  },
+  "effectiveFrom": {
+    "label": "Effective date",
+    "today": "From today",
+    "tomorrow": "From tomorrow",
+    "customDate": "From {date}",
+    "custom": "Custom date…",
+    "customAria": "Custom effective date",
+    "noDate": "No date selected"
+  }
+}
