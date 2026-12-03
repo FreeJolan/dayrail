@@ -20,7 +20,10 @@ Direct `git push origin main` is reserved for emergencies only.
 ## Language
 
 - Source code, code comments, debug logs, and commit messages are English.
-- UI copy follows the product surface language. Chinese UI strings are fine.
+- The UI is bilingual (zh-CN + en). User-facing text goes into
+  `apps/web/src/locales/{en,zh-CN}/*.json` in both languages, never as a
+  literal in components; dates and numbers go through the Intl helpers in
+  `apps/web/src/i18n/format.ts`. `pnpm test` enforces this (ERD §9.7).
 - ERD/product docs are bilingual. Update both `docs/ERD.zh-CN.md` and
   `docs/ERD.en.md` when changing ERD-level behavior.
 
