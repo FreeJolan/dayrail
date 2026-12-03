@@ -31,8 +31,8 @@ import {
   type PreparedAiCall,
 } from '@/components/AiObservationCard';
 import type { HeatmapRow, HeatmapState } from '@/data/sampleReview';
+import { aiOutputLocale } from '@/i18n';
 
-const OUTPUT_LOCALE = 'zh-CN';
 
 export interface MonthReflectionAiProps {
   /** First day of the month, ISO YYYY-MM-DD (e.g. `2026-04-01`). */
@@ -133,6 +133,10 @@ export function MonthReflectionAi({
 
     const background = state.userProfile?.background ?? '';
 
+    // Resolved at call time: follows Settings → AI output language.
+
+    const outputLocale = aiOutputLocale();
+
     const input: CycleReviewInput = {
       background,
       startDate: monthStart,
@@ -143,10 +147,10 @@ export function MonthReflectionAi({
       shiftTagDistribution,
       dailyMatchTrajectory,
       habitPhaseBoundaries,
-      outputLocale: OUTPUT_LOCALE,
+      outputLocale,
     };
 
-    const systemContent = buildSystemPrompt(OUTPUT_LOCALE);
+    const systemContent = buildSystemPrompt(outputLocale);
     const userContent = buildCycleReviewUserMessage(input);
     const messages = buildMessages(systemContent, userContent);
     const tokensEstimate =

@@ -34,6 +34,8 @@ import {
 import { syncStore } from './lib/sync/syncStore';
 import { startSyncBackgroundLoop } from './lib/sync/syncController';
 import { isTauriRuntime } from './lib/versionUpdateContext';
+import i18n from './i18n';
+import { defaultInboxName } from './i18n/lineName';
 
 export async function boot(): Promise<void> {
   // 0. Pre-flight capability probe.
@@ -148,7 +150,7 @@ async function ensureInbox(): Promise<void> {
   if (store.lines[INBOX_LINE_ID]) return;
   const inbox: Line = {
     id: INBOX_LINE_ID,
-    name: '随手记',
+    name: defaultInboxName(),
     kind: 'project',
     status: 'active',
     isDefault: true,
@@ -206,19 +208,19 @@ async function requestPersistentStorage(): Promise<void> {
 async function preflight(): Promise<void> {
   if (typeof navigator === 'undefined' || !('storage' in navigator)) {
     throw new Error(
-      'navigator.storage 不可用 —— 可能是非安全上下文（需 https 或 localhost）。',
+      i18n.t('common:boot.storageUnavailable'),
     );
   }
   const storage = navigator.storage;
   if (typeof storage.getDirectory !== 'function') {
     throw new Error(
-      'OPFS 不可用 —— navigator.storage.getDirectory 未实现（需 Chrome 86+ / Safari 15.2+）。',
+      i18n.t('common:boot.opfsUnavailable'),
     );
   }
   try {
     await storage.getDirectory();
   } catch (err) {
-    throw new Error(`OPFS 根目录无法访问：${(err as Error).message}`);
+    throw new Error(i18n.t('common:boot.opfsRootFailed', { message: (err as Error).message }));
   }
 }
 

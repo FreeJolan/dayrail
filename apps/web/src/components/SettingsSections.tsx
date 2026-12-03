@@ -111,6 +111,12 @@ import {
 } from '@/lib/aiApiKey';
 import { ExternalAnchor } from './ExternalAnchor';
 import { MarkdownField } from './MarkdownField';
+import {
+  setAiLanguagePref,
+  setUiLanguagePref,
+  useAiLanguagePref,
+  useUiLanguagePref,
+} from '@/i18n';
 
 // ============ Appearance ============
 
@@ -120,7 +126,7 @@ export function AppearanceSection() {
     setThemeState(next);
     applyTheme(next);
   };
-  const [lang, setLang] = useState<'auto' | 'zh-CN' | 'en'>('zh-CN');
+  const lang = useUiLanguagePref();
   const [timeFormat, setTimeFormat] = useState<'auto' | '24h' | 'ampm'>('auto');
 
   return (
@@ -150,7 +156,7 @@ export function AppearanceSection() {
         control={
           <Segmented
             value={lang}
-            onChange={setLang}
+            onChange={setUiLanguagePref}
             options={[
               { key: 'auto', label: '跟随系统' },
               { key: 'zh-CN', label: '简体中文' },
@@ -2715,7 +2721,7 @@ export function AISection() {
   const background = userProfile?.background ?? '';
 
   const [apiKey, setApiKeyLocal] = useState<string>(() => getAiApiKey());
-  const [aiLocale, setAiLocale] = useState<'ui' | 'zh-CN' | 'en'>('ui');
+  const aiLocale = useAiLanguagePref();
   useEffect(() => {
     const unsub = subscribeAiApiKey(setApiKeyLocal);
     return unsub;
@@ -2938,7 +2944,7 @@ export function AISection() {
             control={
               <Segmented
                 value={aiLocale}
-                onChange={setAiLocale}
+                onChange={setAiLanguagePref}
                 options={[
                   { key: 'ui', label: '跟随界面' },
                   { key: 'zh-CN', label: '简体中文' },

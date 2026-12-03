@@ -68,6 +68,7 @@ import {
   planningCycleFor,
   type PlanningCycleContext,
 } from './lib/planningContext';
+import i18n from '@/i18n';
 
 // ERD §15 — pick the version-update provider based on runtime context.
 // PWA users get the Service Worker-based one; Tauri desktop users get
@@ -135,12 +136,12 @@ function TaskDragPreview({ taskId: id }: { taskId: string }) {
     if (occ) {
       const parent = tasksMap[occ.taskId];
       return {
-        label: occ.label?.trim() || parent?.title || '未命名任务',
+        label: occ.label?.trim() || parent?.title || i18n.t('common:untitledTask'),
         title: parent?.title ?? '',
       };
     }
     const task = tasksMap[id];
-    if (task) return { label: task.title || '未命名任务', title: '' };
+    if (task) return { label: task.title || i18n.t('common:untitledTask'), title: '' };
     return { label: null as string | null, title: '' };
   }, [tasksMap, occurrencesMap, id]);
   if (label == null) return null;

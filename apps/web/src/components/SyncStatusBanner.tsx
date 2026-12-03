@@ -17,10 +17,8 @@
 // click dismissable (session-scoped, re-surfaces on severity escalation).
 
 import { useState } from 'react';
-import {
-  formatDurationLong,
-  type SyncStatusClassification,
-} from '@dayrail/core';
+import { type SyncStatusClassification } from '@dayrail/core';
+import { formatPushFailingFor as formatDurationLong } from '@/i18n/durations';
 import { runManualSync } from '@/lib/sync/syncController';
 import { useSyncClassification } from '@/lib/sync/useSyncClassification';
 

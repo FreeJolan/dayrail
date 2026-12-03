@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   effectiveExpectedWindow,
   expectedCycleRelation,
-  formatExpectedWindow,
   normalizeExpectedWindow,
   selectAttentionIssues,
   type AdhocEvent,
@@ -106,16 +105,6 @@ describe('expected windows', () => {
     expect(expectedCycleRelation(null, '2026-08-03', '2026-08-09')).toBe(
       'none',
     );
-  });
-
-  it('keeps the year visible for cross-year ranges', () => {
-    expect(
-      formatExpectedWindow({
-        startDate: '2026-12-28',
-        endDate: '2027-01-03',
-        precision: 'week',
-      }),
-    ).toBe('2026年12月28日–2027年1月3日');
   });
 });
 

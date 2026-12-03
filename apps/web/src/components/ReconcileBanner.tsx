@@ -13,7 +13,8 @@
 // suppresses the banner entirely · no noise for backup-mode users.
 
 import { useEffect, useState } from 'react';
-import { formatDurationAgo, type PeerSummary } from '@dayrail/core';
+import { type PeerSummary } from '@dayrail/core';
+import { formatAgo as formatDurationAgo } from '@/i18n/durations';
 import { syncStore, useSyncStatus } from '@/lib/sync/syncStore';
 import { getLastSuccessAt } from '@/lib/sync/identity';
 

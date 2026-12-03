@@ -6,9 +6,8 @@
 // the user's pending count into these functions.
 //
 // Two kinds of output:
-//   1. `formatDurationAgo` / `formatDurationLong` — human-language
-//      duration strings used by the SideNav tooltip and the top
-//      banner. Chinese, since UI locale is zh-CN.
+//   1. `elapsedSince` / `failureDuration` — duration buckets the
+//      SideNav tooltip and the top banner render in the UI language.
 //   2. `classifySyncStatus` — the decision: do we show a banner,
 //      and which one? Captures the §7.10.5 escalation ladder + the
 //      pending-pile threshold in one place.
@@ -22,49 +21,39 @@ const DAY_MS = 24 * HOUR_MS;
  *  same number it uses for the decision. */
 export const PENDING_PILE_THRESHOLD = 20;
 
-// ============ duration formatting ============
+// ============ duration buckets ============
+//
+// Core returns structured buckets; the UI layer turns them into words
+// in the user's language (ERD §9.7 — no UI copy in core).
 
-/** "刚刚" / "5 分钟前" / "3 小时前" / "2 天前" — the side of the
- *  duration shown to the user when sync is healthy. */
-export function formatDurationAgo(fromIso: string, nowMs: number): string {
+export type DurationBucket =
+  | { unit: 'never' }
+  | { unit: 'justNow' }
+  | { unit: 'minute' | 'hour' | 'day'; value: number };
+
+/** Elapsed time since `fromIso`, bucketed for "N minutes ago" copy:
+ *  under a minute (or in the future) → `justNow`. Returns null when
+ *  `fromIso` does not parse. */
+export function elapsedSince(fromIso: string, nowMs: number): DurationBucket | null {
   const fromMs = Date.parse(fromIso);
-  if (Number.isNaN(fromMs)) return '未知时间';
+  if (Number.isNaN(fromMs)) return null;
   const diffMs = Math.max(0, nowMs - fromMs);
-  if (diffMs < MIN_MS) return '刚刚';
-  if (diffMs < HOUR_MS) {
-    const m = Math.floor(diffMs / MIN_MS);
-    return `${m} 分钟前`;
-  }
-  if (diffMs < DAY_MS) {
-    const h = Math.floor(diffMs / HOUR_MS);
-    return `${h} 小时前`;
-  }
-  const d = Math.floor(diffMs / DAY_MS);
-  return `${d} 天前`;
+  if (diffMs < MIN_MS) return { unit: 'justNow' };
+  if (diffMs < HOUR_MS) return { unit: 'minute', value: Math.floor(diffMs / MIN_MS) };
+  if (diffMs < DAY_MS) return { unit: 'hour', value: Math.floor(diffMs / HOUR_MS) };
+  return { unit: 'day', value: Math.floor(diffMs / DAY_MS) };
 }
 
-/** "传不上去 N 小时了" / "已经 N 天没传上去" — the warn-state copy.
- *  Distinct from `formatDurationAgo` so the wording can carry the
- *  problem framing (e.g. "传不上去" vs "刚刚同步过"). */
-export function formatDurationLong(durationMs: number): string {
-  // The never-pushed classification deliberately carries
-  // durationMs = Infinity ("forever"). Without this guard the ladder
-  // below would render "已经 Infinity 天多没传上去". Mirrors the
-  // pull-axis guard in SideNav's formatStaleFor.
-  if (!Number.isFinite(durationMs)) {
-    return '一直没能传上去';
-  }
+/** How long a failure has lasted, for the warn-state copy ("couldn't
+ *  upload for 3 hours"). The never-pushed classification carries
+ *  durationMs = Infinity; non-finite input maps to `never` instead of
+ *  rendering "Infinity days". Negative input clamps to 0 minutes. */
+export function failureDuration(durationMs: number): DurationBucket {
+  if (!Number.isFinite(durationMs)) return { unit: 'never' };
   const clamped = Math.max(0, durationMs);
-  if (clamped >= DAY_MS) {
-    const d = Math.floor(clamped / DAY_MS);
-    return `已经 ${d} 天多没传上去`;
-  }
-  if (clamped >= HOUR_MS) {
-    const h = Math.floor(clamped / HOUR_MS);
-    return `传不上去 ${h} 小时了`;
-  }
-  const m = Math.floor(clamped / MIN_MS);
-  return `传不上去 ${m} 分钟了`;
+  if (clamped >= DAY_MS) return { unit: 'day', value: Math.floor(clamped / DAY_MS) };
+  if (clamped >= HOUR_MS) return { unit: 'hour', value: Math.floor(clamped / HOUR_MS) };
+  return { unit: 'minute', value: Math.floor(clamped / MIN_MS) };
 }
 
 // ============ classification ============

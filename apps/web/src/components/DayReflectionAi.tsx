@@ -44,8 +44,8 @@ import {
   AiObservationCard,
   type PreparedAiCall,
 } from '@/components/AiObservationCard';
+import { aiOutputLocale } from '@/i18n';
 
-const OUTPUT_LOCALE = 'zh-CN';
 const BASELINE_WINDOW_DAYS = 7;
 
 export interface DayReflectionAiProps {
@@ -106,6 +106,10 @@ export function DayReflectionAi({ date }: DayReflectionAiProps) {
     const reflectionContent = reflection?.content ?? '';
     const background = state.userProfile?.background ?? '';
 
+    // Resolved at call time: follows Settings → AI output language.
+
+    const outputLocale = aiOutputLocale();
+
     const input: DayReviewInput = {
       background,
       date,
@@ -117,10 +121,10 @@ export function DayReflectionAi({ date }: DayReflectionAiProps) {
       pending: pendingLines,
       reflectionContent,
       ...(baseline && { baseline }),
-      outputLocale: OUTPUT_LOCALE,
+      outputLocale,
     };
 
-    const systemContent = buildSystemPrompt(OUTPUT_LOCALE);
+    const systemContent = buildSystemPrompt(outputLocale);
     const userContent = buildDayReviewUserMessage(input);
     const messages = buildMessages(systemContent, userContent);
     const tokensEstimate =

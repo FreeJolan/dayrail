@@ -40,8 +40,8 @@ import {
   type PreparedAiCall,
 } from '@/components/AiObservationCard';
 import type { HeatmapRow, HeatmapState } from '@/data/sampleReview';
+import { aiOutputLocale } from '@/i18n';
 
-const OUTPUT_LOCALE = 'zh-CN';
 
 export interface CycleReflectionAiProps {
   /** Monday-anchored ISO YYYY-MM-DD. Identifies the cycle entity
@@ -137,6 +137,10 @@ export function CycleReflectionAi({
 
     const background = state.userProfile?.background ?? '';
 
+    // Resolved at call time: follows Settings → AI output language.
+
+    const outputLocale = aiOutputLocale();
+
     const input: CycleReviewInput = {
       background,
       startDate: cycleStartDate,
@@ -147,10 +151,10 @@ export function CycleReflectionAi({
       shiftTagDistribution,
       dailyMatchTrajectory,
       habitPhaseBoundaries,
-      outputLocale: OUTPUT_LOCALE,
+      outputLocale,
     };
 
-    const systemContent = buildSystemPrompt(OUTPUT_LOCALE);
+    const systemContent = buildSystemPrompt(outputLocale);
     const userContent = buildCycleReviewUserMessage(input);
     const messages = buildMessages(systemContent, userContent);
     const tokensEstimate =

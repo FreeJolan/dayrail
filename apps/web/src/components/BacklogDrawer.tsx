@@ -22,7 +22,6 @@ import {
   INBOX_LINE_ID,
   effectiveExpectedWindow,
   expectedCycleRelation,
-  formatExpectedWindow,
   projectExpectedWindow,
   selectAttentionIssues,
   useStore,
@@ -47,6 +46,7 @@ import { RAIL_COLOR_HEX } from './railColors';
 import { useIme } from '@/lib/ime';
 import { useTodayIso } from '@/lib/useTodayIso';
 import type { PlanningCycleContext } from '@/lib/planningContext';
+import { formatExpectedWindow } from '@/i18n/expectedWindow';
 
 // ERD §5.3 D8 — split drawer docked on the right. Items are un-
 // scheduled Tasks waiting to be dragged onto a Cycle slot.

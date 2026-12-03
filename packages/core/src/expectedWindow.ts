@@ -300,15 +300,3 @@ export function selectAttentionIssues(
       return a.expectedEnd.localeCompare(b.expectedEnd);
     });
 }
-
-export function formatExpectedWindow(window: ExpectedWindow): string {
-  const [sy, sm, sd] = window.startDate.split('-').map(Number);
-  const [ey, em, ed] = window.endDate.split('-').map(Number);
-  if (window.precision === 'month' && sy === ey && sm === em) {
-    return `${sy}年${sm}月`;
-  }
-  if (window.precision === 'day') return `${sm}月${sd}日`;
-  if (sy !== ey) return `${sy}年${sm}月${sd}日–${ey}年${em}月${ed}日`;
-  if (sm === em) return `${sm}月${sd}日–${ed}日`;
-  return `${sm}月${sd}日–${em}月${ed}日`;
-}

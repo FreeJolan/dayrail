@@ -1,0 +1,59 @@
+{
+  "inboxName": "Inbox",
+  "untitledTask": "Untitled task",
+  "time": {
+    "unknown": "unknown time",
+    "justNow": "just now"
+  },
+  "sync": {
+    "pushFailing": {
+      "never": "Hasn't uploaded yet",
+      "days": "Couldn't upload for over {count, plural, one {# day} other {# days}}",
+      "hours": "Couldn't upload for {count, plural, one {# hour} other {# hours}}",
+      "minutes": "Couldn't upload for {count, plural, one {# minute} other {# minutes}}"
+    },
+    "pullFailing": {
+      "never": "Hasn't reached the cloud yet",
+      "days": "Couldn't reach the cloud for {count, plural, one {# day} other {# days}}",
+      "hours": "Couldn't reach the cloud for {count, plural, one {# hour} other {# hours}}",
+      "minutes": "Couldn't reach the cloud for {count, plural, one {# minute} other {# minutes}}"
+    }
+  },
+  "nav": {
+    "sync": {
+      "syncing": "Syncing",
+      "offline": "Offline",
+      "pushFailing": "{count, plural, one {# change} other {# changes}} not uploaded",
+      "pushFailingHover": "{duration} · Click to open sync settings",
+      "pullFailing": "Can't reach the cloud",
+      "pullFailingHover": "{duration} · Click to troubleshoot",
+      "queued": "Not synced · {count}",
+      "synced": "Synced",
+      "lastConfirmed": "Last confirmed {ago}",
+      "checking": "Checking"
+    }
+  },
+  "boot": {
+    "storageUnavailable": "navigator.storage is unavailable. This may be an insecure context (HTTPS or localhost is required).",
+    "opfsUnavailable": "OPFS is unavailable: navigator.storage.getDirectory is not implemented (Chrome 86+ / Safari 15.2+ required).",
+    "opfsRootFailed": "Can't access the OPFS root directory: {message}"
+  },
+  "bootError": {
+    "confirmReset": "Clear the Y.Doc state stored in local OPFS?\nThis can't be undone. If Drive is connected, the next launch pulls your data back from it.",
+    "title": "DayRail failed to start",
+    "copy": "Copy",
+    "causesTitle": "Common causes:",
+    "causeInsecure": "Insecure context (HTTPS or localhost is required)",
+    "causeOldBrowser": "Browser too old (Chrome 86+ / Safari 15.2+; Firefox may be limited)",
+    "causePrivateWindow": "A private window or an extension blocked OPFS storage",
+    "causeWasm": "A WASM module failed to load (check the Network panel for 404s)",
+    "causeCorrupt": "<strong>The .dryj file in OPFS is corrupted</strong>: the Y.Doc state file was truncated or damaged. Clear local data and restart (with Drive connected, the next launch pulls your data back).",
+    "stackHint": "The full stack is in the browser's DevTools console (tagged <code>[boot]</code>). Copy it when reporting the problem.",
+    "resetting": "Clearing…",
+    "reset": "Clear local data and restart",
+    "resetHint": "Removes dayrail-state.dryj from OPFS and restarts with empty data (with Drive connected, the existing snapshot is pulled first).",
+    "resetFailed": "Couldn't clear: {message}",
+    "resetFailedHint": "Most often another tab of this site is still open. Close it and try again, or run this in the DevTools console:"
+  },
+  "dateRange": "{start} – {end}"
+}

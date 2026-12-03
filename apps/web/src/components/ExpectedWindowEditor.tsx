@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarClock, Check, ChevronDown, X } from 'lucide-react';
 import {
-  formatExpectedWindow,
   normalizeExpectedWindow,
   type ExpectedWindow,
 } from '@dayrail/core';
@@ -11,6 +10,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from './primitives/Popover';
+import { formatExpectedWindow } from '@/i18n/expectedWindow';
 
 interface Props {
   value?: ExpectedWindow;

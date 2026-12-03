@@ -20,11 +20,12 @@ import { selectPendingQueue, useStore } from '@dayrail/core';
 import { useSyncStatus } from '@/lib/sync/syncStore';
 import { useSyncClassification } from '@/lib/sync/useSyncClassification';
 import {
-  formatDurationAgo,
-  formatDurationLong,
   type SyncStatusClassification,
 } from '@dayrail/core';
 import { getLastSuccessAt } from '@/lib/sync/identity';
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
+import { formatAgo, formatPullFailingFor, formatPushFailingFor } from '@/i18n/durations';
 
 // Left sticky rail nav. Redesigned per Claude Design handoff
 // (variant C · "action cards"): the central thesis is "views go
@@ -449,6 +450,9 @@ function SyncIndicator({ collapsed }: { collapsed: boolean }) {
   const navigate = useNavigate();
   const status = useSyncStatus();
   const classification = useSyncClassification();
+  // describeSyncStatus reads i18n directly; subscribe so a language
+  // switch re-renders the label.
+  useTranslation();
   const { dot, label, tone, hoverTitle } = describeSyncStatus(
     status,
     classification,
@@ -486,19 +490,6 @@ function BrandFooter() {
   );
 }
 
-/** Pull-failure hover copy (#5). Distinct wording from
- *  `formatDurationLong` (which is push-framed "传不上去") — this is
- *  about not reaching the cloud to confirm currency. */
-function formatStaleFor(durationMs: number): string {
-  if (!Number.isFinite(durationMs)) return '一直没能连上云端';
-  const m = Math.floor(durationMs / 60000);
-  if (m < 60) return `已 ${m} 分钟没成功连上`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `已 ${h} 小时没成功连上`;
-  const d = Math.floor(h / 24);
-  return `已 ${d} 天没成功连上`;
-}
-
 function describeSyncStatus(
   status: ReturnType<typeof useSyncStatus>,
   classification: SyncStatusClassification,
@@ -515,10 +506,10 @@ function describeSyncStatus(
     return { dot: 'bg-ink-tertiary/40', label: 'Local only', tone: 'idle' };
   }
   if (status.phase.kind === 'syncing') {
-    return { dot: 'bg-ink-secondary', label: '同步中', tone: 'syncing' };
+    return { dot: 'bg-ink-secondary', label: i18n.t('common:nav.sync.syncing'), tone: 'syncing' };
   }
   if (status.phase.kind === 'offline') {
-    return { dot: 'bg-warn/70', label: '离线', tone: 'warn' };
+    return { dot: 'bg-warn/70', label: i18n.t('common:nav.sync.offline'), tone: 'warn' };
   }
   // ERD §7.10.5 v0.12.7 — two-axis classification (#4–#8). The old
   // "同步断开" (driven purely by time-since-push) is retired into
@@ -530,23 +521,27 @@ function describeSyncStatus(
       // ladder lives in the hover (§7.10.5 "duration in hover, not label").
       return {
         dot: 'bg-warn',
-        label: `${classification.count} 个改动没传上去`,
+        label: i18n.t('common:nav.sync.pushFailing', { count: classification.count }),
         tone: 'warn',
-        hoverTitle: `${formatDurationLong(classification.durationMs)} · 点击进入同步设置`,
+        hoverTitle: i18n.t('common:nav.sync.pushFailingHover', {
+          duration: formatPushFailingFor(classification.durationMs),
+        }),
       };
     case 'pull-failure':
       // #5 — can't reach the cloud to confirm we're current.
       return {
         dot: 'bg-warn',
-        label: '连不上云端',
+        label: i18n.t('common:nav.sync.pullFailing'),
         tone: 'warn',
-        hoverTitle: `${formatStaleFor(classification.durationMs)} · 点击排查`,
+        hoverTitle: i18n.t('common:nav.sync.pullFailingHover', {
+          duration: formatPullFailingFor(classification.durationMs),
+        }),
       };
     case 'queued':
       // #6 — changes queued, not failing. Transient.
       return {
         dot: 'bg-warn/70',
-        label: `未同步 · ${classification.count}`,
+        label: i18n.t('common:nav.sync.queued', { count: classification.count }),
         tone: 'warn',
       };
     case 'synced': {
@@ -556,10 +551,10 @@ function describeSyncStatus(
         classification.lastSuccessPullIso ?? getLastSuccessAt('push');
       return {
         dot: 'bg-ink-secondary/70',
-        label: '已同步',
+        label: i18n.t('common:nav.sync.synced'),
         tone: 'ok',
         ...(anchor && {
-          hoverTitle: `最近确认：${formatDurationAgo(anchor, Date.now())}`,
+          hoverTitle: i18n.t('common:nav.sync.lastConfirmed', { ago: formatAgo(anchor) }),
         }),
       };
     }
@@ -567,7 +562,7 @@ function describeSyncStatus(
       // #8 — nothing pending, nothing failing, currency not yet
       // confirmed this session (just relaunched / first sync pending).
       // Non-alarming on purpose.
-      return { dot: 'bg-ink-tertiary/40', label: '检查中', tone: 'idle' };
+      return { dot: 'bg-ink-tertiary/40', label: i18n.t('common:nav.sync.checking'), tone: 'idle' };
   }
 }
 
