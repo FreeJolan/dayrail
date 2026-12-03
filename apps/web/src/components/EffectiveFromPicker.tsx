@@ -17,6 +17,8 @@
 import { useId, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
 import { ChevronDown } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { toIsoDate } from '@dayrail/core';
 import {
   DropdownMenu,
@@ -63,19 +65,22 @@ export function resolveEffectiveFromValue(
   return v.customDate;
 }
 
-function formatLabel(v: EffectiveFromValue): string {
-  if (v.mode === 'today') return '今天起';
-  if (v.mode === 'tomorrow') return '明天起';
-  return v.customDate ? `${v.customDate} 起` : '自定义日期…';
+function formatLabel(v: EffectiveFromValue, t: TFunction<'templates'>): string {
+  if (v.mode === 'today') return t('effectiveFrom.today');
+  if (v.mode === 'tomorrow') return t('effectiveFrom.tomorrow');
+  return v.customDate
+    ? t('effectiveFrom.customDate', { date: v.customDate })
+    : t('effectiveFrom.custom');
 }
 
 export function EffectiveFromPicker({
   value,
   onChange,
-  label = '应用日期',
+  label,
   disabled = false,
   className,
 }: EffectiveFromPickerProps): JSX.Element {
+  const { t } = useTranslation('templates');
   const inputId = useId();
   const [showCustom, setShowCustom] = useState(value.mode === 'custom');
 
@@ -84,7 +89,7 @@ export function EffectiveFromPicker({
   return (
     <div className={clsx('inline-flex items-center gap-2', className)}>
       <span className="text-2xs uppercase tracking-wide text-ink-tertiary">
-        {label}
+        {label ?? t('effectiveFrom.label')}
       </span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild disabled={disabled}>
@@ -97,7 +102,7 @@ export function EffectiveFromPicker({
             )}
             disabled={disabled}
           >
-            {formatLabel(value)}
+            {formatLabel(value, t)}
             <ChevronDown className="h-3 w-3" strokeWidth={1.8} />
           </button>
         </DropdownMenuTrigger>
@@ -108,7 +113,7 @@ export function EffectiveFromPicker({
               onChange({ mode: 'today' });
             }}
           >
-            今天起
+            {t('effectiveFrom.today')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => {
@@ -116,7 +121,7 @@ export function EffectiveFromPicker({
               onChange({ mode: 'tomorrow' });
             }}
           >
-            明天起
+            {t('effectiveFrom.tomorrow')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={(ev) => {
@@ -127,7 +132,7 @@ export function EffectiveFromPicker({
               }
             }}
           >
-            自定义日期…
+            {t('effectiveFrom.custom')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -146,13 +151,13 @@ export function EffectiveFromPicker({
             });
           }}
           disabled={disabled}
-          aria-label="自定义生效日期"
+          aria-label={t('effectiveFrom.customAria')}
         />
       )}
       {/* Resolved ISO surfaced for screen readers + keeps the picker
           honest in tests. */}
       <span className="sr-only" aria-live="polite">
-        {resolved ?? '未选择日期'}
+        {resolved ?? t('effectiveFrom.noDate')}
       </span>
     </div>
   );

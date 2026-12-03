@@ -17,6 +17,8 @@
 // pending writes.
 
 import { useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import {
   clearLocalIsSamplesOnly,
   getBootSyncChoice,
@@ -150,6 +152,7 @@ function BootGateShell({
   phase: Phase;
   setPhase: (p: Phase) => void;
 }) {
+  const { t } = useTranslation('sync');
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-surface-0 px-6">
       <div className="flex w-full max-w-lg flex-col gap-6">
@@ -163,8 +166,8 @@ function BootGateShell({
         )}
         {phase.kind === 'applying' && (
           <StatusPanel
-            title="正在拉取最新数据…"
-            note="完成后会无刷新地回到主界面。"
+            title={t('pulling')}
+            note={t('bootGate.applyingNote')}
           />
         )}
       </div>
@@ -193,11 +196,12 @@ function Spinner() {
 }
 
 function ProbingPanel({ slow }: { slow: boolean }) {
+  const { t } = useTranslation('sync');
   return (
     <section className="flex items-center gap-3 rounded-md bg-surface-1 px-4 py-3">
       <Spinner />
       <span className="text-sm text-ink-secondary">
-        {slow ? '正在拉取最新数据…' : '正在同步…'}
+        {slow ? t('pulling') : t('bootGate.probing')}
       </span>
     </section>
   );
@@ -222,6 +226,7 @@ function LinearConfirmPanel({
   remote: RemoteMeta;
   setPhase: (p: Phase) => void;
 }) {
+  const { t } = useTranslation('sync');
   const [remember, setRemember] = useState(false);
   const onPull = () => {
     if (remember) setBootSyncChoice('auto-pull');
@@ -235,17 +240,20 @@ function LinearConfirmPanel({
     <section className="flex flex-col gap-4 rounded-md bg-surface-1 px-4 py-4">
       <div className="flex flex-col gap-1">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          云端有更新
+          {t('bootGate.remoteUpdated')}
         </span>
         <p className="text-sm text-ink-primary">
-          云端最近编辑：
-          <span className="text-ink-secondary">
-            {fmtRelative(remote.modifiedTime)} · {remote.deviceLabel ?? '另一台设备'}
-          </span>
+          <Trans
+            t={t}
+            i18nKey="bootGate.lastEdited"
+            values={{
+              ago: fmtRelative(remote.modifiedTime),
+              device: remote.deviceLabel ?? t('anotherDevice'),
+            }}
+            components={{ muted: <span className="text-ink-secondary" /> }}
+          />
         </p>
-        <p className="text-2xs text-ink-tertiary">
-          v0.7 用 Yjs CRDT 自动合并，本地未推送的改动也会保留。
-        </p>
+        <p className="text-2xs text-ink-tertiary">{t('remoteAhead.crdtNote')}</p>
       </div>
       <div className="flex items-center gap-2">
         <button
@@ -254,14 +262,14 @@ function LinearConfirmPanel({
           className="rounded-md bg-ink-primary px-3 py-1.5 text-xs font-medium text-surface-0 transition hover:brightness-95"
           autoFocus
         >
-          拉取最新
+          {t('remoteAhead.pull')}
         </button>
         <button
           type="button"
           onClick={onUseLocalOnce}
           className="rounded-md bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary"
         >
-          稍后处理（仅本次）
+          {t('remoteAhead.later')}
         </button>
       </div>
       <label className="flex items-center gap-2 text-xs text-ink-tertiary">
@@ -271,7 +279,7 @@ function LinearConfirmPanel({
           onChange={(e) => setRemember(e.target.checked)}
           className="h-3.5 w-3.5 rounded-sm"
         />
-        记住我的选择（拉取最新 · 之后启动自动拉，不再询问）
+        {t('bootGate.remember')}
       </label>
     </section>
   );
@@ -284,6 +292,7 @@ function OfflinePanel({
   reason: string;
   setPhase: (p: Phase) => void;
 }) {
+  const { t } = useTranslation('sync');
   const needsReconnect = reason.includes('NEEDS_RECONNECT');
   const [reconnecting, setReconnecting] = useState(false);
   const [reconnectErr, setReconnectErr] = useState<string | null>(null);
@@ -332,7 +341,7 @@ function OfflinePanel({
     <section className="flex flex-col gap-3 rounded-md bg-surface-1 px-4 py-4">
       <div className="flex flex-col gap-1">
         <span className="font-mono text-2xs uppercase tracking-widest text-warn">
-          {needsReconnect ? '需要重新授权' : '离线 · 使用本地数据'}
+          {needsReconnect ? t('bootGate.needsReconnect') : t('bootGate.offline')}
         </span>
         <p className="text-sm text-ink-primary">{friendly}</p>
       </div>
@@ -346,14 +355,14 @@ function OfflinePanel({
               autoFocus
               className="rounded-md bg-ink-primary px-3 py-1.5 text-xs font-medium text-surface-0 transition hover:brightness-95 disabled:opacity-50"
             >
-              {reconnecting ? '正在打开 Google 同意页…' : '重新连接 Google Drive'}
+              {reconnecting ? t('bootGate.reconnecting') : t('bootGate.reconnect')}
             </button>
             <button
               type="button"
               onClick={onContinue}
               className="rounded-md bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary"
             >
-              继续使用本地
+              {t('bootGate.continueLocal')}
             </button>
           </>
         ) : (
@@ -363,52 +372,54 @@ function OfflinePanel({
               onClick={onRetry}
               className="rounded-md bg-surface-2 px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary"
             >
-              重试
+              {t('bootGate.retry')}
             </button>
             <button
               type="button"
               onClick={onContinue}
               className="rounded-md bg-ink-primary px-3 py-1.5 text-xs font-medium text-surface-0 transition hover:brightness-95"
             >
-              继续使用本地
+              {t('bootGate.continueLocal')}
             </button>
           </>
         )}
       </div>
       {reconnectErr && (
         <p className="rounded-sm bg-surface-0 px-3 py-2 text-2xs text-warn">
-          重新连接失败：{reconnectErr}
+          {t('bootGate.reconnectFailed', { message: reconnectErr })}
         </p>
       )}
     </section>
   );
 }
 
+// Called during render; OfflinePanel subscribes via useTranslation so
+// a language switch re-renders it.
 function friendlyReason(reason: string): string {
   if (reason === 'NOT_CONNECTED') {
-    return '尚未连接 Google Drive，按本地数据启动。';
+    return i18n.t('sync:bootGate.reason.notConnected');
   }
   if (reason === 'TIMEOUT') {
-    return '同步探测超时（网络抖动或 Drive 慢响应）。可继续使用本地，顶栏会标记未同步。';
+    return i18n.t('sync:bootGate.reason.timeout');
   }
   if (reason.includes('NEEDS_RECONNECT')) {
     return reason.replace(/^.*?NEEDS_RECONNECT\s*·\s*/, '');
   }
-  return `同步探测失败：${reason}`;
+  return i18n.t('sync:bootGate.reason.failed', { reason });
 }
 
 function fmtRelative(iso: string): string {
-  if (!iso) return '刚才';
+  if (!iso) return i18n.t('sync:ago.justNow');
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return iso;
   const diffMs = Date.now() - t;
-  if (diffMs < 60_000) return '刚才';
+  if (diffMs < 60_000) return i18n.t('sync:ago.justNow');
   const min = Math.round(diffMs / 60_000);
-  if (min < 60) return `${min} 分钟前`;
+  if (min < 60) return i18n.t('sync:ago.minutes', { count: min });
   const hr = Math.round(min / 60);
-  if (hr < 24) return `${hr} 小时前`;
+  if (hr < 24) return i18n.t('sync:ago.hours', { count: hr });
   const day = Math.round(hr / 24);
-  return `${day} 天前`;
+  return i18n.t('sync:ago.days', { count: day });
 }
 
 export type { BootSyncChoice };

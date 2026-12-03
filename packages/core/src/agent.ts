@@ -87,9 +87,32 @@ export interface AgentResponse {
   result?: unknown;
   error?: { code: string; message: string; details?: unknown };
 }
+/** Why a deletion needs confirming — a stable code the app turns into
+ *  localized copy (core carries no UI language). */
+export type AgentDeleteKind =
+  /** Soft delete; restorable from Trash. */
+  | 'trash'
+  /** Habit binding retired; can be added again. */
+  | 'habitBinding'
+  /** Template removed together with its Rails; history kept. */
+  | 'template'
+  /** Versioned object removed from its effective date; history kept. */
+  | 'effectiveDate'
+  /** Calendar event removed from the schedule. */
+  | 'calendarEvent'
+  /** No Trash; can't be restored directly. */
+  | 'permanent'
+  /** Task split removed; parent Task stays. */
+  | 'taskSplit';
+export interface AgentDeleteConfirmation {
+  kind: AgentDeleteKind;
+  /** The object's own name (user data, shown verbatim). Absent when the
+   *  object has none; the app then names it by `kind`. */
+  name?: string;
+}
 export interface AgentOptions {
   persist?: () => Promise<void>;
-  confirmDelete?: (label: string, explanation: string) => Promise<boolean>;
+  confirmDelete?: (request: AgentDeleteConfirmation) => Promise<boolean>;
 }
 interface Command {
   description: string;
@@ -237,17 +260,14 @@ export function createAgentDispatcher(options: AgentOptions = {}) {
       run: (p) => run(p as z.infer<S>),
     };
   }
-  async function confirm(
-    label: string,
-    explanation = '删除后可在回收站恢复。',
-  ) {
+  async function confirm(request: AgentDeleteConfirmation) {
     if (!options.confirmDelete)
       throw new AgentError(
         'CONFIRMATION_REQUIRED',
         'Delete must be confirmed inside DayRail',
       );
     const before = revision();
-    if (!(await options.confirmDelete(label, explanation)))
+    if (!(await options.confirmDelete(request)))
       throw new AgentError('CANCELLED', 'Deletion was cancelled');
     if (!active)
       throw new AgentError('NOT_READY', 'Local agent access was stopped');
@@ -520,7 +540,7 @@ export function createAgentDispatcher(options: AgentOptions = {}) {
     true,
     async (p) => {
       const line = editableLine(p.id);
-      await confirm(line.name);
+      await confirm({ kind: 'trash', name: line.name });
       await state().deleteLine(p.id);
       return entity('line', p.id);
     },
@@ -702,7 +722,8 @@ export function createAgentDispatcher(options: AgentOptions = {}) {
       true,
       async (p) => {
         const task = entity('task', p.id);
-        if (action === 'delete') await confirm(String(task.title));
+        if (action === 'delete')
+          await confirm({ kind: 'trash', name: String(task.title) });
         await state()[
           action === 'archive'
             ? 'archiveTask'
@@ -913,10 +934,7 @@ export function createAgentDispatcher(options: AgentOptions = {}) {
     true,
     async (p) => {
       entity('binding', p.id);
-      await confirm(
-        '习惯的时间绑定',
-        '移除后，习惯不再按这条绑定安排。需要时可以重新添加。',
-      );
+      await confirm({ kind: 'habitBinding' });
       await state().removeHabitBinding(p.id, p.sessionId, p.effectiveFrom);
       return { id: p.id, removed: true };
     },
@@ -1201,16 +1219,17 @@ export function createAgentDispatcher(options: AgentOptions = {}) {
       true,
       async (p) => {
         const row = entity(resource, p.id);
-        await confirm(
-          String(row.name ?? row.label ?? p.id),
-          resource === 'template'
-            ? '对应的时间轨道也会一并删除，历史记录保留。'
-            : resource === 'rail' || resource === 'rule'
-              ? '将从指定生效日期起移除，历史记录保留。'
-              : resource === 'event'
-                ? '日历事件将从安排中移除。'
-                : '删除后无法直接恢复。',
-        );
+        await confirm({
+          kind:
+            resource === 'template'
+              ? 'template'
+              : resource === 'rail' || resource === 'rule'
+                ? 'effectiveDate'
+                : resource === 'event'
+                  ? 'calendarEvent'
+                  : 'permanent',
+          name: String(row.name ?? row.label ?? p.id),
+        });
         const s = state();
         if (resource === 'rail')
           await s.deleteRail(p.id, p.sessionId, p.effectiveFrom);
@@ -1233,10 +1252,10 @@ export function createAgentDispatcher(options: AgentOptions = {}) {
     async (p) => {
       const occ = entity('occurrence', p.id);
       activeTask(String(occ.taskId));
-      await confirm(
-        String(occ.label ?? '任务切分'),
-        '删除这条切分后无法直接恢复，父任务保留。',
-      );
+      await confirm({
+        kind: 'taskSplit',
+        name: occ.label == null ? undefined : String(occ.label),
+      });
       await state().removeTaskOccurrence(p.id, p.sessionId);
       return { id: p.id, removed: true };
     },

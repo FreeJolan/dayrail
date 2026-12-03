@@ -10,7 +10,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from './primitives/Popover';
+import { useTranslation } from 'react-i18next';
 import { formatExpectedWindow } from '@/i18n/expectedWindow';
+import { useIntlLocale } from '@/i18n';
 
 interface Props {
   value?: ExpectedWindow;
@@ -27,9 +29,13 @@ export function ExpectedWindowEditor({
   onChange,
   className,
 }: Props) {
+  const { t } = useTranslation('tasks');
+  const locale = useIntlLocale();
   const [open, setOpen] = useState(false);
   const effective = value ?? inherited;
-  const label = effective ? formatExpectedWindow(effective) : '设置预期时间';
+  const label = effective
+    ? formatExpectedWindow(effective, locale)
+    : t('expectedWindow.set');
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -46,7 +52,7 @@ export function ExpectedWindowEditor({
           </span>
           {!value && inherited && (
             <span className="shrink-0 font-mono text-[9px] uppercase tracking-widest text-ink-tertiary">
-              来自 {inheritedLabel ?? 'Project'}
+              {t('expectedWindow.inheritedFrom', { source: inheritedLabel ?? 'Project' })}
             </span>
           )}
           <ChevronDown className="ml-auto h-3 w-3 shrink-0 text-ink-tertiary" strokeWidth={1.8} />
@@ -75,25 +81,26 @@ function ExpectedWindowForm({
   inherited?: ExpectedWindow;
   onSubmit: (value: ExpectedWindow | undefined) => void;
 }) {
+  const { t } = useTranslation('tasks');
   const initial = useMemo(() => value ?? inherited ?? weekWindow(new Date()), [value, inherited]);
   const [draft, setDraft] = useState(initial);
   useEffect(() => setDraft(initial), [initial]);
   const normalized = normalizeExpectedWindow(draft);
   const presets = [
-    { label: '今天', value: dayWindow(new Date()) },
-    { label: '本周', value: weekWindow(new Date()) },
-    { label: '下周', value: weekWindow(addDays(new Date(), 7)) },
-    { label: '本月', value: monthWindow(new Date()) },
-    { label: '下月', value: monthWindow(addMonths(new Date(), 1)) },
+    { key: 'today', label: t('expectedWindow.today'), value: dayWindow(new Date()) },
+    { key: 'thisWeek', label: t('expectedWindow.thisWeek'), value: weekWindow(new Date()) },
+    { key: 'nextWeek', label: t('expectedWindow.nextWeek'), value: weekWindow(addDays(new Date(), 7)) },
+    { key: 'thisMonth', label: t('expectedWindow.thisMonth'), value: monthWindow(new Date()) },
+    { key: 'nextMonth', label: t('expectedWindow.nextMonth'), value: monthWindow(addMonths(new Date(), 1)) },
   ];
   return (
     <div className="flex flex-col gap-3">
       <div>
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          预期窗口
+          {t('expectedWindow.title')}
         </span>
         <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-          用于安排时提醒，不会自动占用具体日期。
+          {t('expectedWindow.hint')}
         </p>
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -103,7 +110,7 @@ function ExpectedWindowForm({
             preset.value.endDate === draft.endDate;
           return (
             <button
-              key={preset.label}
+              key={preset.key}
               type="button"
               onClick={() => setDraft(preset.value)}
               className={clsx(
@@ -146,7 +153,7 @@ function ExpectedWindowForm({
         />
       </div>
       {!normalized && (
-        <p className="text-xs text-red-500">结束日期需要晚于或等于开始日期。</p>
+        <p className="text-xs text-red-500">{t('expectedWindow.invalid')}</p>
       )}
       <div className="flex items-center justify-between pt-1">
         {value && (
@@ -156,7 +163,7 @@ function ExpectedWindowForm({
             className="inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-ink-tertiary transition hover:bg-surface-2 hover:text-red-500"
           >
             <X className="h-3 w-3" strokeWidth={1.8} />
-            {inherited ? '清除，改为沿用 Project' : '清除预期'}
+            {inherited ? t('expectedWindow.clearToInherit') : t('expectedWindow.clear')}
           </button>
         )}
         <button
@@ -166,7 +173,7 @@ function ExpectedWindowForm({
           className="ml-auto inline-flex items-center gap-1 rounded-md bg-ink-primary px-2.5 py-1.5 text-xs text-surface-0 transition hover:opacity-90 disabled:opacity-40"
         >
           <Check className="h-3 w-3" strokeWidth={2} />
-          保存
+          {t('expectedWindow.save')}
         </button>
       </div>
     </div>

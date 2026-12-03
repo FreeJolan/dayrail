@@ -1,1 +1,128 @@
-{}
+{
+  "topBar": {
+    "rules": "Rules"
+  },
+  "dayCell": {
+    "agenda": "Agenda",
+    "noAgenda": "No tasks or habits",
+    "notes": "Notes",
+    "addNote": "Add note",
+    "none": "None",
+    "taskBackedHint": "Created by a Task's free-time schedule — remove it from the Tasks view",
+    "addEvent": "Add an event to this day",
+    "restoreDefault": "Restore default",
+    "eventNamePlaceholder": "Event name",
+    "notePlaceholder": "Note (e.g. Mom's birthday)",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete"
+  },
+  "rules": {
+    "title": "Advanced calendar rules",
+    "intro": "Priority follows the drag order of the rules list <since>(since v0.8.1)</since>. Changes save right away; click ✎ beside a rule to edit it in place.",
+    "footerHint": "Changes take effect immediately",
+    "form": {
+      "date": "Date",
+      "template": "Template",
+      "start": "Start",
+      "end": "End",
+      "note": "Note",
+      "notePlaceholder": "e.g. Crunch week",
+      "length": "Length",
+      "days": "days",
+      "anchorHint": "Day 1 falls on this date",
+      "perDayTemplate": "Template for each day",
+      "weekdays": "Days",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "singleDate": {
+      "title": "Single-day overrides",
+      "subtitle": "Give one specific day its own template; picking a template from a date in the Calendar creates one too",
+      "add": "New single day",
+      "empty": "No single-day overrides"
+    },
+    "dateRange": {
+      "title": "Date range overrides",
+      "subtitle": "e.g. an exam crunch week, a business trip, a long holiday",
+      "add": "New range",
+      "empty": "No range overrides"
+    },
+    "cycle": {
+      "title": "Rotation rules",
+      "subtitle": "Rhythms other than 7 days (shift work, custom cycles)",
+      "add": "New rotation",
+      "empty": "No rotation rules",
+      "rowHeader": "{length}-day rotation · anchor {anchor}"
+    },
+    "weekday": {
+      "title": "Weekday rules",
+      "subtitle": "Fallback by day of the week (used when no higher-priority rule applies)",
+      "add": "New weekday rule",
+      "empty": "No weekday rules · days fall back to the built-in heuristic"
+    },
+    "externalEvent": {
+      "title": "Attribute match",
+      "subtitle": "Match by date attributes (holidays, make-up workdays, observances, notes) · new in v0.8.1",
+      "add": "New attribute rule",
+      "empty": "No attribute rules"
+    },
+    "priority": {
+      "title": "Rules",
+      "subtitle": "Drag to set priority · higher in the list wins · ✎ to edit · + at the bottom to add a rule",
+      "empty": "No rules yet. Click “+ Add rule” below to start.",
+      "dragHandle": "Drag to reorder"
+    },
+    "addPicker": {
+      "title": "+ Add rule",
+      "singleDate": "Single day",
+      "singleDateHint": "Give one day a specific template",
+      "dateRange": "Date range",
+      "dateRangeHint": "One template across a span of dates",
+      "cycle": "Rotation",
+      "cycleHint": "Templates that repeat every N days (e.g. a 7-day shift rotation)",
+      "weekday": "Weekday",
+      "weekdayHint": "Template by day of the week",
+      "externalEvent": "Attribute match",
+      "externalEventHint": "Match by holidays, make-up workdays, notes and more"
+    },
+    "kindBadge": {
+      "singleDate": "Day",
+      "dateRange": "Range",
+      "cycle": "Rotation",
+      "weekday": "Weekday",
+      "externalEvent": "Attribute"
+    },
+    "summary": {
+      "weekdayWidth": "short",
+      "weekday": "{days} → {template}",
+      "cycle": "{length}-day rotation (anchor {anchor}) → {templates}",
+      "holiday": "Holidays",
+      "holidayOnly": "Holidays (days off)",
+      "observanceOnly": "Holidays (observances)",
+      "makeupWorkday": "Make-up workday",
+      "userNote": "Notes",
+      "noteContains": "note ⊇ “{query}”",
+      "noteExact": "note = “{query}”"
+    },
+    "conditions": {
+      "title": "Conditions (any one applies the template)",
+      "empty": "Click “+ Add condition” below to start",
+      "holiday": "Holidays",
+      "makeupWorkday": "Make-up workday",
+      "userNote": "My notes",
+      "holidayDayOff": "Days off",
+      "holidayObservance": "Not days off (observances)",
+      "noteHint": "Note text (optional · leave empty to match any note)",
+      "contains": "Contains",
+      "exact": "Exact match",
+      "containsPlaceholder": "e.g. Birthday",
+      "exactPlaceholder": "Pick an existing note or type freely",
+      "add": "+ Add condition:",
+      "regionFilter": "Region filter (shared by Holidays + Make-up workday · leave empty for any enabled region)",
+      "applyTemplate": "Apply template",
+      "nameOptional": "Name (optional)",
+      "namePlaceholder": "e.g. Rest on holidays"
+    }
+  }
+}

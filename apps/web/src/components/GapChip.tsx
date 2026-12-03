@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { fmtDurationShort, fmtHHMM } from '@/data/sampleTemplate';
 
 // ERD §5.4 E4: when adjacent Rails have a gap → an inline chip between
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function GapChip({ startMin, endMin, onFill }: Props) {
+  const { t } = useTranslation('templates');
   const duration = endMin - startMin;
   // Gaps shorter than 15 min render as a subtle divider-only marker; gaps
   // 15 min or longer surface as a full call-out row with the "+ Fill Rail"
@@ -56,7 +58,7 @@ export function GapChip({ startMin, endMin, onFill }: Props) {
         className="inline-flex items-center gap-1 rounded-sm border border-dashed border-ink-tertiary/50 px-2.5 py-1 text-xs font-medium text-ink-secondary transition hover:border-ink-secondary hover:bg-surface-2 hover:text-ink-primary"
       >
         <Plus className="h-3 w-3" strokeWidth={1.8} />
-        填充 Rail
+        {t('gap.fill')}
       </button>
     </div>
   );

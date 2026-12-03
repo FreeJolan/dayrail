@@ -1,1 +1,43 @@
-{}
+{
+  "scopeHint": {
+    "day": "当日回放",
+    "cycle": "本周期节奏",
+    "month": "本月节奏"
+  },
+  "scopeLabel": {
+    "cycle": "{month} · 第 {n} 周期"
+  },
+  "habitFilter": {
+    "label": "Habit 节奏",
+    "allRails": "所有 Rail"
+  },
+  "adhocHint": {
+    "body": "《{name}》连续 <num>{count}</num> 周出现在 <mono>{weekday}</mono>。考虑把它放进模板吗？",
+    "addToTemplate": "加入模板",
+    "keepAdhoc": "保持 Ad-hoc",
+    "dismiss": "不再提示"
+  },
+  "reflectionLog": {
+    "title": "复盘记录 · Reflection log",
+    "empty": "本周期未写复盘 —— 在 Today Track 或 Day scope 写一段，将在这里出现。",
+    "expand": "展开",
+    "collapse": "收起"
+  },
+  "dayReflectionTitle": "Daily Reflection · 今日复盘",
+  "reflection": {
+    "title": "今日复盘",
+    "placeholder": "+ 写点什么 · 日记 / 复盘 / 心情，全凭你 · Markdown"
+  },
+  "heatmap": {
+    "noRows": "这个周期内此 habit 没有对应的 Rail 实例",
+    "deltaFlat": "与上一周期持平 · 上周期 {prev}%",
+    "deltaCompared": "与上一周期相比 · 上周期 {prev}%"
+  },
+  "state": {
+    "done": "完成",
+    "shifted": "Shift",
+    "skipped": "跳过",
+    "unmarked": "未标记",
+    "empty": "不参与"
+  }
+}

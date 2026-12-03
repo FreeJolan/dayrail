@@ -2827,6 +2827,48 @@ These are red-line rules — review will bounce violations:
 - **"Which day does this RailInstance belong to?" is always determined by `Track.tz`**, never the browser's current timezone — this is what keeps the view stable across timezone travel (see §7.4).
 - Memoize `Intl.DateTimeFormat` instances keyed by `(locale, options)` to avoid re-constructing on every render — construction is perceptible cost on older devices.
 
+#### v0.18 implementation note — English UI lands
+
+Status: shipped in v0.18.0. Until then the language row in Settings was a
+placeholder and all UI copy was hardcoded Chinese. What was built, and where
+it differs from the table above:
+
+- **Stack as planned:** i18next + react-i18next + i18next-icu (ICU messages;
+  `ignoreTag` is on, so `<Trans>` components work). Keys are type-checked
+  against the English catalog through `CustomTypeOptions`.
+- **Catalog location and bundling (changed):** `apps/web/src/locales/{en,zh-CN}/<namespace>.json`,
+  bundled statically. There is no `packages/locales` package and no
+  per-route lazy loading: the whole catalog is smaller than the round trip
+  lazy loading would cost. Namespaces follow the UI areas (`common`,
+  `settings`, `today`, `cycle`, `backlog`, `pending`, `tasks`, `habits`,
+  `calendar`, `templates`, `review`, `ai`, `proposals`, `editor`, `sync`,
+  `shell`).
+- **Preferences:** UI language (`auto` / `zh-CN` / `en`, default `auto`) and
+  AI output language (`ui` / `zh-CN` / `en`, default `ui`) are device-local,
+  like the theme (§7.2.1), stored as `dayrail.uiLanguage` /
+  `dayrail.aiLanguage`. `auto` maps any `zh*` system language to zh-CN and
+  everything else to English, follows live OS changes, and sets
+  `<html lang>`. Switching is live; no reload.
+- **Fallback:** `fallbackLng: 'en'`. Both catalogs must carry identical keys,
+  so the fallback is a safety net, not a feature.
+- **Core stays copy-free:** `packages/core` returns codes and structured
+  values (e.g. sync duration buckets from `elapsedSince` /
+  `failureDuration`) and the web layer words them. AI system prompts remain
+  the single English canonical version (§6.2) and are the only place Chinese
+  text stays in core.
+- **User data is never translated.** The built-in Inbox is stored with the
+  name of the language active when it was created; while unrenamed it
+  displays in the current UI language. Holiday datasets already carry
+  `zh-CN` and `en` labels and follow the UI language. Reason-tag suggestion
+  chips are translated; stored tags are whatever the user picked.
+- **Guard rails:** `apps/web/scripts/i18n.test.mjs` (runs in `pnpm test`)
+  fails on key mismatches between languages, invalid ICU syntax, or CJK text
+  in non-comment source under `apps/web/src` and `packages/core/src`
+  (deliberate exceptions carry an `i18n-ignore` comment).
+- **Not yet done:** the time-format row (24-hour / AM-PM) is still a
+  placeholder; times render as 24-hour `HH:MM` in both languages. RTL and
+  `Temporal` remain deferred.
+
 ### 9.8 Repo Structure
 
 - Monorepo: pnpm workspaces

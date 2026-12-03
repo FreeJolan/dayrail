@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { clsx } from 'clsx';
 import { Check, Plus, X, Pencil } from 'lucide-react';
 import * as RadixHoverCard from '@radix-ui/react-hover-card';
+import { useTranslation } from 'react-i18next';
 import { Popover, PopoverContent, PopoverTrigger } from './primitives/Popover';
 import type { TemplateKey } from '@/data/sampleTemplate';
 import type { RailColor } from '@/data/sample';
@@ -13,12 +14,14 @@ import type {
 import { RAIL_COLOR_HEX, RAIL_COLOR_STEP_3 } from './railColors';
 import { ExternalEventChip } from './ExternalEventChip';
 import { useIme } from '@/lib/ime';
+import { useIntlLocale } from '@/i18n';
+import { dateTimeFormat, isoDateToLocal } from '@/i18n/format';
 
 // Individual day cell on the Calendar month grid (ERD §5.4 F4).
 //  · Background tinted with the applied Template.color at ~12% opacity
 //    (step-9 with alpha is a cheap substitute for the step-2 the ERD
 //    calls for without wiring a second palette map).
-//  · Date number + weekday abbreviation, Mono, step-11.
+//  · Date number + weekday abbreviation (from Intl), Mono, step-11.
 //  · Overridden days wear a small bronze dot in the top-right.
 //  · Ad-hoc events show up as small colored dots on the top-left.
 //  · Today has a 2 px inset ring in ink-primary (G2 whitelist: border
@@ -84,13 +87,33 @@ interface Props {
   onOpenAgendaItem: (item: CalendarAgendaItem) => void;
 }
 
-const WEEKDAY_SHORT_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// 2024-01-07 is a Sunday: `weekday` 0..6 (Sun..Sat) maps onto 7..13.
+const SUNDAY_REF = { y: 2024, m: 0, d: 7 };
+
+/** Weekday name for `weekday` 0..6 (Sun..Sat), taken from Intl's
+ *  `formatToParts` (ERD §9.7: no hand-written weekday tables). */
+export function weekdayName(
+  weekday: number,
+  width: 'narrow' | 'short' | 'long',
+  locale: string,
+): string {
+  const ref = new Date(SUNDAY_REF.y, SUNDAY_REF.m, SUNDAY_REF.d + weekday);
+  const parts = dateTimeFormat({ weekday: width }, locale).formatToParts(ref);
+  return parts.find((p) => p.type === 'weekday')?.value ?? '';
+}
+
+/** Day-of-month digits only ("16", not zh-CN's "16日"). */
+function dayNumberLabel(isoDate: string, locale: string): string {
+  const parts = dateTimeFormat({ day: 'numeric' }, locale).formatToParts(
+    isoDateToLocal(isoDate),
+  );
+  return parts.find((p) => p.type === 'day')?.value ?? '';
+}
 
 export function CalendarDayCell({
   date,
   inMonth,
   weekday,
-  dayNum,
   isToday,
   templateKey,
   overridden,
@@ -107,6 +130,8 @@ export function CalendarDayCell({
   onDeleteNote,
   onOpenAgendaItem,
 }: Props) {
+  const { t } = useTranslation('calendar');
+  const locale = useIntlLocale();
   const [open, setOpen] = useState(false);
   const [adhocFormOpen, setAdhocFormOpen] = useState(false);
   const [noteFormOpen, setNoteFormOpen] = useState(false);
@@ -175,7 +200,7 @@ export function CalendarDayCell({
                   inMonth ? 'text-ink-tertiary' : 'text-ink-tertiary/60',
                 )}
               >
-                {WEEKDAY_SHORT_EN[weekday]}
+                {weekdayName(weekday, 'short', locale)}
               </span>
               <span
                 className={clsx(
@@ -183,7 +208,7 @@ export function CalendarDayCell({
                   isToday ? 'font-medium text-ink-primary' : 'text-ink-primary',
                 )}
               >
-                {dayNum}
+                {dayNumberLabel(date, locale)}
               </span>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
@@ -291,7 +316,7 @@ export function CalendarDayCell({
               {date}
             </span>
             <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              {WEEKDAY_SHORT_EN[weekday]}
+              {weekdayName(weekday, 'short', locale)}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1">
@@ -357,11 +382,11 @@ export function CalendarDayCell({
 
         <div className="px-3 pb-1 pt-1.5">
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            安排
+            {t('dayCell.agenda')}
           </span>
         </div>
         {agendaItems.filter((item) => item.kind !== 'adhoc').length === 0 && (
-          <div className="px-3 py-1 text-xs text-ink-tertiary">暂无任务或习惯</div>
+          <div className="px-3 py-1 text-xs text-ink-tertiary">{t('dayCell.noAgenda')}</div>
         )}
         <ul className="flex flex-col">
           {agendaItems
@@ -390,7 +415,7 @@ export function CalendarDayCell({
             label, no time block) and users add them more often. */}
         <div className="px-3 pb-1 pt-1.5">
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            备注
+            {t('dayCell.notes')}
           </span>
         </div>
         <ul className="flex flex-col">
@@ -459,7 +484,7 @@ export function CalendarDayCell({
               className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
             >
               <Plus className="h-3 w-3" strokeWidth={1.8} />
-              添加备注
+              {t('dayCell.addNote')}
             </button>
           )
         )}
@@ -472,7 +497,7 @@ export function CalendarDayCell({
           </span>
         </div>
         {adhocs.length === 0 && !adhocFormOpen && (
-          <div className="px-3 py-1 text-xs text-ink-tertiary">暂无</div>
+          <div className="px-3 py-1 text-xs text-ink-tertiary">{t('dayCell.none')}</div>
         )}
         <ul className="flex flex-col">
           {adhocs.map((ad) => (
@@ -495,7 +520,7 @@ export function CalendarDayCell({
               </span>
               {ad.isTaskBacked ? (
                 <span
-                  title="由 Task 自由时间排期生成 —— 去 Tasks 视图移除"
+                  title={t('dayCell.taskBackedHint')}
                   className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary/70"
                 >
                   task
@@ -532,7 +557,7 @@ export function CalendarDayCell({
             className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
           >
             <Plus className="h-3 w-3" strokeWidth={1.8} />
-            今日添加事件
+            {t('dayCell.addEvent')}
           </button>
         )}
 
@@ -547,7 +572,7 @@ export function CalendarDayCell({
               }}
               className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
             >
-              恢复默认
+              {t('dayCell.restoreDefault')}
             </button>
           </>
         )}
@@ -620,6 +645,7 @@ function AdhocForm({
   }) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('calendar');
   const [name, setName] = useState('');
   const [start, setStart] = useState('14:00');
   const [end, setEnd] = useState('15:00');
@@ -644,7 +670,7 @@ function AdhocForm({
         autoFocus
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="事件名称"
+        placeholder={t('dayCell.eventNamePlaceholder')}
         onCompositionStart={ime.onCompositionStart}
         onCompositionEnd={ime.onCompositionEnd}
         onKeyDown={(e) => {
@@ -676,14 +702,14 @@ function AdhocForm({
           onClick={onCancel}
           className="rounded-sm px-2 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
         >
-          取消
+          {t('dayCell.cancel')}
         </button>
         <button
           type="button"
           onClick={submit}
           className="rounded-sm bg-ink-primary px-2 py-0.5 text-2xs text-surface-0 transition hover:bg-ink-primary/90"
         >
-          保存
+          {t('dayCell.save')}
         </button>
       </div>
     </div>
@@ -759,6 +785,7 @@ function UserDayNoteForm({
   onCancel: () => void;
   onDelete?: () => void;
 }) {
+  const { t } = useTranslation('calendar');
   const [label, setLabel] = useState(initialLabel);
   const [color, setColor] = useState<RailColor | undefined>(initialColor);
   const ime = useIme();
@@ -777,7 +804,7 @@ function UserDayNoteForm({
         autoFocus
         value={label}
         onChange={(e) => setLabel(e.target.value)}
-        placeholder="备注 (例如：妈妈生日)"
+        placeholder={t('dayCell.notePlaceholder')}
         onCompositionStart={ime.onCompositionStart}
         onCompositionEnd={ime.onCompositionEnd}
         onKeyDown={(e) => {
@@ -841,7 +868,7 @@ function UserDayNoteForm({
             onClick={onDelete}
             className="rounded-sm px-2 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-cta"
           >
-            删除
+            {t('dayCell.delete')}
           </button>
         ) : (
           <span aria-hidden />
@@ -852,14 +879,14 @@ function UserDayNoteForm({
             onClick={onCancel}
             className="rounded-sm px-2 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
           >
-            取消
+            {t('dayCell.cancel')}
           </button>
           <button
             type="button"
             onClick={submit}
             className="rounded-sm bg-ink-primary px-2 py-0.5 text-2xs text-surface-0 transition hover:bg-ink-primary/90"
           >
-            保存
+            {t('dayCell.save')}
           </button>
         </div>
       </div>

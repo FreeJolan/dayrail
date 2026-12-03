@@ -30,6 +30,10 @@ import {
   PopoverTrigger,
 } from '@/components/primitives/Popover';
 import type { RailColor } from '@/data/sample';
+import { useTranslation } from 'react-i18next';
+import { useIntlLocale } from '@/i18n';
+import { formatDate, formatIsoDate } from '@/i18n/format';
+import { lineDisplayName } from '@/i18n/lineName';
 
 // ERD §5.5.0 v0.4 habit detail page.
 //
@@ -244,6 +248,7 @@ function RhythmStrip({
   }, [dates, tasks, habitId, windowStart, windowEnd]);
 
   const accent: RailColor = (color ?? 'slate') as RailColor;
+  const { t } = useTranslation('habits');
 
   return (
     <section aria-label="Habit rhythm" className="flex flex-col gap-3">
@@ -252,7 +257,7 @@ function RhythmStrip({
           Rhythm
         </span>
         <span className="font-mono text-2xs tabular-nums text-ink-tertiary">
-          最近 {WINDOW_DAYS} 天 · 点击回填
+          {t('rhythm.window', { count: WINDOW_DAYS })}
         </span>
       </header>
       {phaseBands && phaseBands.length > 0 && (
@@ -383,8 +388,11 @@ function RhythmCell({
   isLast: boolean;
   onBackfill?: (date: string, action: BackfillAction) => void;
 }) {
+  const { t } = useTranslation('habits');
+  const locale = useIntlLocale();
   const [open, setOpen] = useState(false);
   const canBackfill = state !== 'empty' && !!onBackfill;
+  const stateLabel = t(STATE_LABEL_KEY[state]);
 
   const swatch = (
     <span
@@ -405,7 +413,7 @@ function RhythmCell({
         isLast ? 'text-ink-primary' : 'text-ink-tertiary',
       )}
     >
-      {date.slice(5)}
+      {formatIsoDate(date, { month: '2-digit', day: '2-digit' }, locale)}
     </span>
   );
 
@@ -413,7 +421,7 @@ function RhythmCell({
     return (
       <div
         className="flex flex-1 flex-col items-center gap-1"
-        title={`${date} · ${STATE_LABEL[state]}`}
+        title={t('rhythm.cellTitle', { date, state: stateLabel })}
       >
         {swatch}
         {label}
@@ -427,8 +435,8 @@ function RhythmCell({
         <button
           type="button"
           className="flex flex-1 flex-col items-center gap-1 rounded-sm text-left"
-          title={`${date} · ${STATE_LABEL[state]} · 点击回填`}
-          aria-label={`${date} · ${STATE_LABEL[state]}`}
+          title={t('rhythm.cellTitleBackfill', { date, state: stateLabel })}
+          aria-label={t('rhythm.cellTitle', { date, state: stateLabel })}
         >
           {swatch}
           {label}
@@ -440,14 +448,14 @@ function RhythmCell({
             Backfill · {date}
           </span>
           <span className="text-xs text-ink-tertiary">
-            当前 · {STATE_LABEL[state]}
+            {t('rhythm.current', { state: stateLabel })}
           </span>
         </div>
         <ul className="flex flex-col">
           <BackfillOption
             current={state}
             target="done"
-            label="完成"
+            label={t('backfill.done')}
             icon={Check}
             onSelect={() => {
               onBackfill(date, 'done');
@@ -457,7 +465,7 @@ function RhythmCell({
           <BackfillOption
             current={state}
             target="deferred"
-            label="以后再说"
+            label={t('backfill.deferred')}
             icon={Clock}
             onSelect={() => {
               onBackfill(date, 'deferred');
@@ -467,7 +475,7 @@ function RhythmCell({
           <BackfillOption
             current={state}
             target="archived"
-            label="跳过"
+            label={t('backfill.archived')}
             icon={Archive}
             onSelect={() => {
               onBackfill(date, 'archived');
@@ -478,7 +486,7 @@ function RhythmCell({
           <BackfillOption
             current={state}
             target="pending"
-            label="清除标记"
+            label={t('backfill.clear')}
             icon={X}
             onSelect={() => {
               onBackfill(date, 'clear');
@@ -531,13 +539,15 @@ function BackfillOption({
   );
 }
 
-const STATE_LABEL: Record<CellState, string> = {
-  done: '完成',
-  deferred: '以后再说',
-  archived: '跳过',
-  pending: '未标记',
-  empty: '不参与',
-};
+// Catalog keys, resolved with t() at render (the language can change
+// at runtime).
+const STATE_LABEL_KEY = {
+  done: 'state.done',
+  deferred: 'state.deferred',
+  archived: 'state.archived',
+  pending: 'state.pending',
+  empty: 'state.empty',
+} as const satisfies Record<CellState, string>;
 
 function reduceCell(prev: CellState, status: Task['status']): CellState {
   // Rank: lower wins (deferred flags a day as "problem"; done is best).
@@ -574,13 +584,14 @@ function styleFor(state: CellState, color: RailColor): React.CSSProperties | und
 }
 
 function Legend() {
+  const { t } = useTranslation('habits');
   return (
     <div className="flex items-center gap-3 font-mono text-2xs text-ink-tertiary">
-      <LegendSwatch label="完成" className="bg-ink-primary/70" />
-      <LegendSwatch label="以后再说" hatched tone="warn" />
-      <LegendSwatch label="跳过" hatched tone="skip" />
-      <LegendSwatch label="未标记" className="bg-surface-3" />
-      <LegendSwatch label="不参与" className="bg-surface-2" />
+      <LegendSwatch label={t(STATE_LABEL_KEY.done)} className="bg-ink-primary/70" />
+      <LegendSwatch label={t(STATE_LABEL_KEY.deferred)} hatched tone="warn" />
+      <LegendSwatch label={t(STATE_LABEL_KEY.archived)} hatched tone="skip" />
+      <LegendSwatch label={t(STATE_LABEL_KEY.pending)} className="bg-surface-3" />
+      <LegendSwatch label={t(STATE_LABEL_KEY.empty)} className="bg-surface-2" />
     </div>
   );
 }
@@ -633,6 +644,8 @@ function ScheduleList({
   templates: Record<string, Template>;
   onGoToTemplate: (templateKey: string) => void;
 }) {
+  const { t } = useTranslation('habits');
+  const habitName = lineDisplayName(habit);
   const [formOpen, setFormOpen] = useState(false);
   // §10.5 Phase 4 · per-section "apply from" picker — affects every
   // binding upsert / removal triggered from this Schedule section.
@@ -699,11 +712,11 @@ function ScheduleList({
 
       if (affected.length > 0) {
         const ok = window.confirm(
-          `更新「${habit.name}」在「${
-            rails[existing.railId]?.name ?? existing.railId
-          }」上的星期过滤\n` +
-            `· ${affected.length} 个未开始的 auto-task 会在新配置下重新生成\n` +
-            `· 已完成/跳过/归档的保留\n继续?`,
+          t('schedule.updateConfirm', {
+            habit: habitName,
+            rail: rails[existing.railId]?.name ?? existing.railId,
+            count: affected.length,
+          }),
         );
         if (!ok) return;
       }
@@ -733,7 +746,8 @@ function ScheduleList({
     },
     [
       bindings,
-      habit.name,
+      habitName,
+      t,
       rails,
       storeState,
       upsertHabitBinding,
@@ -752,18 +766,16 @@ function ScheduleList({
         habitId: binding.habitId,
         railId: binding.railId,
       });
-      const lines = [
-        `解除 habit「${habit.name}」与 rail「${rail?.name ?? binding.railId}」的绑定?`,
-      ];
-      if (affected.length > 0) {
-        lines.push(
-          `· ${affected.length} 个未开始的 auto-task 会被清理`,
-          `· 已完成/跳过/归档的保留`,
-        );
-      } else {
-        lines.push('未来不再生成 auto-task;过去已有的保留。');
-      }
-      if (!window.confirm(`${lines.join('\n')}\n继续?`)) return;
+      const railName = rail?.name ?? binding.railId;
+      const msg =
+        affected.length > 0
+          ? t('schedule.removeConfirm', {
+              habit: habitName,
+              rail: railName,
+              count: affected.length,
+            })
+          : t('schedule.removeConfirmNone', { habit: habitName, rail: railName });
+      if (!window.confirm(msg)) return;
 
       const session = await openEditSession('habit-binding-remove');
       try {
@@ -779,7 +791,8 @@ function ScheduleList({
     [
       bindings,
       rails,
-      habit.name,
+      habitName,
+      t,
       storeState,
       removeHabitBinding,
       openEditSession,
@@ -800,13 +813,13 @@ function ScheduleList({
             onChange={setEffectiveFromValue}
           />
           <span className="font-mono text-2xs tabular-nums text-ink-tertiary">
-            {bindings.length} 条节奏
+            {t('schedule.count', { count: bindings.length })}
           </span>
         </div>
       </header>
       {bindings.length === 0 && !formOpen && (
         <p className="rounded-md bg-surface-1 px-3 py-2.5 text-xs text-ink-tertiary">
-          还没有绑定任何节奏。点下方「+ 新节奏」把此 habit 绑到 Template Editor 里已有的一条 rail。
+          {t('schedule.empty')}
         </p>
       )}
       {bindings.length > 0 && (
@@ -850,12 +863,12 @@ function ScheduleList({
           )}
           title={
             availableRails.length === 0
-              ? '先去 Template Editor 建一条 rail,再回来绑'
+              ? t('schedule.noRailsHint')
               : undefined
           }
         >
           <Plus className="h-3 w-3" strokeWidth={1.8} />
-          新节奏
+          {t('schedule.new')}
         </button>
       )}
     </section>
@@ -877,6 +890,8 @@ function ScheduleRow({
   onUpdateWeekdays: (weekdays: number[] | undefined) => void;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation('habits');
+  const locale = useIntlLocale();
   const start = formatMinutes(rail.startMinutes);
   const end = formatMinutes(rail.startMinutes + rail.durationMinutes);
   const [editingWeekdays, setEditingWeekdays] = useState(false);
@@ -918,7 +933,7 @@ function ScheduleRow({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            限定星期
+            {t('schedule.weekdays')}
           </span>
           {editingWeekdays ? (
             <WeekdayPicker
@@ -934,28 +949,27 @@ function ScheduleRow({
               type="button"
               onClick={() => setEditingWeekdays(true)}
               className="inline-flex items-center gap-1 rounded-sm border border-dashed border-hairline/50 px-1.5 py-0.5 text-xs text-ink-secondary transition hover:border-ink-secondary hover:bg-surface-3 hover:text-ink-primary"
-              title="点击编辑哪些星期生效"
+              title={t('schedule.editWeekdaysHint')}
             >
-              {weekdaysLabel(binding.weekdays)}
+              {binding.weekdays && binding.weekdays.length > 0
+                ? weekdaysLabel(binding.weekdays, locale)
+                : t('schedule.everyDay')}
               <Pencil className="h-3 w-3 text-ink-tertiary" strokeWidth={1.8} />
             </button>
           )}
         </div>
         {!bindingWouldFire && (
           <p className="rounded-sm bg-warn/20 px-1.5 py-0.5 text-2xs text-warn">
-            ⚠ 限定星期与模板「{templateName}」实际生效的日期没有交集,这条
-            binding 永远不会生成 task。去掉这些 weekday,或换到一条不同模板的 rail。
+            ⚠ {t('schedule.noOverlap', { template: templateName })}
           </p>
         )}
         {bindingWouldFire && uncoveredWeekdays.length > 0 && (
           <p className="rounded-sm bg-warn/10 px-1.5 py-0.5 text-2xs text-warn">
-            ⚠ 模板「{templateName}」不生效于{' '}
-            {uncoveredWeekdays
-              .sort((a, b) => a - b)
-              .map((d) => ['日', '一', '二', '三', '四', '五', '六'][d])
-              .map((n) => `周${n}`)
-              .join(' / ')}
-            ,这些日子不会物化任务。
+            ⚠{' '}
+            {t('schedule.partialOverlap', {
+              template: templateName,
+              days: weekdaysLabel(uncoveredWeekdays, locale),
+            })}
           </p>
         )}
       </div>
@@ -963,7 +977,7 @@ function ScheduleRow({
         type="button"
         onClick={onGoToTemplate}
         className="mt-0.5 flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-tertiary transition hover:bg-surface-3 hover:text-ink-primary"
-        title="去 Template Editor 改这条 rail"
+        title={t('schedule.editRailHint')}
       >
         Rail
         <ArrowUpRight className="h-3 w-3" strokeWidth={1.8} />
@@ -972,7 +986,7 @@ function ScheduleRow({
         type="button"
         onClick={onRemove}
         className="mt-0.5 flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-tertiary transition hover:bg-surface-3 hover:text-warn"
-        title="解除绑定"
+        title={t('schedule.unbind')}
       >
         <X className="h-3 w-3" strokeWidth={1.8} />
       </button>
@@ -987,13 +1001,34 @@ function weekdaysEqual(a?: number[], b?: number[]): boolean {
   return normA.every((v, i) => v === normB[i]);
 }
 
-function weekdaysLabel(weekdays?: number[]): string {
-  if (!weekdays || weekdays.length === 0) return '每天(按 rail 循环)';
-  const names = ['日', '一', '二', '三', '四', '五', '六'];
+// ERD §9.7 — weekday names come from Intl, never a hand-written table.
+// Weekday indices follow Date#getDay (0 = Sunday).
+const WEEKDAY_INDICES = [0, 1, 2, 3, 4, 5, 6];
+
+function weekdayName(
+  idx: number,
+  width: 'narrow' | 'short',
+  locale: string,
+): string {
+  // 2024-01-07 was a Sunday, so +idx lands on weekday `idx`.
+  return formatDate(new Date(2024, 0, 7 + idx), { weekday: width }, locale);
+}
+
+/** Labels for the seven weekday toggles (Sunday first): narrow names
+ *  when the locale keeps them distinct (zh: 日 一 二 …), short names
+ *  otherwise (en narrow is the ambiguous S M T W T F S). */
+function weekdayButtonLabels(locale: string): string[] {
+  const narrow = WEEKDAY_INDICES.map((i) => weekdayName(i, 'narrow', locale));
+  if (new Set(narrow).size === narrow.length) return narrow;
+  return WEEKDAY_INDICES.map((i) => weekdayName(i, 'short', locale));
+}
+
+/** "周一 / 周三" · "Mon / Wed". */
+function weekdaysLabel(weekdays: number[], locale: string): string {
   return weekdays
     .slice()
     .sort((a, b) => a - b)
-    .map((w) => `周${names[w]}`)
+    .map((w) => weekdayName(w, 'short', locale))
     .join(' / ');
 }
 
@@ -1006,10 +1041,12 @@ function WeekdayPicker({
   onCommit: (weekdays: number[] | undefined) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('habits');
+  const locale = useIntlLocale();
   const [draft, setDraft] = useState<number[]>(value ?? []);
   return (
     <div className="flex items-center gap-1">
-      {['日', '一', '二', '三', '四', '五', '六'].map((name, idx) => {
+      {weekdayButtonLabels(locale).map((name, idx) => {
         const active = draft.includes(idx);
         return (
           <button
@@ -1023,7 +1060,7 @@ function WeekdayPicker({
               )
             }
             className={clsx(
-              'h-6 w-6 rounded-sm text-2xs transition',
+              'h-6 min-w-6 rounded-sm px-1 text-2xs transition',
               active
                 ? 'bg-ink-primary text-surface-0'
                 : 'bg-surface-2 text-ink-tertiary hover:bg-surface-3',
@@ -1038,14 +1075,14 @@ function WeekdayPicker({
         onClick={() => onCommit(draft.length === 0 ? undefined : draft)}
         className="ml-1 rounded-sm bg-ink-primary px-2 py-0.5 text-2xs text-surface-0 transition hover:bg-ink-primary/90"
       >
-        保存
+        {t('schedule.save')}
       </button>
       <button
         type="button"
         onClick={onCancel}
         className="rounded-sm px-1.5 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-3"
       >
-        取消
+        {t('schedule.cancel')}
       </button>
     </div>
   );
@@ -1065,6 +1102,8 @@ function NewBindingForm({
   onSubmit: (opts: { railId: string; weekdays?: number[] }) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('habits');
+  const locale = useIntlLocale();
   // ERD §6.7.9 — explicit two-step: pick a template, then a rail within
   // it. Template options are the distinct templates that actually have
   // rails, so every option yields a non-empty rail list.
@@ -1099,7 +1138,7 @@ function NewBindingForm({
     <div className="flex flex-col gap-3 rounded-md bg-surface-1 px-3 py-3">
       <div className="flex items-center gap-2 text-xs text-ink-secondary">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          模板
+          {t('form.template')}
         </span>
         <select
           value={tplKey}
@@ -1110,18 +1149,18 @@ function NewBindingForm({
             setRailId(rails.find((r) => r.templateKey === next)?.id ?? '');
           }}
           className="rounded-md border border-hairline/60 bg-surface-0 px-2 py-1 text-sm text-ink-primary outline-none transition focus:border-hairline"
-          aria-label="模板"
+          aria-label={t('form.template')}
         >
-          {templateOptions.map((t) => (
-            <option key={t.key} value={t.key}>
-              {t.name}
+          {templateOptions.map((tpl) => (
+            <option key={tpl.key} value={tpl.key}>
+              {tpl.name}
             </option>
           ))}
         </select>
       </div>
       <div className="flex items-center gap-2 text-xs text-ink-secondary">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          选择 Rail
+          {t('form.rail')}
         </span>
         <RailPicker
           rails={railsInTpl}
@@ -1134,12 +1173,12 @@ function NewBindingForm({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          限定星期
+          {t('form.weekdays')}
         </span>
         <span className="text-2xs text-ink-tertiary">
-          (不选 = 按 rail 自己的循环)
+          {t('form.weekdaysHint')}
         </span>
-        {['日', '一', '二', '三', '四', '五', '六'].map((name, idx) => {
+        {weekdayButtonLabels(locale).map((name, idx) => {
           const active = weekdays.includes(idx);
           return (
             <button
@@ -1153,7 +1192,7 @@ function NewBindingForm({
                 )
               }
               className={clsx(
-                'h-6 w-6 rounded-sm text-2xs transition',
+                'h-6 min-w-6 rounded-sm px-1 text-2xs transition',
                 active
                   ? 'bg-ink-primary text-surface-0'
                   : 'bg-surface-2 text-ink-tertiary hover:bg-surface-3',
@@ -1170,7 +1209,7 @@ function NewBindingForm({
           onClick={onCancel}
           className="rounded-md px-3 py-1 text-xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
         >
-          取消
+          {t('form.cancel')}
         </button>
         <button
           type="button"
@@ -1178,7 +1217,7 @@ function NewBindingForm({
           disabled={!railId}
           className="rounded-md bg-ink-primary px-3 py-1 text-xs text-surface-0 transition hover:bg-ink-primary/90 disabled:opacity-50"
         >
-          绑定
+          {t('form.bind')}
         </button>
       </div>
     </div>
@@ -1196,6 +1235,7 @@ function NotesSection({
   line: Line;
   onCommit: (note: string | undefined) => void;
 }) {
+  const { t } = useTranslation('habits');
   return (
     <section aria-label="Habit notes" className="flex flex-col gap-2">
       <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
@@ -1204,9 +1244,9 @@ function NotesSection({
       <MarkdownField
         value={line.note}
         onCommit={onCommit}
-        placeholder="+ 写一些动机、目标或要记住的上下文 · Markdown"
-        dialogTitle={`${line.name} · 备注`}
-        ariaLabel="Habit 备注"
+        placeholder={t('notes.placeholder')}
+        dialogTitle={t('notes.dialogTitle', { name: lineDisplayName(line) })}
+        ariaLabel={t('notes.aria')}
       />
     </section>
   );
@@ -1223,23 +1263,24 @@ function DangerSection({
   line: Line;
   onArchive: () => void;
 }) {
+  const { t } = useTranslation('habits');
   const updateLine = useStore((s) => s.updateLine);
   const deleteLine = useStore((s) => s.deleteLine);
   const handleArchive = useCallback(() => {
-    const msg = `归档「${line.name}」?归档后不在主列表显示;随时可从"已归档"恢复。`;
+    const msg = t('danger.archiveConfirm', { name: lineDisplayName(line) });
     if (!window.confirm(msg)) return;
     void updateLine(line.id, {
       status: 'archived',
       archivedAt: Date.now(),
     });
     onArchive();
-  }, [line, updateLine, onArchive]);
+  }, [line, t, updateLine, onArchive]);
   const handleDelete = useCallback(() => {
-    const msg = `把「${line.name}」移到回收站?关联的 auto-task 历史会保留在事件日志里,但列表不再显示。`;
+    const msg = t('danger.deleteConfirm', { name: lineDisplayName(line) });
     if (!window.confirm(msg)) return;
     void deleteLine(line.id);
     onArchive();
-  }, [line, deleteLine, onArchive]);
+  }, [line, t, deleteLine, onArchive]);
   return (
     <section
       aria-label="Habit danger zone"
@@ -1255,7 +1296,7 @@ function DangerSection({
           className="inline-flex items-center gap-1.5 rounded-md bg-surface-1 px-3 py-1.5 text-xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           <Archive className="h-3.5 w-3.5" strokeWidth={1.8} />
-          归档此 habit
+          {t('danger.archive')}
         </button>
         <button
           type="button"
@@ -1263,7 +1304,7 @@ function DangerSection({
           className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs text-ink-tertiary transition hover:bg-surface-2 hover:text-warn"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
-          移到回收站
+          {t('danger.delete')}
         </button>
       </div>
     </section>

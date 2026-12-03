@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Calendar,
   ChevronLeft,
@@ -37,6 +38,8 @@ import { clsx } from 'clsx';
 import type { CycleDay, CycleSlot } from '@/data/sampleCycle';
 import type { RailColor } from '@/data/sample';
 import { useIme } from '@/lib/ime';
+import { currentLanguage, useIntlLocale } from '@/i18n';
+import { lineDisplayName } from '@/i18n/lineName';
 import {
   deriveCycleFromStore,
   startOfWeekMonday,
@@ -199,6 +202,8 @@ export function CycleView({
 
   // ERD §14 — pre-compute external events per day in the visible cycle.
   // The render-side DayCellButton just looks up its date in this map.
+  useIntlLocale(); // re-render on a language switch
+  const uiLanguage = currentLanguage();
   const externalEventsByDate = useMemo(() => {
     const enabledHolidayRegions = resolveEnabledHolidayRegions(userProfile);
     const map: Record<string, ExternalEvent[]> = {};
@@ -206,10 +211,11 @@ export function CycleView({
       map[day.date] = selectExternalEventsOn(day.date, {
         enabledHolidayRegions,
         userDayNotes,
+        uiLocale: uiLanguage,
       });
     }
     return map;
-  }, [cycle.days, userDayNotes, userProfile]);
+  }, [cycle.days, userDayNotes, userProfile, uiLanguage]);
 
   const handleOpenReflection = useCallback(
     (date: string) => {
@@ -468,7 +474,7 @@ export function CycleView({
       // Habit tasks usually repeat the Habit name as the task title,
       // so showing the owning line there just creates duplicate text.
       if (line.kind !== 'project') return undefined;
-      return { name: line.name, color: line.color };
+      return { name: lineDisplayName(line), color: line.color };
     },
     [tasks, taskOccurrencesMap, lines],
   );
@@ -629,9 +635,10 @@ function TopBar({
   onUpsertCycle: (startDate: string, label: string) => Promise<void>;
   onRemoveCycle: (id: string) => Promise<void>;
 }) {
+  const locale = useIntlLocale();
   const monday = startOfWeekMonday(anchorDate);
-  const labelText = cycleLabel(monday);
-  const rangeText = cycleRangeLabel(monday);
+  const labelText = cycleLabel(monday, locale);
+  const rangeText = cycleRangeLabel(monday, locale);
   const todayMondayIso = toIsoDate(startOfWeekMonday(new Date()));
   const isCurrentCycle = toIsoDate(monday) === todayMondayIso;
   const anchorIso = toIsoDate(monday);
@@ -724,13 +731,15 @@ function CyclePickerTrigger({
   onUpsertCycle: (startDate: string, label: string) => Promise<void>;
   onRemoveCycle: (id: string) => Promise<void>;
 }) {
+  const { t } = useTranslation('cycle');
+  const locale = useIntlLocale();
   const [open, setOpen] = useState(false);
   const [labelEditOpen, setLabelEditOpen] = useState(false);
   const [labelDraft, setLabelDraft] = useState('');
   const ime = useIme();
   const groups = useMemo(
-    () => enumerateCycles(anchorDate, { cycles }),
-    [anchorDate, cycles],
+    () => enumerateCycles(anchorDate, locale, { cycles }),
+    [anchorDate, locale, cycles],
   );
 
   const anchorMondayIso = toIsoDate(startOfWeekMonday(anchorDate));
@@ -760,7 +769,7 @@ function CyclePickerTrigger({
           // ERD §5.3 — fixed min-width so the prev / next chevrons +
           // the outer Today button stay put when the user clicks <
           // or > rapidly. The label text width varies by ~50px
-          // (`六月` vs `十二月` vs `考研冲刺周`) and the "当前" badge
+          // (`6月` vs `Sep` vs `考研冲刺周`) and the "当前" badge
           // appears/disappears as the user navigates around today —
           // both shifts caused mis-clicks on Today previously.
           className="inline-flex min-w-[260px] items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-left transition hover:bg-surface-2"
@@ -787,7 +796,7 @@ function CyclePickerTrigger({
                 : 'invisible',
             )}
           >
-            当前
+            {t('picker.current')}
           </span>
         </button>
       </PopoverTrigger>
@@ -808,21 +817,21 @@ function CyclePickerTrigger({
             }}
             className="rounded-sm px-1.5 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
           >
-            回到当前
+            {t('picker.backToCurrent')}
           </button>
         </div>
 
         {labelEditOpen ? (
           <div className="flex flex-col gap-1.5 px-3 py-2">
             <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              {storedLabel ? '重命名' : '标记此周期'} · {anchorMondayIso}
+              {storedLabel ? t('picker.rename') : t('picker.labelCycle')} · {anchorMondayIso}
             </span>
             <input
               type="text"
               autoFocus
               value={labelDraft}
               onChange={(e) => setLabelDraft(e.target.value)}
-              placeholder="例：考研冲刺周"
+              placeholder={t('picker.labelPlaceholder')}
               onCompositionStart={ime.onCompositionStart}
               onCompositionEnd={ime.onCompositionEnd}
               onKeyDown={(e) => {
@@ -842,7 +851,7 @@ function CyclePickerTrigger({
                   onClick={() => void clearLabel()}
                   className="mr-auto rounded-sm px-2 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-red-500"
                 >
-                  删除标记
+                  {t('picker.removeLabel')}
                 </button>
               )}
               <button
@@ -850,14 +859,14 @@ function CyclePickerTrigger({
                 onClick={() => setLabelEditOpen(false)}
                 className="rounded-sm px-2 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
               >
-                取消
+                {t('picker.cancel')}
               </button>
               <button
                 type="button"
                 onClick={() => void submitLabel()}
                 className="rounded-sm bg-ink-primary px-2 py-0.5 text-2xs text-surface-0 transition hover:bg-ink-primary/90"
               >
-                保存
+                {t('picker.save')}
               </button>
             </div>
           </div>
@@ -867,7 +876,9 @@ function CyclePickerTrigger({
             onClick={openLabelEdit}
             className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left text-xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
           >
-            {storedLabel ? `✎ 重命名「${storedLabel}」` : '+ 标记此周期'}
+            {storedLabel
+              ? t('picker.renameLabel', { label: storedLabel })
+              : t('picker.addLabel')}
           </button>
         )}
 
@@ -916,7 +927,7 @@ function CyclePickerTrigger({
                   </span>
                   {entry.isCurrent && (
                     <span className="ml-auto rounded-sm bg-ink-primary px-1 font-mono text-[9px] uppercase tracking-widest text-surface-0">
-                      当前
+                      {t('picker.current')}
                     </span>
                   )}
                 </button>

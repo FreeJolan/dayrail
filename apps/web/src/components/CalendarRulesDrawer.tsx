@@ -18,6 +18,8 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
   listHolidayRegions,
   getHolidayDatasetDisplayName,
@@ -40,6 +42,8 @@ import {
 } from './EffectiveFromPicker';
 import { useIme } from '@/lib/ime';
 import { useTodayIso } from '@/lib/useTodayIso';
+import { currentLanguage, useIntlLocale } from '@/i18n';
+import { weekdayName } from './CalendarDayCell';
 
 // ERD §5.4 Advanced Calendar Rules drawer (v0.3 live).
 // Four sections, each with list + create form + in-place edit + delete.
@@ -53,9 +57,12 @@ interface Props {
   onClose: () => void;
 }
 
-const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// Weekday indices 0..6 = Sun..Sat (Date#getDay order). Labels come
+// from Intl via `weekdayName` (ERD §9.7).
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
 export function CalendarRulesDrawer({ open, onClose }: Props) {
+  const { t } = useTranslation('calendar');
   const calendarRules = useStore((s) => s.calendarRules);
   const templates = useStore((s) => s.templates);
   const userProfile = useStore((s) => s.userProfile);
@@ -109,7 +116,7 @@ export function CalendarRulesDrawer({ open, onClose }: Props) {
               Calendar · Advanced
             </span>
             <h2 className="text-lg font-medium text-ink-primary">
-              高级日历规则
+              {t('rules.title')}
             </h2>
           </div>
           <button
@@ -123,9 +130,11 @@ export function CalendarRulesDrawer({ open, onClose }: Props) {
         </header>
 
         <div className="px-5 pt-3 text-xs text-ink-tertiary">
-          优先级由顶部「整体优先级」拖拽排序决定 ·
-          <span className="text-ink-secondary">v0.8.1 起</span>。改动即时落库；
-          点规则右侧 ✎ 可原地编辑。
+          <Trans
+            t={t}
+            i18nKey="rules.intro"
+            components={{ since: <span className="text-ink-secondary" /> }}
+          />
         </div>
 
         <div className="flex items-center justify-end px-5 pt-3">
@@ -153,7 +162,7 @@ export function CalendarRulesDrawer({ open, onClose }: Props) {
 
         <footer className="hairline-t flex items-center justify-between px-5 py-3 text-xs text-ink-tertiary">
           <span>ERD §5.4 · v0.3 live</span>
-          <span>关闭 = 即生效</span>
+          <span>{t('rules.footerHint')}</span>
         </footer>
       </aside>
     </>
@@ -284,13 +293,14 @@ function SingleDateSection({
   // The rule id is date-derived (`singleDateRuleId(date)`), so edit
   // mode locks the date and lets the user only change the template
   // (same constraint pattern as WeekdaySection locking templateKey).
+  const { t } = useTranslation('calendar');
   const [formMode, setFormMode] = useState<null | 'new' | string>(null);
   const overrideCycleDay = useStore((s) => s.overrideCycleDay);
   return (
     <SectionShell
-      title="单日覆盖"
-      subtitle="对某一天单独指定模板；日历里点日期弹 popover 也写这一类"
-      addCTA="新建单日"
+      title={t('rules.singleDate.title')}
+      subtitle={t('rules.singleDate.subtitle')}
+      addCTA={t('rules.singleDate.add')}
       onAdd={() => setFormMode((v) => (v === 'new' ? null : 'new'))}
     >
       {formMode === 'new' && (
@@ -304,7 +314,7 @@ function SingleDateSection({
         />
       )}
       {rules.length === 0 && formMode !== 'new' ? (
-        <EmptyHint text="暂无单日覆盖" />
+        <EmptyHint text={t('rules.singleDate.empty')} />
       ) : (
         rules.map((r) => {
           const v = r.value as CalendarRuleSingleDate;
@@ -362,6 +372,7 @@ function SingleDateForm({
   onSubmit: (date: string, templateKey: string) => Promise<void>;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('calendar');
   const [date, setDate] = useState(
     () => initial?.date ?? new Date().toISOString().slice(0, 10),
   );
@@ -375,7 +386,7 @@ function SingleDateForm({
   return (
     <div className="flex flex-col gap-2 rounded-md bg-surface-1 p-3">
       <label className="flex items-center gap-2 text-xs text-ink-secondary">
-        <span className="w-16">日期</span>
+        <span className="w-16">{t('rules.form.date')}</span>
         <input
           type="date"
           value={date}
@@ -385,7 +396,7 @@ function SingleDateForm({
         />
       </label>
       <label className="flex items-center gap-2 text-xs text-ink-secondary">
-        <span className="w-16">模板</span>
+        <span className="w-16">{t('rules.form.template')}</span>
         <TemplateSelect
           templates={templates}
           value={templateKey}
@@ -411,14 +422,15 @@ function DateRangeSection({
   // `null` = closed; `'new'` = create form; `ruleId` = edit form for
   // that specific row. Single-slot state keeps the drawer from
   // sprouting multiple open forms at once.
+  const { t } = useTranslation('calendar');
   const [formMode, setFormMode] = useState<null | 'new' | string>(null);
   const upsertDateRangeRule = useStore((s) => s.upsertDateRangeRule);
   const editingRule = rules.find((r) => r.id === formMode);
   return (
     <SectionShell
-      title="日期范围覆盖"
-      subtitle="例：考研冲刺周、出差段、长假"
-      addCTA="新建范围"
+      title={t('rules.dateRange.title')}
+      subtitle={t('rules.dateRange.subtitle')}
+      addCTA={t('rules.dateRange.add')}
       onAdd={() => setFormMode((v) => (v === 'new' ? null : 'new'))}
     >
       {formMode === 'new' && (
@@ -435,7 +447,7 @@ function DateRangeSection({
         />
       )}
       {rules.length === 0 && formMode !== 'new' ? (
-        <EmptyHint text="暂无范围覆盖" />
+        <EmptyHint text={t('rules.dateRange.empty')} />
       ) : (
         rules.map((r) => {
           const v = r.value as CalendarRuleDateRange;
@@ -511,6 +523,7 @@ function DateRangeForm({
   }) => Promise<void>;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('calendar');
   const today = new Date().toISOString().slice(0, 10);
   const [from, setFrom] = useState(initial?.from ?? today);
   const [to, setTo] = useState(initial?.to ?? today);
@@ -532,7 +545,7 @@ function DateRangeForm({
   return (
     <div className="flex flex-col gap-2 rounded-md bg-surface-1 p-3">
       <label className="flex items-center gap-2 text-xs text-ink-secondary">
-        <span className="w-16">起始</span>
+        <span className="w-16">{t('rules.form.start')}</span>
         <input
           type="date"
           value={from}
@@ -541,7 +554,7 @@ function DateRangeForm({
         />
       </label>
       <label className="flex items-center gap-2 text-xs text-ink-secondary">
-        <span className="w-16">结束</span>
+        <span className="w-16">{t('rules.form.end')}</span>
         <input
           type="date"
           value={to}
@@ -550,7 +563,7 @@ function DateRangeForm({
         />
       </label>
       <label className="flex items-center gap-2 text-xs text-ink-secondary">
-        <span className="w-16">模板</span>
+        <span className="w-16">{t('rules.form.template')}</span>
         <TemplateSelect
           templates={templates}
           value={templateKey}
@@ -558,12 +571,12 @@ function DateRangeForm({
         />
       </label>
       <label className="flex items-center gap-2 text-xs text-ink-secondary">
-        <span className="w-16">备注</span>
+        <span className="w-16">{t('rules.form.note')}</span>
         <input
           type="text"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="例：冲刺周"
+          placeholder={t('rules.form.notePlaceholder')}
           onCompositionStart={ime.onCompositionStart}
           onCompositionEnd={ime.onCompositionEnd}
           onKeyDown={(e) => {
@@ -591,13 +604,14 @@ function CycleSection({
   templates: Template[];
   effectiveFrom: string | undefined;
 }) {
+  const { t } = useTranslation('calendar');
   const [formMode, setFormMode] = useState<null | 'new' | string>(null);
   const upsertCycleRule = useStore((s) => s.upsertCycleRule);
   return (
     <SectionShell
-      title="循环规则"
-      subtitle="非 7 天节奏（倒班、自定义周期）"
-      addCTA="新建循环"
+      title={t('rules.cycle.title')}
+      subtitle={t('rules.cycle.subtitle')}
+      addCTA={t('rules.cycle.add')}
       onAdd={() => setFormMode((v) => (v === 'new' ? null : 'new'))}
     >
       {formMode === 'new' && (
@@ -614,7 +628,7 @@ function CycleSection({
         />
       )}
       {rules.length === 0 && formMode !== 'new' ? (
-        <EmptyHint text="暂无循环规则" />
+        <EmptyHint text={t('rules.cycle.empty')} />
       ) : (
         rules.map((r) => {
           const v = r.value as CalendarRuleCycle;
@@ -647,7 +661,10 @@ function CycleSection({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-                  {v.cycleLength} 天循环 · anchor {v.anchor}
+                  {t('rules.cycle.rowHeader', {
+                    length: v.cycleLength,
+                    anchor: v.anchor,
+                  })}
                 </span>
                 <div className="flex items-center gap-1">
                   <EditButton onClick={() => setFormMode(r.id)} />
@@ -694,6 +711,7 @@ function CycleForm({
   }) => Promise<void>;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('calendar');
   const defaultTpl = templates[0]?.key ?? '';
   const [cycleLength, setCycleLength] = useState(
     initial?.cycleLength ?? 7,
@@ -730,7 +748,7 @@ function CycleForm({
   return (
     <div className="flex flex-col gap-2 rounded-md bg-surface-1 p-3">
       <label className="flex items-center gap-2 text-xs text-ink-secondary">
-        <span className="w-16">长度</span>
+        <span className="w-16">{t('rules.form.length')}</span>
         <input
           type="number"
           value={cycleLength}
@@ -739,7 +757,7 @@ function CycleForm({
           onChange={(e) => updateLength(e.target.value)}
           className="h-7 w-20 rounded-sm border border-hairline/60 bg-surface-0 px-2 font-mono text-xs tabular-nums text-ink-primary outline-none focus:border-ink-secondary"
         />
-        <span className="text-2xs text-ink-tertiary">天</span>
+        <span className="text-2xs text-ink-tertiary">{t('rules.form.days')}</span>
       </label>
       <label className="flex items-center gap-2 text-xs text-ink-secondary">
         <span className="w-16">anchor</span>
@@ -749,10 +767,10 @@ function CycleForm({
           onChange={(e) => setAnchor(e.target.value)}
           className="h-7 rounded-sm border border-hairline/60 bg-surface-0 px-2 font-mono text-xs text-ink-primary outline-none focus:border-ink-secondary"
         />
-        <span className="text-2xs text-ink-tertiary">第 1 天对应这一天</span>
+        <span className="text-2xs text-ink-tertiary">{t('rules.form.anchorHint')}</span>
       </label>
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-ink-secondary">每天模板</span>
+        <span className="text-xs text-ink-secondary">{t('rules.form.perDayTemplate')}</span>
         <div className="flex flex-col gap-1">
           {mapping.map((tk, i) => (
             <div
@@ -791,6 +809,8 @@ function WeekdaySection({
   templates: Template[];
   effectiveFrom: string | undefined;
 }) {
+  const { t } = useTranslation('calendar');
+  const locale = useIntlLocale();
   const [formMode, setFormMode] = useState<null | 'new' | string>(null);
   const upsertWeekdayRule = useStore((s) => s.upsertWeekdayRule);
   const usedTemplateKeys = useMemo(
@@ -806,9 +826,9 @@ function WeekdaySection({
   );
   return (
     <SectionShell
-      title="星期规则"
-      subtitle="按周几兜底（没有更高优先级的规则时用）"
-      addCTA={available.length > 0 ? '新建星期规则' : undefined}
+      title={t('rules.weekday.title')}
+      subtitle={t('rules.weekday.subtitle')}
+      addCTA={available.length > 0 ? t('rules.weekday.add') : undefined}
       onAdd={
         available.length > 0
           ? () => setFormMode((v) => (v === 'new' ? null : 'new'))
@@ -826,7 +846,7 @@ function WeekdaySection({
         />
       )}
       {rules.length === 0 && formMode !== 'new' ? (
-        <EmptyHint text="暂无星期规则 · 解析会回退到内置启发" />
+        <EmptyHint text={t('rules.weekday.empty')} />
       ) : (
         rules.map((r) => {
           const v = r.value as CalendarRuleWeekday;
@@ -859,7 +879,7 @@ function WeekdaySection({
                 <TemplateTag templates={templates} templateKey={v.templateKey} />
                 <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
                   {v.weekdays
-                    .map((d) => WEEKDAY_LABELS[d])
+                    .map((d) => weekdayName(d, 'short', locale))
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
@@ -890,6 +910,8 @@ function WeekdayForm({
   onSubmit: (templateKey: string, weekdays: number[]) => Promise<void>;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('calendar');
+  const locale = useIntlLocale();
   const [templateKey, setTemplateKey] = useState<string>(
     initial?.templateKey ?? templates[0]?.key ?? '',
   );
@@ -908,7 +930,7 @@ function WeekdayForm({
   return (
     <div className="flex flex-col gap-2 rounded-md bg-surface-1 p-3">
       <label className="flex items-center gap-2 text-xs text-ink-secondary">
-        <span className="w-16">模板</span>
+        <span className="w-16">{t('rules.form.template')}</span>
         <TemplateSelect
           templates={templates}
           value={templateKey}
@@ -916,9 +938,9 @@ function WeekdayForm({
         />
       </label>
       <div className="flex items-center gap-2">
-        <span className="w-16 text-xs text-ink-secondary">周几</span>
+        <span className="w-16 text-xs text-ink-secondary">{t('rules.form.weekdays')}</span>
         <div className="flex flex-wrap gap-1">
-          {WEEKDAY_LABELS.map((label, d) => {
+          {WEEKDAYS.map((d) => {
             const active = weekdays.includes(d);
             return (
               <button
@@ -932,7 +954,7 @@ function WeekdayForm({
                     : 'bg-surface-2 text-ink-secondary hover:bg-surface-3 hover:text-ink-primary',
                 )}
               >
-                {label}
+                {weekdayName(d, 'short', locale)}
               </button>
             );
           })}
@@ -976,6 +998,7 @@ function FormActions({
   onCancel: () => void;
   onSubmit: () => void;
 }) {
+  const { t } = useTranslation('calendar');
   return (
     <div className="flex items-center justify-end gap-2 pt-1">
       <button
@@ -983,14 +1006,14 @@ function FormActions({
         onClick={onCancel}
         className="rounded-md px-2 py-1 text-xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
       >
-        取消
+        {t('rules.form.cancel')}
       </button>
       <button
         type="button"
         onClick={onSubmit}
         className="rounded-md bg-ink-primary px-2 py-1 text-xs text-surface-0 transition hover:bg-ink-primary/90"
       >
-        保存
+        {t('rules.form.save')}
       </button>
     </div>
   );
@@ -1021,6 +1044,7 @@ function PriorityOrderSection({
   templates: Template[];
   effectiveFrom: string | undefined;
 }) {
+  const { t } = useTranslation('calendar');
   const setCalendarRuleOrder = useStore((s) => s.setCalendarRuleOrder);
   const sortedIds = useMemo(() => {
     const idSet = new Set(rules.map((r) => r.id));
@@ -1083,8 +1107,8 @@ function PriorityOrderSection({
 
   return (
     <SectionShell
-      title="规则列表"
-      subtitle="拖拽排序优先级 · 上面的优先 · 点 ✎ 编辑 · 点底部 + 添加新规则"
+      title={t('rules.priority.title')}
+      subtitle={t('rules.priority.subtitle')}
     >
       <DndContext
         sensors={sensors}
@@ -1097,7 +1121,7 @@ function PriorityOrderSection({
         >
           <div className="flex flex-col gap-1.5 py-2">
             {sortedIds.length === 0 && addingKind === null ? (
-              <EmptyHint text="暂无规则。点下方「+ 添加规则」开始。" />
+              <EmptyHint text={t('rules.priority.empty')} />
             ) : (
               sortedIds.map((id) => {
                 const r = ruleById.get(id);
@@ -1165,6 +1189,9 @@ function SortableRuleRow({
     transition,
     isDragging,
   } = useSortable({ id });
+  const { t } = useTranslation('calendar');
+  const locale = useIntlLocale();
+  const summary = ruleSummary(rule, templates, t, locale);
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -1187,7 +1214,7 @@ function SortableRuleRow({
         type="button"
         {...attributes}
         {...listeners}
-        aria-label="拖动排序"
+        aria-label={t('rules.priority.dragHandle')}
         className="cursor-grab shrink-0 rounded-sm p-0.5 text-ink-tertiary hover:text-ink-secondary active:cursor-grabbing"
       >
         <GripVertical className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -1195,9 +1222,9 @@ function SortableRuleRow({
       <KindBadge kind={rule.kind} />
       <span
         className="min-w-0 flex-1 truncate text-xs text-ink-secondary"
-        title={ruleSummary(rule, templates)}
+        title={summary}
       >
-        {ruleSummary(rule, templates)}
+        {summary}
       </span>
       <EditButton onClick={onEdit} />
       <RemoveButton id={id} effectiveFrom={effectiveFrom} />
@@ -1205,34 +1232,54 @@ function SortableRuleRow({
   );
 }
 
-const ADD_PICKER_KINDS: ReadonlyArray<{
+// Built at render time — the UI language can change at runtime.
+function addPickerKinds(t: TFunction<'calendar'>): ReadonlyArray<{
   kind: CalendarRule['kind'];
   label: string;
   hint: string;
-}> = [
-  { kind: 'single-date', label: '单日覆盖', hint: '某一天指定模板' },
-  { kind: 'date-range', label: '范围', hint: '一段日期内同一模板' },
-  { kind: 'cycle', label: '循环', hint: 'N 天循环模板（如 7 天班轮）' },
-  { kind: 'weekday', label: '星期', hint: '按星期几定模板' },
-  {
-    kind: 'external-event',
-    label: '属性匹配',
-    hint: '按节假日 / 调休 / 备注 等属性匹配',
-  },
-];
+}> {
+  return [
+    {
+      kind: 'single-date',
+      label: t('rules.addPicker.singleDate'),
+      hint: t('rules.addPicker.singleDateHint'),
+    },
+    {
+      kind: 'date-range',
+      label: t('rules.addPicker.dateRange'),
+      hint: t('rules.addPicker.dateRangeHint'),
+    },
+    {
+      kind: 'cycle',
+      label: t('rules.addPicker.cycle'),
+      hint: t('rules.addPicker.cycleHint'),
+    },
+    {
+      kind: 'weekday',
+      label: t('rules.addPicker.weekday'),
+      hint: t('rules.addPicker.weekdayHint'),
+    },
+    {
+      kind: 'external-event',
+      label: t('rules.addPicker.externalEvent'),
+      hint: t('rules.addPicker.externalEventHint'),
+    },
+  ];
+}
 
 function AddRulePicker({
   onPick,
 }: {
   onPick: (kind: CalendarRule['kind']) => void;
 }) {
+  const { t } = useTranslation('calendar');
   return (
     <div className="flex flex-col gap-1.5 rounded-md border border-dashed border-ink-tertiary/40 p-3">
       <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-        + 添加规则
+        {t('rules.addPicker.title')}
       </span>
       <div className="flex flex-wrap gap-1.5">
-        {ADD_PICKER_KINDS.map((opt) => (
+        {addPickerKinds(t).map((opt) => (
           <button
             key={opt.kind}
             type="button"
@@ -1449,28 +1496,55 @@ function RuleAddCard({
   }
 }
 
-const KIND_LABEL_ZH: Record<CalendarRule['kind'], string> = {
-  'single-date': '单日',
-  'date-range': '范围',
-  cycle: '循环',
-  weekday: '星期',
-  'external-event': '属性',
-};
+function kindLabel(kind: CalendarRule['kind'], t: TFunction<'calendar'>): string {
+  switch (kind) {
+    case 'single-date':
+      return t('rules.kindBadge.singleDate');
+    case 'date-range':
+      return t('rules.kindBadge.dateRange');
+    case 'cycle':
+      return t('rules.kindBadge.cycle');
+    case 'weekday':
+      return t('rules.kindBadge.weekday');
+    case 'external-event':
+      return t('rules.kindBadge.externalEvent');
+  }
+}
 
 function KindBadge({ kind }: { kind: CalendarRule['kind'] }) {
+  const { t } = useTranslation('calendar');
   return (
     <span className="shrink-0 rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-      {KIND_LABEL_ZH[kind]}
+      {kindLabel(kind, t)}
     </span>
   );
+}
+
+/** Compact weekday set for a rule summary — zh-CN "一三五" (the message
+ *  adds the 周 prefix), en "Mon, Wed, Fri". The name width is a
+ *  per-language catalog setting; the list joins via Intl. */
+function formatWeekdaySet(
+  weekdays: number[],
+  t: TFunction<'calendar'>,
+  locale: string,
+): string {
+  const raw = t('rules.summary.weekdayWidth');
+  const width = raw === 'narrow' || raw === 'long' ? raw : 'short';
+  const names = weekdays.map((d) => weekdayName(d, width, locale));
+  return new Intl.ListFormat(locale, { style: 'short', type: 'unit' }).format(names);
 }
 
 /** Human-readable one-line summary for a rule, displayed in the
  *  priority list. Each kind's summary is hand-written rather than
  *  generic so users can identify rules at a glance. */
-function ruleSummary(r: CalendarRule, templates: Template[]): string {
+function ruleSummary(
+  r: CalendarRule,
+  templates: Template[],
+  t: TFunction<'calendar'>,
+  locale: string,
+): string {
   const tplName = (key: string) =>
-    templates.find((t) => t.key === key)?.name ?? key;
+    templates.find((tpl) => tpl.key === key)?.name ?? key;
   switch (r.kind) {
     case 'single-date': {
       const v = r.value as CalendarRuleSingleDate;
@@ -1483,16 +1557,18 @@ function ruleSummary(r: CalendarRule, templates: Template[]): string {
     }
     case 'weekday': {
       const v = r.value as CalendarRuleWeekday;
-      const days = v.weekdays
-        .map((d) => ['日', '一', '二', '三', '四', '五', '六'][d])
-        .join('');
-      return `周${days} → ${tplName(v.templateKey)}`;
+      return t('rules.summary.weekday', {
+        days: formatWeekdaySet(v.weekdays, t, locale),
+        template: tplName(v.templateKey),
+      });
     }
     case 'cycle': {
       const v = r.value as CalendarRuleCycle;
-      return `${v.cycleLength} 天循环 (锚点 ${v.anchor}) → ${v.mapping
-        .map((m) => tplName(m))
-        .join(' / ')}`;
+      return t('rules.summary.cycle', {
+        length: v.cycleLength,
+        anchor: v.anchor,
+        templates: v.mapping.map((m) => tplName(m)).join(' / '),
+      });
     }
     case 'external-event': {
       const v = r.value as CalendarRuleExternalEvent;
@@ -1502,16 +1578,23 @@ function ruleSummary(r: CalendarRule, templates: Template[]): string {
       const parts: string[] = [];
       const hasHoliday = v.kinds.includes('holiday');
       const hasObservance = v.kinds.includes('observance');
-      if (hasHoliday && hasObservance) parts.push('节假日');
-      else if (hasHoliday) parts.push('节假日(假日)');
-      else if (hasObservance) parts.push('节假日(非假日)');
-      if (v.kinds.includes('makeup-workday')) parts.push('调休');
-      if (v.kinds.includes('user-note')) parts.push('备注');
+      if (hasHoliday && hasObservance) parts.push(t('rules.summary.holiday'));
+      else if (hasHoliday) parts.push(t('rules.summary.holidayOnly'));
+      else if (hasObservance) parts.push(t('rules.summary.observanceOnly'));
+      if (v.kinds.includes('makeup-workday')) parts.push(t('rules.summary.makeupWorkday'));
+      if (v.kinds.includes('user-note')) parts.push(t('rules.summary.userNote'));
+      // A symbolic formula ("A+B (CN) note=… → T"), not a sentence:
+      // each piece is a self-contained token, so joining them is safe.
       const kindNames = parts.join('+');
       const regionPart =
         v.regions && v.regions.length > 0 ? ` (${v.regions.join(',')})` : '';
       const noteFilterPart = v.noteLabelFilter?.query
-        ? ` 备注${v.noteLabelFilter.mode === 'exact' ? '=' : '⊇'}「${v.noteLabelFilter.query}」`
+        ? ` ${t(
+            v.noteLabelFilter.mode === 'exact'
+              ? 'rules.summary.noteExact'
+              : 'rules.summary.noteContains',
+            { query: v.noteLabelFilter.query },
+          )}`
         : '';
       const labelPart = v.label ? `${v.label} · ` : '';
       return `${labelPart}${kindNames}${regionPart}${noteFilterPart} → ${tplName(v.templateKey)}`;
@@ -1530,14 +1613,16 @@ function ExternalEventSection({
   templates: Template[];
   effectiveFrom: string | undefined;
 }) {
+  const { t } = useTranslation('calendar');
+  const locale = useIntlLocale();
   const upsertExternalEventRule = useStore((s) => s.upsertExternalEventRule);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   return (
     <SectionShell
-      title="属性匹配"
-      subtitle="按日期属性（节假日 / 调休 / 观察日 / 备注）匹配 · v0.8.1 新"
-      addCTA="新建属性规则"
+      title={t('rules.externalEvent.title')}
+      subtitle={t('rules.externalEvent.subtitle')}
+      addCTA={t('rules.externalEvent.add')}
       onAdd={() => {
         setFormOpen((v) => !v);
         setEditingId(null);
@@ -1554,7 +1639,7 @@ function ExternalEventSection({
         />
       )}
       {rules.length === 0 && !formOpen ? (
-        <EmptyHint text="暂无属性匹配规则" />
+        <EmptyHint text={t('rules.externalEvent.empty')} />
       ) : (
         rules.map((r) => {
           const v = r.value as CalendarRuleExternalEvent;
@@ -1589,9 +1674,9 @@ function ExternalEventSection({
             >
               <span
                 className="min-w-0 flex-1 truncate text-xs text-ink-secondary"
-                title={ruleSummary(r, templates)}
+                title={ruleSummary(r, templates, t, locale)}
               >
-                {ruleSummary(r, templates)}
+                {ruleSummary(r, templates, t, locale)}
               </span>
               <div className="flex items-center gap-2">
                 <TemplateTag templates={templates} templateKey={v.templateKey} />
@@ -1623,14 +1708,22 @@ type ConditionGroupId =
   | 'makeup-workday'
   | 'user-note';
 
-const ALL_CONDITION_GROUPS: ReadonlyArray<{
-  id: ConditionGroupId;
-  label: string;
-}> = [
-  { id: 'holiday-or-observance', label: '节假日' },
-  { id: 'makeup-workday', label: '调休' },
-  { id: 'user-note', label: '我的备注' },
+const ALL_CONDITION_GROUPS: ReadonlyArray<ConditionGroupId> = [
+  'holiday-or-observance',
+  'makeup-workday',
+  'user-note',
 ];
+
+function conditionGroupLabel(id: ConditionGroupId, t: TFunction<'calendar'>): string {
+  switch (id) {
+    case 'holiday-or-observance':
+      return t('rules.conditions.holiday');
+    case 'makeup-workday':
+      return t('rules.conditions.makeupWorkday');
+    case 'user-note':
+      return t('rules.conditions.userNote');
+  }
+}
 
 function ExternalEventForm({
   templates,
@@ -1655,6 +1748,7 @@ function ExternalEventForm({
   }) => Promise<void>;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('calendar');
   const userDayNotes = useStore((s) => s.userDayNotes);
   const [kinds, setKinds] = useState<ExternalEventMatchKind[]>(
     initial?.kinds ?? ['holiday', 'observance'],
@@ -1696,7 +1790,7 @@ function ExternalEventForm({
     return out;
   }, [kinds]);
   const groupsToOffer = ALL_CONDITION_GROUPS.filter(
-    (g) => !activeGroups.includes(g.id),
+    (g) => !activeGroups.includes(g),
   );
   const regionRelevant =
     activeGroups.includes('holiday-or-observance') ||
@@ -1757,10 +1851,10 @@ function ExternalEventForm({
       {/* === Trigger conditions === */}
       <div className="flex flex-col gap-1.5">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          触发条件（任一满足即应用模板）
+          {t('rules.conditions.title')}
         </span>
         {activeGroups.length === 0 ? (
-          <EmptyHint text="点下方「+ 添加条件」开始" />
+          <EmptyHint text={t('rules.conditions.empty')} />
         ) : (
           <div className="flex flex-col gap-1.5">
             {activeGroups.map((id) => {
@@ -1768,7 +1862,7 @@ function ExternalEventForm({
                 return (
                   <ConditionCardShell
                     key={id}
-                    title="节假日"
+                    title={t('rules.conditions.holiday')}
                     onRemove={() => removeGroup(id)}
                   >
                     <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -1776,13 +1870,13 @@ function ExternalEventForm({
                         active={kinds.includes('holiday')}
                         onClick={() => toggleHolidaySubKind('holiday')}
                       >
-                        假日
+                        {t('rules.conditions.holidayDayOff')}
                       </SubChip>
                       <SubChip
                         active={kinds.includes('observance')}
                         onClick={() => toggleHolidaySubKind('observance')}
                       >
-                        非假日（节庆）
+                        {t('rules.conditions.holidayObservance')}
                       </SubChip>
                     </div>
                   </ConditionCardShell>
@@ -1792,7 +1886,7 @@ function ExternalEventForm({
                 return (
                   <ConditionCardShell
                     key={id}
-                    title="调休"
+                    title={t('rules.conditions.makeupWorkday')}
                     onRemove={() => removeGroup(id)}
                   />
                 );
@@ -1800,25 +1894,25 @@ function ExternalEventForm({
               return (
                 <ConditionCardShell
                   key={id}
-                  title="我的备注"
+                  title={t('rules.conditions.userNote')}
                   onRemove={() => removeGroup(id)}
                 >
                   <div className="flex flex-col gap-1 pt-1">
                     <span className="text-2xs text-ink-tertiary">
-                      备注内容（可选 · 留空 = 匹配任意备注）
+                      {t('rules.conditions.noteHint')}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <SubChip
                         active={noteFilterMode === 'contains'}
                         onClick={() => setNoteFilterMode('contains')}
                       >
-                        包含
+                        {t('rules.conditions.contains')}
                       </SubChip>
                       <SubChip
                         active={noteFilterMode === 'exact'}
                         onClick={() => setNoteFilterMode('exact')}
                       >
-                        精确匹配
+                        {t('rules.conditions.exact')}
                       </SubChip>
                       <input
                         type="text"
@@ -1831,8 +1925,8 @@ function ExternalEventForm({
                         }
                         placeholder={
                           noteFilterMode === 'contains'
-                            ? '例：生日'
-                            : '从已有备注选 / 自由输入'
+                            ? t('rules.conditions.containsPlaceholder')
+                            : t('rules.conditions.exactPlaceholder')
                         }
                         className="h-7 flex-1 rounded-sm border border-hairline/60 bg-surface-0 px-2 text-xs text-ink-primary outline-none placeholder:text-ink-tertiary focus:border-ink-secondary"
                       />
@@ -1850,16 +1944,16 @@ function ExternalEventForm({
         )}
         {groupsToOffer.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-2xs text-ink-tertiary">+ 添加条件:</span>
-            {groupsToOffer.map((opt) => (
+            <span className="text-2xs text-ink-tertiary">{t('rules.conditions.add')}</span>
+            {groupsToOffer.map((id) => (
               <button
-                key={opt.id}
+                key={id}
                 type="button"
-                onClick={() => addGroup(opt.id)}
+                onClick={() => addGroup(id)}
                 className="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-0.5 text-xs text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary"
               >
                 <Plus className="h-3 w-3" strokeWidth={1.8} />
-                {opt.label}
+                {conditionGroupLabel(id, t)}
               </button>
             ))}
           </div>
@@ -1870,12 +1964,12 @@ function ExternalEventForm({
       {regionRelevant && (
         <div className="flex flex-col gap-1">
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            区域过滤（节假日 + 调休 共用 · 留空 = 任意已启用区域）
+            {t('rules.conditions.regionFilter')}
           </span>
           <div className="flex flex-wrap gap-1.5">
             {allRegions.map((r) => {
               const active = regions.includes(r);
-              const display = getHolidayDatasetDisplayName(r, 'zh-CN') ?? r;
+              const display = getHolidayDatasetDisplayName(r, currentLanguage()) ?? r;
               return (
                 <button
                   key={r}
@@ -1897,7 +1991,7 @@ function ExternalEventForm({
       )}
       <div className="flex items-center gap-2">
         <span className="shrink-0 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          应用模板
+          {t('rules.conditions.applyTemplate')}
         </span>
         <select
           value={templateKey}
@@ -1913,13 +2007,13 @@ function ExternalEventForm({
       </div>
       <div className="flex items-center gap-2">
         <span className="shrink-0 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          名字（可选）
+          {t('rules.conditions.nameOptional')}
         </span>
         <input
           type="text"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="例：节假日休息"
+          placeholder={t('rules.conditions.namePlaceholder')}
           className="h-7 flex-1 rounded-sm border border-hairline/60 bg-surface-0 px-2 text-xs text-ink-primary outline-none placeholder:text-ink-tertiary focus:border-ink-secondary"
         />
       </div>

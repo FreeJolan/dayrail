@@ -17,6 +17,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useDraggable } from '@dnd-kit/core';
 import {
   INBOX_LINE_ID,
@@ -47,6 +48,7 @@ import { useIme } from '@/lib/ime';
 import { useTodayIso } from '@/lib/useTodayIso';
 import type { PlanningCycleContext } from '@/lib/planningContext';
 import { formatExpectedWindow } from '@/i18n/expectedWindow';
+import { lineDisplayName } from '@/i18n/lineName';
 
 // ERD §5.3 D8 — split drawer docked on the right. Items are un-
 // scheduled Tasks waiting to be dragged onto a Cycle slot.
@@ -64,6 +66,7 @@ interface Props {
 type BacklogGroupBy = 'expected' | 'none' | 'priority' | 'project';
 
 export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
+  const { t } = useTranslation('backlog');
   const tasksMap = useStore((s) => s.tasks);
   const taskOccurrencesMap = useStore((s) => s.taskOccurrences);
   const linesMap = useStore((s) => s.lines);
@@ -93,14 +96,18 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
   const location = useLocation();
   const navigate = useNavigate();
   const onCyclePage = location.pathname === '/cycle';
+  const projectNameOf = (lineId: string): string | undefined => {
+    const line = linesMap[lineId];
+    return line ? lineDisplayName(line) : undefined;
+  };
 
   const handleQuickCreate = async (title: string, lineId: string) => {
     // Writes a pending task with no slot. Line defaults to Inbox but
     // the picker lets the user route to any active Project. Habits
     // are excluded — they don't accept hand-built tasks (§5.5.0).
     const maxOrder = Object.values(tasksMap)
-      .filter((t) => t.lineId === lineId)
-      .reduce((m, t) => Math.max(m, t.order), 0);
+      .filter((task) => task.lineId === lineId)
+      .reduce((m, task) => Math.max(m, task.order), 0);
     await createTask({
       id: `task-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       lineId,
@@ -251,11 +258,11 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
         'expected-after',
       ];
       const labels: Record<string, string> = {
-        'expected-attention': '需要关注',
-        'expected-current': '当前 Cycle',
-        'expected-before': '预期更早',
-        'expected-none': '未设预期',
-        'expected-after': '稍后',
+        'expected-attention': t('groups.expected.attention'),
+        'expected-current': t('groups.expected.current'),
+        'expected-before': t('groups.expected.before'),
+        'expected-none': t('groups.expected.none'),
+        'expected-after': t('groups.expected.after'),
       };
       const buckets = new Map(order.map((key) => [key, [] as BacklogItem[]]));
       for (const item of filtered) {
@@ -288,7 +295,7 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
         .filter((k) => (buckets.get(k) ?? []).length > 0)
         .map((k) => ({
           key: k,
-          label: k === '__none' ? '未设优先级' : k,
+          label: k === '__none' ? t('groups.noPriority') : k,
           items: buckets.get(k)!,
         }));
     }
@@ -303,16 +310,21 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
     entries.sort(([a], [b]) => {
       if (a === INBOX_LINE_ID) return -1;
       if (b === INBOX_LINE_ID) return 1;
-      const nameA = linesMap[a]?.name ?? a;
-      const nameB = linesMap[b]?.name ?? b;
+      const lineA = linesMap[a];
+      const lineB = linesMap[b];
+      const nameA = lineA ? lineDisplayName(lineA) : a;
+      const nameB = lineB ? lineDisplayName(lineB) : b;
       return nameA.localeCompare(nameB);
     });
-    return entries.map(([lineId, items]) => ({
-      key: lineId,
-      label: linesMap[lineId]?.name ?? '未知项目',
-      items,
-    }));
-  }, [filtered, groupBy, linesMap, planningCycle, attentionSubjectIds]);
+    return entries.map(([lineId, items]) => {
+      const line = linesMap[lineId];
+      return {
+        key: lineId,
+        label: line ? lineDisplayName(line) : t('groups.unknownProject'),
+        items,
+      };
+    });
+  }, [filtered, groupBy, linesMap, planningCycle, attentionSubjectIds, t]);
 
   const currentCycleCount = useMemo(
     () =>
@@ -394,15 +406,15 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
             </span>
             {currentCycleCount > 0 && (
               <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] text-ink-secondary">
-                本周期 {currentCycleCount}
+                {t('header.currentCycle', { count: currentCycleCount })}
               </span>
             )}
             <span className="ml-auto" />
             <button
               type="button"
               onClick={() => setAdding((v) => !v)}
-              aria-label="新建任务"
-              title="新建任务到 Inbox"
+              aria-label={t('header.newTask')}
+              title={t('header.newTaskHint')}
               className={clsx(
                 'inline-flex h-7 w-7 items-center justify-center rounded-md transition',
                 adding
@@ -438,17 +450,19 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="找一个任务…"
+                placeholder={t('search.placeholder')}
                 className="flex-1 bg-transparent text-sm outline-none placeholder:text-ink-tertiary"
               />
             </label>
           </div>
 
-          <div className="flex items-center gap-1.5 px-4 pb-3">
+          {/* Wraps so longer labels (English) drop the switch onto its
+              own line instead of clipping at the drawer's fixed width. */}
+          <div className="relative flex flex-wrap items-center gap-x-1.5 gap-y-1.5 pb-3 pl-4 pr-10">
             <span className="shrink-0 whitespace-nowrap font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              分组
+              {t('groupBy.label')}
             </span>
-            <div className="min-w-0 shrink">
+            <div className="min-w-0">
               <GroupBySwitch value={groupBy} onChange={setGroupBy} />
             </div>
             {groupBy !== 'none' && groups.length > 0 && (() => {
@@ -463,9 +477,9 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                         : new Set(groups.map((g) => g.key)),
                     );
                   }}
-                  aria-label={allCollapsed ? '展开全部' : '折叠全部'}
-                  title={allCollapsed ? '展开全部' : '折叠全部'}
-                  className="ml-auto inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
+                  aria-label={allCollapsed ? t('groupBy.expandAll') : t('groupBy.collapseAll')}
+                  title={allCollapsed ? t('groupBy.expandAll') : t('groupBy.collapseAll')}
+                  className="absolute right-4 top-0 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
                 >
                   {allCollapsed ? (
                     <ChevronsDownUp
@@ -485,14 +499,14 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
               <div className="flex items-center gap-1.5">
                 <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.8} />
                 <span className="font-mono text-2xs uppercase tracking-widest">
-                  需要关注 · {attentionIssues.length}
+                  {t('attention.title', { count: attentionIssues.length })}
                 </span>
               </div>
               <ul className="mt-1.5 flex flex-col gap-1">
                 {attentionIssues.slice(0, 4).map((issue) => {
                   const subjectLabel =
                     issue.subjectType === 'project'
-                      ? linesMap[issue.subjectId]?.name
+                      ? projectNameOf(issue.subjectId)
                       : tasksMap[issue.subjectId]?.title;
                   return (
                     <li key={`${issue.subjectType}-${issue.subjectId}`}>
@@ -508,12 +522,14 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                         className="flex w-full items-baseline gap-2 rounded-sm px-1 py-0.5 text-left transition hover:bg-amber-100"
                       >
                         <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                          {subjectLabel ?? '未命名'}
+                          {subjectLabel ?? t('attention.untitled')}
                         </span>
                         <span className="shrink-0 font-mono text-[9px] tabular-nums">
                           {issue.overdueDays
-                            ? `超期 ${issue.overdueDays} 天`
-                            : `${issue.lateSchedules.length} 个排期偏晚`}
+                            ? t('attention.overdue', { count: issue.overdueDays })
+                            : t('attention.lateSchedules', {
+                                count: issue.lateSchedules.length,
+                              })}
                         </span>
                       </button>
                     </li>
@@ -528,7 +544,7 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
               <div className="flex items-center gap-1.5 text-ink-secondary">
                 <CalendarClock className="h-3.5 w-3.5" strokeWidth={1.8} />
                 <span className="font-mono text-2xs uppercase tracking-widest">
-                  本周期待拆分
+                  {t('splitCue.title')}
                 </span>
               </div>
               <ul className="mt-1.5 flex flex-col gap-1">
@@ -540,7 +556,7 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                       className="flex w-full items-baseline gap-2 rounded-sm px-1 py-0.5 text-left transition hover:bg-surface-3"
                     >
                       <span className="min-w-0 flex-1 truncate text-xs text-ink-primary">
-                        {project.name}
+                        {lineDisplayName(project)}
                       </span>
                       <span className="shrink-0 font-mono text-[9px] text-ink-tertiary">
                         {formatExpectedWindow(projectExpectedWindow(project)!)}
@@ -557,9 +573,7 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
             <div className="flex-1" />
           ) : filtered.length === 0 ? (
             <div className="px-5 py-6 text-sm text-ink-tertiary">
-              {query.trim()
-                ? '没有匹配的任务'
-                : '所有任务都已排期或归档 —— 在 Tasks 视图里建几个试试。'}
+              {query.trim() ? t('empty.noMatch') : t('empty.allScheduled')}
             </div>
           ) : groupBy === 'none' ? (
             <ul className="flex-1 overflow-y-auto px-2">
@@ -575,7 +589,7 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                   {g.kind === 'single-task' ? (
                     <BacklogCard
                       item={g.item}
-                      projectName={linesMap[g.task.lineId]?.name}
+                      projectName={projectNameOf(g.task.lineId)}
                       projectColor={linesMap[g.task.lineId]?.color}
                       onOpen={() => openDetail(g.task.id)}
                       onDelete={() => handleDeleteTask(g.task)}
@@ -585,7 +599,7 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                     <BacklogTaskGroupCard
                       task={g.task}
                       occurrences={g.occurrences}
-                      projectName={linesMap[g.task.lineId]?.name}
+                      projectName={projectNameOf(g.task.lineId)}
                       projectColor={linesMap[g.task.lineId]?.color}
                       onOpen={() => openDetail(g.task.id)}
                       onOpenOccurrence={(occurrenceId) =>
@@ -651,7 +665,7 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                             {vg.kind === 'single-task' ? (
                               <BacklogCard
                                 item={vg.item}
-                                projectName={linesMap[vg.task.lineId]?.name}
+                                projectName={projectNameOf(vg.task.lineId)}
                                 projectColor={linesMap[vg.task.lineId]?.color}
                                 onOpen={() => openDetail(vg.task.id)}
                                 onDelete={() => handleDeleteTask(vg.task)}
@@ -661,7 +675,7 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                               <BacklogTaskGroupCard
                                 task={vg.task}
                                 occurrences={vg.occurrences}
-                                projectName={linesMap[vg.task.lineId]?.name}
+                                projectName={projectNameOf(vg.task.lineId)}
                                 projectColor={linesMap[vg.task.lineId]?.color}
                                 onOpen={() => openDetail(vg.task.id)}
                                 onOpenOccurrence={(occurrenceId) =>
@@ -688,7 +702,7 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                   Drag → day cell
                 </p>
                 <p className="mt-1 text-xs text-ink-tertiary">
-                  把任务拖到左侧某天某条 Rail 的格子上即可排期。
+                  {t('footer.dragHint')}
                 </p>
               </>
             ) : (
@@ -697,14 +711,14 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                   Drag only on Cycle
                 </p>
                 <p className="mt-1 text-xs text-ink-tertiary">
-                  当前页面没有 drop 目标 —— 切到 Cycle 视图才能拖动排期。
+                  {t('footer.noDropTarget')}
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate('/cycle')}
                   className="mt-2 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-mono text-2xs uppercase tracking-widest text-ink-secondary transition hover:text-ink-primary"
                 >
-                  去 Cycle
+                  {t('footer.goCycle')}
                   <ArrowRight className="h-3 w-3" strokeWidth={1.8} />
                 </button>
               </>
@@ -753,6 +767,7 @@ function BacklogDeleteConfirm({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation(['backlog', 'common']);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCancel();
@@ -765,7 +780,7 @@ function BacklogDeleteConfirm({
     <div
       role="dialog"
       aria-modal
-      aria-label={`删除任务 · ${task.title}`}
+      aria-label={t('deleteConfirm.ariaLabel', { title: task.title })}
       className="fixed inset-0 z-[260] flex items-center justify-center bg-ink-primary/35 px-6 backdrop-blur-sm"
     >
       <div className="w-full max-w-sm rounded-md bg-surface-0 shadow-xl">
@@ -775,10 +790,12 @@ function BacklogDeleteConfirm({
               Backlog
             </span>
             <p className="text-base text-ink-primary">
-              删除「{task.title || '未命名任务'}」？
+              {t('deleteConfirm.title', {
+                title: task.title || t('common:untitledTask'),
+              })}
             </p>
             <p className="text-xs leading-relaxed text-ink-secondary">
-              会移到回收站，可以从 Tasks → 回收站恢复。
+              {t('deleteConfirm.body')}
             </p>
           </div>
           <div className="flex items-center justify-end gap-2">
@@ -787,14 +804,14 @@ function BacklogDeleteConfirm({
               onClick={onCancel}
               className="rounded-md px-3 py-2 text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
             >
-              取消
+              {t('deleteConfirm.cancel')}
             </button>
             <button
               type="button"
               onClick={onConfirm}
               className="rounded-md bg-ink-primary px-3 py-2 text-sm font-medium text-surface-0 transition hover:bg-red-500"
             >
-              移到回收站
+              {t('deleteConfirm.confirm')}
             </button>
           </div>
         </div>
@@ -810,11 +827,12 @@ function GroupBySwitch({
   value: BacklogGroupBy;
   onChange: (v: BacklogGroupBy) => void;
 }) {
+  const { t } = useTranslation('backlog');
   const opts: Array<{ key: BacklogGroupBy; label: string }> = [
-    { key: 'expected', label: '预期' },
-    { key: 'none', label: '无' },
-    { key: 'priority', label: '优先级' },
-    { key: 'project', label: '项目' },
+    { key: 'expected', label: t('groupBy.expected') },
+    { key: 'none', label: t('groupBy.none') },
+    { key: 'priority', label: t('groupBy.priority') },
+    { key: 'project', label: t('groupBy.project') },
   ];
   return (
     <div className="inline-flex items-stretch overflow-hidden rounded-sm border border-hairline/60">
@@ -826,7 +844,7 @@ function GroupBySwitch({
             type="button"
             onClick={() => onChange(o.key)}
             className={clsx(
-              'px-2 py-0.5 font-mono text-2xs tabular-nums transition',
+              'whitespace-nowrap px-1.5 py-0.5 font-mono text-2xs tabular-nums transition',
               i > 0 && 'border-l border-hairline/60',
               active
                 ? 'bg-surface-2 text-ink-primary'
@@ -854,6 +872,7 @@ function QuickCreateInput({
   onSubmit: (title: string, lineId: string) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('backlog');
   const [value, setValue] = useState('');
   const [lineId, setLineId] = useState<string>(INBOX_LINE_ID);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -884,7 +903,7 @@ function QuickCreateInput({
         type="text"
         value={value}
         autoFocus
-        placeholder="新任务 · Enter 添加"
+        placeholder={t('quickCreate.placeholder')}
         onChange={(e) => setValue(e.target.value)}
         onCompositionStart={ime.onCompositionStart}
         onCompositionEnd={ime.onCompositionEnd}
@@ -908,7 +927,7 @@ function QuickCreateInput({
             type="button"
             className="inline-flex items-center gap-1 self-start rounded-sm px-1.5 py-0.5 font-mono text-2xs uppercase tracking-widest text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
           >
-            → {currentLine?.name ?? 'Inbox'}
+            → {currentLine ? lineDisplayName(currentLine) : 'Inbox'}
             <ChevronDown className="h-3 w-3" strokeWidth={1.8} />
           </button>
         </PopoverTrigger>
@@ -945,7 +964,9 @@ function QuickCreateInput({
                         }}
                       />
                     )}
-                    <span className="min-w-0 flex-1 truncate">{line.name}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {lineDisplayName(line)}
+                    </span>
                     {line.isDefault && (
                       <span className="shrink-0 font-mono text-[9px] uppercase tracking-widest text-ink-tertiary">
                         inbox
@@ -983,6 +1004,7 @@ function BacklogCard({
   onDelete?: () => void;
   expected?: ReturnType<typeof effectiveExpectedWindow>;
 }) {
+  const { t } = useTranslation('backlog');
   const { task } = item;
   const accent = projectColor
     ? RAIL_COLOR_HEX[projectColor as keyof typeof RAIL_COLOR_HEX]
@@ -1053,11 +1075,7 @@ function BacklogCard({
             }
           : undefined
       }
-      title={
-        isDeferred
-          ? '之前标记为「以后再说」· 拖到格子即重新排期,点开查看详情'
-          : '拖到格子即排期,点开查看详情'
-      }
+      title={isDeferred ? t('card.deferredHint') : t('card.dragHint')}
       className={clsx(
         'group flex cursor-grab items-start gap-2 rounded-md bg-surface-1 px-2 py-2 transition hover:bg-surface-2 active:cursor-grabbing',
         isDragging && 'opacity-60',
@@ -1116,17 +1134,17 @@ function BacklogCard({
             )}>
               <CalendarClock className="h-2.5 w-2.5" strokeWidth={1.8} />
               {formatExpectedWindow(expected.window)}
-              {expected.inherited && ' · 项目'}
+              {expected.inherited && ` · ${t('card.inheritedFromProject')}`}
             </span>
           )}
           {item.kind === 'occurrence' && (
             <span className="rounded-sm bg-surface-2 px-1 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-tertiary">
-              切分
+              {t('card.split')}
             </span>
           )}
           {isDeferred && (
             <span className="rounded-sm bg-surface-2 px-1 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-tertiary">
-              以后
+              {t('card.later')}
             </span>
           )}
         </div>
@@ -1140,8 +1158,8 @@ function BacklogCard({
             e.stopPropagation();
             onDelete();
           }}
-          aria-label="删除任务"
-          title="移到回收站"
+          aria-label={t('card.delete')}
+          title={t('card.moveToTrash')}
           className="shrink-0 rounded-sm p-1 text-ink-tertiary opacity-0 transition hover:bg-surface-3 hover:text-red-500 group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -1177,6 +1195,7 @@ function BacklogTaskGroupCard({
   onDelete?: () => void;
   expected?: ReturnType<typeof effectiveExpectedWindow>;
 }) {
+  const { t } = useTranslation('backlog');
   const accent = projectColor
     ? RAIL_COLOR_HEX[projectColor as keyof typeof RAIL_COLOR_HEX]
     : undefined;
@@ -1187,7 +1206,7 @@ function BacklogTaskGroupCard({
           type="button"
           onClick={onOpen}
           className="flex min-w-0 flex-1 items-start gap-2 text-left"
-          title="点击打开任务详情"
+          title={t('card.openDetails')}
         >
           {accent && (
             <span
@@ -1222,11 +1241,11 @@ function BacklogTaskGroupCard({
                 <span className="inline-flex items-center gap-1 font-mono text-[9px] tabular-nums text-ink-tertiary">
                   <CalendarClock className="h-2.5 w-2.5" strokeWidth={1.8} />
                   {formatExpectedWindow(expected.window)}
-                  {expected.inherited && ' · 项目'}
+                  {expected.inherited && ` · ${t('card.inheritedFromProject')}`}
                 </span>
               )}
               <span className="rounded-sm bg-surface-2 px-1 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-tertiary">
-                切分 · {occurrences.length}
+                {t('card.splitCount', { count: occurrences.length })}
               </span>
             </div>
           </div>
@@ -1238,8 +1257,8 @@ function BacklogTaskGroupCard({
               e.stopPropagation();
               onDelete();
             }}
-            aria-label="删除任务"
-            title="移到回收站"
+            aria-label={t('card.delete')}
+            title={t('card.moveToTrash')}
             className="shrink-0 rounded-sm p-1 text-ink-tertiary opacity-0 transition hover:bg-surface-3 hover:text-red-500 group-hover/header:opacity-100 focus-visible:opacity-100"
           >
             <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -1270,6 +1289,7 @@ function BacklogOccurrenceSubRow({
   occurrence: TaskOccurrence;
   onOpen?: () => void;
 }) {
+  const { t } = useTranslation('backlog');
   const title =
     (occurrence.label?.trim() && occurrence.label.trim().length > 0
       ? occurrence.label.trim()
@@ -1297,7 +1317,7 @@ function BacklogOccurrenceSubRow({
       {...attributes}
       {...listeners}
       onClick={onOpen}
-      title="拖到 cycle 格子即排期，点击打开对应切分"
+      title={t('card.occurrenceHint')}
       className={clsx(
         'group flex cursor-grab items-center gap-2 px-3 py-1.5 transition hover:bg-surface-2 active:cursor-grabbing',
         isDragging && 'opacity-60',

@@ -13,6 +13,8 @@
 //      "force reset to remote" flows if needed.
 
 import { decodeDryj } from '@dayrail/db/dryj';
+// Relative import: boot.ts imports this module (see the i18n brief).
+import i18n from '../i18n';
 import { resetLocalData } from './resetLocalData';
 
 const PENDING_IMPORT_KEY = 'dayrail.pending-import';
@@ -59,7 +61,8 @@ export async function importLocalDataFromBytes(
     decodeDryj(bytes);
   } catch (err) {
     throw new Error(
-      `这个文件不是合法的 .dryj 备份：${(err as Error).message}`,
+      i18n.t('shell:import.invalidDryj', { message: (err as Error).message }),
+      { cause: err },
     );
   }
   // Base64-encode for sessionStorage (which only stores strings).

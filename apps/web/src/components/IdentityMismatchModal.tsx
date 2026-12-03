@@ -24,6 +24,7 @@
 // main surface in plain language per the ERD §7.10 copy principles.
 
 import { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { syncStore, useSyncStatus } from '@/lib/sync/syncStore';
 import {
   connectDrive,
@@ -45,6 +46,7 @@ export function IdentityMismatchModal() {
 }
 
 function Panel() {
+  const { t } = useTranslation('sync');
   const { pendingIdentityMismatch } = useSyncStatus();
   const [busy, setBusy] = useState<'repick' | 'switch' | 'defer' | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
@@ -119,23 +121,29 @@ function Panel() {
         <div className="flex flex-col gap-4 px-5 py-5">
           <div className="flex flex-col gap-2">
             <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              登录的账号
+              {t('identity.overline')}
             </span>
-            <p className="text-base text-ink-primary">
-              登录的账号不太对吗？
-            </p>
+            <p className="text-base text-ink-primary">{t('identity.title')}</p>
             <div className="flex flex-col gap-1 rounded-md bg-surface-1 px-3 py-2 text-xs text-ink-secondary">
               <span>
-                之前用的是{' '}
-                <strong className="font-mono text-ink-primary">
-                  {stored}
-                </strong>
+                <Trans
+                  t={t}
+                  i18nKey="identity.previous"
+                  values={{ email: stored }}
+                  components={{
+                    strong: <strong className="font-mono text-ink-primary" />,
+                  }}
+                />
               </span>
               <span>
-                现在登录的是{' '}
-                <strong className="font-mono text-ink-primary">
-                  {current}
-                </strong>
+                <Trans
+                  t={t}
+                  i18nKey="identity.current"
+                  values={{ email: current }}
+                  components={{
+                    strong: <strong className="font-mono text-ink-primary" />,
+                  }}
+                />
               </span>
             </div>
           </div>
@@ -151,7 +159,7 @@ function Panel() {
               disabled={busy !== null}
               className="rounded-md bg-cta px-3 py-2 text-sm font-medium text-cta-ink transition hover:bg-cta-hover disabled:opacity-50"
             >
-              {busy === 'repick' ? '正在打开账号选择…' : '让我重选账号'}
+              {busy === 'repick' ? t('identity.repicking') : t('identity.repick')}
             </button>
             <button
               type="button"
@@ -159,7 +167,7 @@ function Panel() {
               disabled={busy !== null}
               className="rounded-md bg-surface-2 px-3 py-2 text-sm text-ink-primary transition hover:bg-surface-3 disabled:opacity-50"
             >
-              {busy === 'switch' ? '正在切换…' : '确实要换到这个账号'}
+              {busy === 'switch' ? t('switching') : t('identity.switch')}
             </button>
             <button
               type="button"
@@ -167,7 +175,7 @@ function Panel() {
               disabled={busy !== null}
               className="rounded-md px-3 py-2 text-sm text-ink-secondary transition hover:text-ink-primary disabled:opacity-50"
             >
-              稍后再说 · 这次先用着
+              {t('identity.defer')}
             </button>
           </div>
 
@@ -177,17 +185,11 @@ function Panel() {
               onClick={() => setShowDetail((v) => !v)}
               className="self-start text-2xs text-ink-tertiary transition hover:text-ink-secondary"
             >
-              {showDetail
-                ? '收起说明 ⌃'
-                : '不确定？看看会发生什么 ⌄'}
+              {showDetail ? t('hideDetail') : t('identity.showDetail')}
             </button>
             {showDetail ? (
               <p className="text-2xs leading-relaxed text-ink-tertiary">
-                之前的备份会留在原账号里 ·
-                这台设备从此连到新账号 ·
-                两边账号的数据不会自动合并。
-                如果只是刚才点错了，「让我重选账号」
-                会再让你挑一次。
+                {t('identity.detail')}
               </p>
             ) : null}
           </div>

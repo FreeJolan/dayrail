@@ -1,1 +1,189 @@
-{}
+{
+  "close": "关闭",
+  "cancel": "取消",
+  "tryAgain": "再试一次",
+  "switching": "正在切换…",
+  "hideDetail": "收起说明 ⌃",
+  "anotherDevice": "另一台设备",
+  "pulling": "正在拉取最新数据…",
+  "ago": {
+    "justNow": "刚才",
+    "minutes": "{count} 分钟前",
+    "hours": "{count} 小时前",
+    "days": "{count} 天前"
+  },
+  "remoteAhead": {
+    "pull": "拉取最新",
+    "later": "稍后处理（仅本次）",
+    "crdtNote": "v0.7 用 Yjs CRDT 自动合并，本地未推送的改动也会保留。"
+  },
+  "bootGate": {
+    "applyingNote": "完成后会无刷新地回到主界面。",
+    "probing": "正在同步…",
+    "remoteUpdated": "云端有更新",
+    "lastEdited": "云端最近编辑：<muted>{ago} · {device}</muted>",
+    "remember": "记住我的选择（拉取最新 · 之后启动自动拉，不再询问）",
+    "needsReconnect": "需要重新授权",
+    "offline": "离线 · 使用本地数据",
+    "reconnecting": "正在打开 Google 同意页…",
+    "reconnect": "重新连接 Google Drive",
+    "continueLocal": "继续使用本地",
+    "retry": "重试",
+    "reconnectFailed": "重新连接失败：{message}",
+    "reason": {
+      "notConnected": "尚未连接 Google Drive，按本地数据启动。",
+      "timeout": "同步探测超时（网络抖动或 Drive 慢响应）。可继续使用本地，顶栏会标记未同步。",
+      "failed": "同步探测失败：{reason}"
+    }
+  },
+  "runtimeDialog": {
+    "title": "云端有新改动",
+    "body": "检测到云端在你离开期间被另一台设备更新过：<muted> {ago} · {device}</muted>"
+  },
+  "backup": {
+    "exportTitle": "导出 .dryj 快照",
+    "downloadTitle": "下载本地快照"
+  },
+  "auth": {
+    "reauthNeeded": "Google Drive 需要重新授权，请点「重新连接」继续同步。",
+    "clientIdMissing": "未配置 VITE_GOOGLE_OAUTH_CLIENT_ID — 请按 README \"Google Drive 同步\" 章节获取 OAuth Client ID 并填进 .env",
+    "failed": "Google 授权失败：{detail}",
+    "tokenIncomplete": "Google 返回的 token 不完整",
+    "popupClosed": "Google 同意页被关闭，未完成授权",
+    "popupBlocked": "Google Drive 授权已过期或被浏览器限制静默刷新（这是预期行为，点 重新连接 重新授权）",
+    "incomplete": "Google 授权未完成：{detail}"
+  },
+  "pushGuard": {
+    "header": "⚠️ 本地比上次推送少了很多内容：",
+    "templates": "模板",
+    "tasks": "任务",
+    "reflections": "反思",
+    "lines": "列表 (Lines)",
+    "lastPush": "（上次推送：{time}）",
+    "overwrite": "继续推送会用当前本地覆盖云端。如果是升级 / 重装 / 异常重启后看到这个，\n建议取消，先在 Settings → 同步 →「从快照导入」恢复一份 .dryj 备份再推。",
+    "confirm": "继续推送？取消会保留本地，不动云端。"
+  },
+  "errors": {
+    "forcePushFailed": "强制推送失败",
+    "pullFailed": "拉取失败",
+    "probeTimeout": "同步探测超时",
+    "replaceFailed": "替换本地失败",
+    "identityMismatch": "当前登录的 Google 账号与本设备绑定的账号不一致，已暂停拉取"
+  },
+  "conflict": {
+    "demoTitle": "冲突 UI 预览（演示 · 不会触动真数据）",
+    "title": "同步冲突 · v1.0 smart diff",
+    "demoBody": "这是 dev-only 测试入口合成的 <strong>{count}</strong> 个假冲突，用来预览真冲突时的交互。",
+    "body": "检测到 <strong>{count}</strong> 个字段在本地和云端被同时改成了不同值。请逐项选择保留哪边。",
+    "demoHint": "点「应用并推送」会直接关掉这个面板 · 不写 Y.Doc · 不动 lastPulled · 不推 Drive。",
+    "hint": "默认保留云端（更安全）· 选完后点「应用并推送」会把你的选择合并到本地，并把合并结果推到 Drive。",
+    "useAllLocal": "全部用本地",
+    "useAllRemote": "全部用云端",
+    "field": "字段",
+    "localValue": "本地值",
+    "remoteValue": "云端值",
+    "wholeEntity": "（整体）",
+    "applyFailed": "应用失败：{message}",
+    "applying": "应用中…",
+    "apply": "应用并推送",
+    "deleted": "(已删除)",
+    "unset": "(未设置)"
+  },
+  "statusBanner": {
+    "pushFailing": "{count} 个改动没传上去 · {duration}",
+    "pullFailing": "连不上云端 · 这台机器看到的可能不是最新版本",
+    "retrying": "正在重试…",
+    "dismiss": "先关掉"
+  },
+  "reconcile": {
+    "healthyOne": "一切就绪 · {device} 也是 {ago}的版本",
+    "healthyMany": "一切就绪 · 共 {count} 台设备都对得上",
+    "peerStaleOne": "{device} 今天有用，但最新内容可能还没传过来（活动 {activityAgo} · 最后传 {pushAgo}）",
+    "peerStaleMany": "有 {count} 台设备最近活动过但没传完最新内容 · 这里看到的可能不是最新",
+    "offline": "现在连不上 Drive · 显示的是这台机器上保存的版本",
+    "offlineWithLast": "现在连不上 Drive · 显示的是这台机器上保存的版本（最后同步 {ago}）",
+    "dismiss": "知道了"
+  },
+  "identity": {
+    "overline": "登录的账号",
+    "title": "登录的账号不太对吗？",
+    "previous": "之前用的是 <strong>{email}</strong>",
+    "current": "现在登录的是 <strong>{email}</strong>",
+    "repicking": "正在打开账号选择…",
+    "repick": "让我重选账号",
+    "switch": "确实要换到这个账号",
+    "defer": "稍后再说 · 这次先用着",
+    "showDetail": "不确定？看看会发生什么 ⌄",
+    "detail": "之前的备份会留在原账号里 · 这台设备从此连到新账号 · 两边账号的数据不会自动合并。 如果只是刚才点错了，「让我重选账号」 会再让你挑一次。"
+  },
+  "modeRegression": {
+    "overlineSync": "设备同步",
+    "overlineBackup": "云端备份",
+    "title": "跟 Drive 的连接好像断了",
+    "bodySync": "这台设备之前在和 <strong>{email}</strong> 同步，现在看起来连接掉了。 你的本地数据完好，可以随时继续用。",
+    "bodyBackup": "这台设备之前在和 <strong>{email}</strong> 备份，现在看起来连接掉了。 你的本地数据完好，可以随时继续用。",
+    "reconnecting": "正在重新连接…",
+    "reconnect": "重新连一下 Drive",
+    "downgrade": "先不连了，本地用就好",
+    "defer": "稍后再说 · 下次启动再问",
+    "showDetail": "为什么会这样？看看 ⌄",
+    "detail": "常见原因是 OS 缓存被清 / 软件升级重置了一些设置 / OAuth 凭证过期。 数据本身没问题。「重新连一下 Drive」最常解。"
+  },
+  "modeUpgrade": {
+    "message": "另一台设备加入了同步 ·",
+    "hide": "收起 ⌃",
+    "show": "看看会有什么变化 ⌄",
+    "dismiss": "关掉",
+    "detail": "从现在起，你在任意一台设备的改动会自动同步到其它设备。 启动时 DayRail 会检查另一台设备的最近活动， 告诉你这里看到的是不是最新版本。 如果某天两台设备同时改了同一个字段，会弹一个小窗让你挑保留哪边。"
+  },
+  "departure": {
+    "overline": "安全退出",
+    "headline": {
+      "checking": "正在检查你最近的改动…",
+      "syncing": "正在把你最近的改动传上去…",
+      "done": "✓ 都好了",
+      "failed": "有改动没传上去"
+    },
+    "body": {
+      "checking": "一秒钟。",
+      "syncing": "{count} 个改动正在上传 · 别急着关窗口。",
+      "doneNoChanges": "你最近没改东西 · 现在可以关掉了。",
+      "done": "你的改动都已经传上去 · 现在可以关掉这个窗口了。",
+      "failed": "还有 {count} 个改动没传上去 · 网络好像有点问题。可以再试一次，或者先离开 · 下次打开 DayRail 时它会提醒你继续传。"
+    },
+    "leaveAnyway": "先这样，下次开机继续传",
+    "done": "好，可以关了",
+    "uploading": "正在上传…",
+    "checking": "正在检查…"
+  },
+  "pendingDeparture": {
+    "message": "上次离开时有 <strong>{count}</strong> 个改动还没传上去 · 现在试一下吗？",
+    "uploading": "正在传…",
+    "upload": "现在传一下",
+    "ignore": "先放着"
+  },
+  "upgrade": {
+    "promptTitle": "升级前备份？",
+    "promptBody1": "新版本已就绪。是否在升级前先把当前数据导出一份到本地？",
+    "promptBody2": "数据本就保存在浏览器中，备份是额外的一份保险。",
+    "remember": "记住我的选择",
+    "rememberHint": "（之后可在「设置 · 关于」中改回）",
+    "updateOnly": "直接升级",
+    "backingUp": "正在备份…",
+    "backupAndUpdate": "备份并升级",
+    "ready": "新版本已就绪 · 刷新后立即生效",
+    "updateNow": "立即更新",
+    "later": "稍后",
+    "offlineReady": "已可离线使用",
+    "installingAria": "正在更新 DayRail",
+    "downloading": "正在下载新版本",
+    "preparing": "正在准备更新…",
+    "preparingShort": "准备中…",
+    "restartHint": "完成后将自动重启 DayRail",
+    "backupFailed": "备份失败，已取消升级",
+    "backedUp": "已备份到 <mono>{filename}</mono> · 即将升级…"
+  },
+  "importToast": {
+    "restored": "✓ 已从快照恢复"
+  }
+}

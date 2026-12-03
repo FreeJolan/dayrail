@@ -1,7 +1,8 @@
 // i18n must initialise before any module renders or throws UI text.
-import './i18n';
+import i18n from './i18n';
 import React, { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
+import { StoreError } from '@dayrail/core';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { boot } from './boot';
@@ -116,7 +117,7 @@ function BootError({ error }: { error: Error }) {
             </span>
             <p className="break-words text-sm text-ink-primary">
               <span className="font-mono text-ink-secondary">{error.name}: </span>
-              {error.message}
+              {describeBootError(error)}
             </p>
           </div>
           <button
@@ -195,4 +196,16 @@ function BootError({ error }: { error: Error }) {
       </section>
     </div>
   );
+}
+
+/** Core errors carry a code and English text for logs; show the
+ *  translated message where we know the code. */
+function describeBootError(error: Error): string {
+  if (error instanceof StoreError && error.code === 'state-file-undecodable') {
+    const { reason = '', quarantinedAs } = error.params;
+    return quarantinedAs
+      ? i18n.t('shell:coreError.stateFileUndecodableQuarantined', { reason, file: quarantinedAs })
+      : i18n.t('shell:coreError.stateFileUndecodableNotQuarantined', { reason });
+  }
+  return error.message;
 }

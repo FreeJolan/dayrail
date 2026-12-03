@@ -17,6 +17,8 @@ import {
   type Task,
   type TaskOccurrence,
 } from '@dayrail/core';
+import i18n from '../i18n';
+import { lineDisplayName } from '../i18n/lineName';
 
 // ============ Markdown · reflections ============
 
@@ -29,11 +31,16 @@ export function formatReflectionsAsMarkdown(state: DayRailState): string {
     .filter((r) => r.content && r.content.trim().length > 0)
     .sort((a, b) => b.date.localeCompare(a.date));
 
+  // Headings follow the UI language at export time; the bodies are the
+  // user's own words and are copied verbatim.
   const lines: string[] = [];
-  lines.push('# DayRail 反思导出');
+  lines.push(`# ${i18n.t('shell:export.reflectionsTitle')}`);
   lines.push('');
   lines.push(
-    `> 导出于 ${new Date().toISOString()} · 共 ${entries.length} 条反思`,
+    `> ${i18n.t('shell:export.reflectionsMeta', {
+      at: new Date().toISOString(),
+      count: entries.length,
+    })}`,
   );
   lines.push('');
   for (const r of entries) {
@@ -58,7 +65,7 @@ export function formatReflectionsAsMarkdown(state: DayRailState): string {
 export function formatTasksAsCsv(state: DayRailState): string {
   const lineName = (lineId: string): string => {
     const line = state.lines[lineId];
-    return line?.name ?? lineId;
+    return line ? lineDisplayName(line) : lineId;
   };
 
   const headers = [
@@ -329,7 +336,7 @@ export async function saveTextToUserPath(
   if (isTauriRuntime()) {
     const { save } = await import('@tauri-apps/plugin-dialog');
     const dest = await save({
-      title: '导出',
+      title: i18n.t('shell:export.saveDialogTitle'),
       defaultPath: defaultFilename,
       filters: [{ name: filterName, extensions: [filterExt] }],
     });

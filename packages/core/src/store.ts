@@ -134,6 +134,34 @@ import { detectReschedule } from './reschedule';
 import { detectUnschedule } from './unschedule';
 import type { ReschedulePayload, UnschedulePayload, ShiftType } from './types';
 
+// ============ User-facing store errors ============
+
+/** Store failures the UI shows to the user. Core can't reach the web
+ *  i18n layer, so the UI renders its own localized copy from `code` +
+ *  `params`; `message` stays English, for logs and as a fallback.
+ *
+ *  - `state-file-undecodable` — hydrate couldn't decode the local .dryj.
+ *    params: `reason`; `quarantinedAs` when the original was renamed aside.
+ *  - `adhoc-delete-task-backed` — deleteAdhocEvent on a task-backed event. */
+export type StoreErrorCode = 'state-file-undecodable' | 'adhoc-delete-task-backed';
+
+export class StoreError extends Error {
+  readonly code: StoreErrorCode;
+  readonly params: Readonly<Record<string, string>>;
+
+  constructor(
+    code: StoreErrorCode,
+    message: string,
+    params: Record<string, string> = {},
+    options?: { cause?: unknown },
+  ) {
+    super(message, options);
+    this.name = 'StoreError';
+    this.code = code;
+    this.params = params;
+  }
+}
+
 // ============ EditSession (preserved from legacy session.ts) ============
 
 /** Edit Session record (ERD §5.3.1). v0.7 sessions live in zustand
@@ -742,13 +770,20 @@ async function hydrateImpl(): Promise<void> {
         console.error('[store] failed to quarantine corrupt state file:', qErr);
       }
       const reason = err instanceof Error ? err.message : String(err);
+      // English for logs; the UI localizes from the StoreError code.
+      // Keep ".dryj" in it — BootError's corruption hint matches on it.
       const message =
-        `本地数据文件（.dryj）无法解码：${reason}` +
+        `The local data file (.dryj) could not be decoded: ${reason}` +
         (quarantined
-          ? ` —— 原文件已原样保全为 ${quarantined}，未被覆盖。`
-          : ' —— 且未能将原文件改名隔离；已停用自动保存，原字节不会被覆盖。');
+          ? ` — the original file was preserved as ${quarantined} and has not been overwritten.`
+          : ' — the original file could not be renamed aside; autosave is disabled, so the original bytes will not be overwritten.');
       useStore.setState((prev) => ({ ...prev, ready: false, error: message }));
-      throw new Error(message, { cause: err });
+      throw new StoreError(
+        'state-file-undecodable',
+        message,
+        { reason, ...(quarantined ? { quarantinedAs: quarantined } : {}) },
+        { cause: err },
+      );
     }
   }
   // 2. Attach the document-wide observer so subsequent transacts
@@ -2112,8 +2147,9 @@ export const useStore = create<DayRailStore>()((_set, get) => ({
     if (!(existing instanceof Y.Map)) return;
     const ad = existing as YMap<unknown>;
     if (ad.get('taskId')) {
-      throw new Error(
-        '不能直接删除绑定 Task 的 Ad-hoc 事件 —— 去 Tasks 视图把任务移出自由时间排期。',
+      throw new StoreError(
+        'adhoc-delete-task-backed',
+        "Can't delete an ad-hoc event that is bound to a task — move the task off its free-time slot in Tasks.",
       );
     }
     if (ad.get('status') === 'deleted') return;

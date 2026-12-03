@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Copy,
   MoreHorizontal,
@@ -58,6 +59,7 @@ import {
 // - Gap chips between adjacent Rails; dashed `+ Add Rail` tail row.
 
 export function TemplateEditor() {
+  const { t } = useTranslation('templates');
   const { templateKey } = useParams<{ templateKey?: string }>();
   const navigate = useNavigate();
   const templatesMap = useStore((s) => s.templates);
@@ -207,10 +209,7 @@ export function TemplateEditor() {
     const railName = state.rails[id]?.name ?? id;
     if (affected.length > 0) {
       const ok = window.confirm(
-        `删除 rail「${railName}」?\n` +
-          `· ${affected.length} 个未开始的 habit auto-task 会被清理\n` +
-          `· 已完成/跳过/归档的保留\n` +
-          `继续?`,
+        t('editor.deleteRailConfirm', { name: railName, count: affected.length }),
       );
       if (!ok) return;
     }
@@ -226,7 +225,7 @@ export function TemplateEditor() {
     const dup: Rail = {
       ...source,
       id: `${source.id}-dup-${Date.now()}`,
-      name: `${source.name} · 副本`,
+      name: t('copyName', { name: source.name }),
     };
     void createRailAction(dup, sessionId ?? undefined, effectiveFrom);
   };
@@ -244,7 +243,7 @@ export function TemplateEditor() {
 
   const resetToDefault = () => {
     if (!currentTemplate.builtIn) return;
-    window.alert('重置到默认 —— v0.3 衔接。当前走 ⤺ 撤销本次编辑 回到 session baseline。');
+    window.alert(t('editor.resetAlert'));
   };
 
   const createBlankTemplate = async (rawName: string) => {
@@ -315,7 +314,10 @@ export function TemplateEditor() {
     });
     if (boundRules.length > 0) {
       window.alert(
-        `无法删除「${currentTemplate.label}」：有 ${boundRules.length} 条 Calendar 规则仍指向它，请先在 Calendar 里改规则。`,
+        t('editor.deleteBlockedByRules', {
+          name: currentTemplate.label,
+          count: boundRules.length,
+        }),
       );
       return;
     }
@@ -332,11 +334,17 @@ export function TemplateEditor() {
     );
     if (liveBoundTasks.length > 0) {
       window.alert(
-        `无法删除「${currentTemplate.label}」：有 ${liveBoundTasks.length} 条任务仍排在它的 Rail 上，请先在 Tasks 里取消排期。`,
+        t('editor.deleteBlockedByTasks', {
+          name: currentTemplate.label,
+          count: liveBoundTasks.length,
+        }),
       );
       return;
     }
-    const msg = `确定删除模板「${currentTemplate.label}」？\n将一并移除它的 ${rails.length} 条 Rail。本次会话内可用「撤销本次编辑」回滚。`;
+    const msg = t('editor.deleteConfirm', {
+      name: currentTemplate.label,
+      count: rails.length,
+    });
     if (!window.confirm(msg)) return;
     await deleteTemplateAction(activeKey, sessionId ?? undefined, effectiveFrom);
     // Hop to another template so the page doesn't try to render the
@@ -353,7 +361,7 @@ export function TemplateEditor() {
     const rail: Rail = {
       id,
       templateKey: activeKey,
-      name: '新 Rail',
+      name: t('editor.newRailName'),
       startMinutes: startMin,
       durationMinutes: endMin - startMin,
       color,
@@ -393,7 +401,7 @@ export function TemplateEditor() {
         onDuplicate={() =>
           setPendingCreate({
             kind: 'duplicate',
-            defaultName: `${currentTemplate.label} · 副本`,
+            defaultName: t('copyName', { name: currentTemplate.label }),
           })
         }
         onDelete={deleteTemplate}
@@ -404,14 +412,20 @@ export function TemplateEditor() {
         templates={templatesForTabs}
         active={activeKey}
         onSelect={setActiveKey}
-        onNew={() => setPendingCreate({ kind: 'blank', defaultName: '新模板' })}
+        onNew={() =>
+          setPendingCreate({ kind: 'blank', defaultName: t('editor.newTemplateName') })
+        }
       />
 
       {pendingCreate && (
         <TemplateNameInput
           key={`${pendingCreate.kind}|${pendingCreate.defaultName}`}
           defaultName={pendingCreate.defaultName}
-          label={pendingCreate.kind === 'duplicate' ? '复制为新模板' : '新建模板'}
+          label={
+            pendingCreate.kind === 'duplicate'
+              ? t('editor.duplicateAsNew')
+              : t('newTemplate')
+          }
           onSubmit={(name) => {
             const pc = pendingCreate;
             setPendingCreate(null);
@@ -549,6 +563,7 @@ function TemplateNameInput({
   onSubmit: (name: string) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('templates');
   const [draft, setDraft] = useState(defaultName);
   const ime = useIme();
   return (
@@ -574,7 +589,7 @@ function TemplateNameInput({
             onCancel();
           }
         }}
-        placeholder="模板名后回车"
+        placeholder={t('editor.namePlaceholder')}
         className="h-8 w-64 rounded-md border border-hairline/60 bg-surface-0 px-2.5 text-sm text-ink-primary outline-none placeholder:text-ink-tertiary focus:border-ink-secondary"
       />
     </div>
@@ -598,6 +613,7 @@ function TopBar({
   onDelete: () => void;
   onChangeColor: (next: SampleTemplate['color']) => void;
 }) {
+  const { t } = useTranslation('templates');
   const canUndo = changeCount > 0;
   return (
     <header className="sticky top-0 z-40 -mx-10 flex h-[52px] items-center justify-between gap-4 bg-surface-0 px-10 xl:-mx-14 xl:px-14">
@@ -621,13 +637,13 @@ function TopBar({
               type="button"
               aria-label="Template menu"
               className="rounded-sm p-1 text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary data-[state=open]:bg-surface-2 data-[state=open]:text-ink-primary"
-              title="模板操作"
+              title={t('menu.title')}
             >
               <MoreHorizontal className="h-4 w-4" strokeWidth={1.8} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-[220px]">
-            <DropdownMenuLabel>本次会话</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('menu.session')}</DropdownMenuLabel>
             <DropdownMenuItem
               disabled={!canUndo}
               onSelect={onUndoSession}
@@ -636,15 +652,15 @@ function TopBar({
                 className="h-3.5 w-3.5 text-ink-tertiary"
                 strokeWidth={1.8}
               />
-              <span className="flex-1">撤销本次编辑</span>
+              <span className="flex-1">{t('menu.undo')}</span>
               <span className="font-mono text-2xs text-ink-tertiary">
-                {canUndo ? `${changeCount} 处` : '无改动'}
+                {canUndo ? t('menu.changes', { count: changeCount }) : t('menu.noChanges')}
               </span>
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
 
-            <DropdownMenuLabel>模板</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('menu.template')}</DropdownMenuLabel>
             <DropdownMenuItem
               disabled={!template.builtIn}
               onSelect={onReset}
@@ -653,10 +669,10 @@ function TopBar({
                 className="h-3.5 w-3.5 text-ink-tertiary"
                 strokeWidth={1.8}
               />
-              <span className="flex-1">重置到默认</span>
+              <span className="flex-1">{t('menu.reset')}</span>
               {!template.builtIn && (
                 <span className="font-mono text-2xs text-ink-tertiary">
-                  仅内置
+                  {t('menu.builtInOnly')}
                 </span>
               )}
             </DropdownMenuItem>
@@ -665,7 +681,7 @@ function TopBar({
                 className="h-3.5 w-3.5 text-ink-tertiary"
                 strokeWidth={1.8}
               />
-              <span className="flex-1">复制新建</span>
+              <span className="flex-1">{t('menu.duplicate')}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={template.builtIn}
@@ -676,10 +692,10 @@ function TopBar({
                 className="h-3.5 w-3.5 text-ink-tertiary"
                 strokeWidth={1.8}
               />
-              <span className="flex-1">删除此模板</span>
+              <span className="flex-1">{t('menu.delete')}</span>
               {template.builtIn && (
                 <span className="font-mono text-2xs text-ink-tertiary">
-                  内置禁删
+                  {t('menu.builtInLocked')}
                 </span>
               )}
             </DropdownMenuItem>
@@ -691,6 +707,7 @@ function TopBar({
 }
 
 function AddRailRow({ onAdd }: { onAdd: () => void }) {
+  const { t } = useTranslation('templates');
   return (
     <button
       type="button"
@@ -698,7 +715,7 @@ function AddRailRow({ onAdd }: { onAdd: () => void }) {
       className="mt-1 flex items-center justify-center gap-2 rounded-md border border-dashed border-ink-tertiary/40 bg-transparent px-4 py-3 text-sm text-ink-tertiary transition hover:border-ink-secondary hover:bg-surface-1 hover:text-ink-secondary"
     >
       <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-      添加 Rail
+      {t('editor.addRail')}
     </button>
   );
 }

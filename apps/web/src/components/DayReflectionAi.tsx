@@ -16,8 +16,8 @@
 //
 // Cache target: `DailyReflection.lastAiObservation` (LWW, single field
 // per ERD §6.6.2 — "retap overwrites; no history array").
-// AI 输出语言: hardcoded zh-CN for v0.8.2 (Settings → 高级 → AI 输出语言
-// is mocked; v0.8.3+ wires it through).
+// AI output language: resolved at call time from Settings → AI output
+// language (`aiOutputLocale()`).
 
 import { useCallback, useMemo } from 'react';
 import {
@@ -44,7 +44,9 @@ import {
   AiObservationCard,
   type PreparedAiCall,
 } from '@/components/AiObservationCard';
-import { aiOutputLocale } from '@/i18n';
+import { useTranslation } from 'react-i18next';
+import i18n, { aiDatasetLanguage, aiOutputLocale } from '@/i18n';
+import { formatIsoDate } from '@/i18n/format';
 
 const BASELINE_WINDOW_DAYS = 7;
 
@@ -54,6 +56,7 @@ export interface DayReflectionAiProps {
 }
 
 export function DayReflectionAi({ date }: DayReflectionAiProps) {
+  const { t } = useTranslation('ai');
   const aiEnabled = useStore((s) => s.userProfile?.aiEnabled === true);
   const reflection = useStore((s) => selectReflection(s, date));
   const setDailyReflectionAiObservation = useStore(
@@ -67,6 +70,7 @@ export function DayReflectionAi({ date }: DayReflectionAiProps) {
       enabledHolidayRegions:
         state.userProfile?.enabledHolidayRegions ?? [],
       userDayNotes: state.userDayNotes,
+      uiLocale: aiDatasetLanguage(),
     });
 
     // ----- Shift tag index (taskId → most-recent shift's tags) -----
@@ -132,11 +136,15 @@ export function DayReflectionAi({ date }: DayReflectionAiProps) {
 
     const taskCount = completed.length + deferred.length + pendingLines.length;
     const reflectionLen = reflectionContent.length;
-    const bgSegment = background.trim().length > 0 ? '含背景' : '无背景';
-    const baselineSegment = baseline
-      ? `7 天基线 ${baseline.daysObserved} 天数据`
-      : '无 7 天基线';
-    const promptDescription = `${bgSegment} · 当天 ${taskCount} 个任务 · ${reflectionLen} 字 reflection · ${baselineSegment}`;
+    // Confirm-step summary, in the UI language at click time.
+    const promptDescription = [
+      i18n.t(background.trim().length > 0 ? 'ai:payload.withBackground' : 'ai:payload.noBackground'),
+      i18n.t('ai:payload.dayTasks', { count: taskCount }),
+      i18n.t('ai:payload.reflectionChars', { count: reflectionLen }),
+      baseline
+        ? i18n.t('ai:payload.baseline', { days: baseline.daysObserved })
+        : i18n.t('ai:payload.noBaseline'),
+    ].join(' · ');
 
     return { messages, tokensEstimate, promptDescription };
   }, [date, reflection?.content]);
@@ -168,7 +176,7 @@ export function DayReflectionAi({ date }: DayReflectionAiProps) {
   if (!reflectionWritten) {
     return (
       <p className="text-2xs italic text-ink-tertiary">
-        ✨ 写完反思后，可以让 AI 帮你看看（基于你的反思和这天的数据）。
+        {t('day.hint')}
       </p>
     );
   }
@@ -179,7 +187,7 @@ export function DayReflectionAi({ date }: DayReflectionAiProps) {
       cached={cardCached}
       prepareCall={prepareCall}
       onCommit={handleCommit}
-      scopeLabel={`今日 · ${date}`}
+      scopeLabel={t('scope.day', { date })}
     />
   );
 }
@@ -344,14 +352,11 @@ function formatTimeWindow(start: string, end: string): string | undefined {
   return `${start}–${end}`;
 }
 
+/** Model-facing weekday, bilingual on purpose ("Thu · 周四") so the
+ *  prompt reads the same whatever the UI or output language. */
 function weekdayLabel(iso: string): string | undefined {
-  const [y, m, d] = iso.split('-').map((n) => Number.parseInt(n, 10));
-  if (!y || !m || !d) return undefined;
-  const date = new Date(y, m - 1, d);
-  const en = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()];
-  const zh = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][
-    date.getDay()
-  ];
-  if (!en || !zh) return undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined;
+  const en = formatIsoDate(iso, { weekday: 'short' }, 'en-US');
+  const zh = formatIsoDate(iso, { weekday: 'short' }, 'zh-CN');
   return `${en} · ${zh}`;
 }

@@ -11,6 +11,7 @@
 // can be visible simultaneously when applicable.
 
 import { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useSyncStatus } from '@/lib/sync/syncStore';
 import {
   getPendingDeparture,
@@ -19,6 +20,7 @@ import {
 import { runManualSync } from '@/lib/sync/syncController';
 
 export function PendingDepartureBanner() {
+  const { t } = useTranslation('sync');
   // syncStatus subscription so push success (which clears the marker)
   // triggers re-render.
   const status = useSyncStatus();
@@ -58,8 +60,12 @@ export function PendingDepartureBanner() {
         ⏪
       </span>
       <span className="flex-1">
-        上次离开时有 <strong>{pending.count}</strong>{' '}
-        个改动还没传上去 · 现在试一下吗？
+        <Trans
+          t={t}
+          i18nKey="pendingDeparture.message"
+          values={{ count: pending.count }}
+          components={{ strong: <strong /> }}
+        />
       </span>
       <button
         type="button"
@@ -67,14 +73,14 @@ export function PendingDepartureBanner() {
         disabled={retrying}
         className="rounded-md bg-surface-1 px-2.5 py-1 text-2xs font-medium text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary disabled:opacity-50"
       >
-        {retrying ? '正在传…' : '现在传一下'}
+        {retrying ? t('pendingDeparture.uploading') : t('pendingDeparture.upload')}
       </button>
       <button
         type="button"
         onClick={onIgnore}
         className="rounded-md px-2.5 py-1 text-2xs text-ink-tertiary transition hover:text-ink-secondary"
       >
-        先放着
+        {t('pendingDeparture.ignore')}
       </button>
     </div>
   );

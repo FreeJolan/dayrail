@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Trans, useTranslation } from 'react-i18next';
 import { clsx } from 'clsx';
 import {
   ChevronLeft,
@@ -28,6 +29,11 @@ import {
   type PhaseBand,
 } from './reviewFromStore';
 import { toIsoDate } from './cycleFromStore';
+import { cycleNumberOfMonday } from './cycleNotation';
+import i18n, { useIntlLocale } from '@/i18n';
+import { formatDate, formatDateRange, formatIsoDate, isoDateToLocal } from '@/i18n/format';
+import { lineDisplayName } from '@/i18n/lineName';
+import { weekdayName } from '@/components/CalendarDayCell';
 
 // ERD §5.8 F2 Review: per-scope top-to-bottom waterfall.
 //   title → rhythm heatmap → Top-5 Shift tags → Ad-hoc hint → AI cards
@@ -65,6 +71,8 @@ export function Review() {
     anchor?: string;
   }>();
   const navigate = useNavigate();
+  const { t } = useTranslation('review');
+  const locale = useIntlLocale();
   const scope: Scope = isScope(scopeParam) ? scopeParam : 'cycle';
   const anchor = useMemo(
     () => parseAnchor(anchorParam) ?? new Date(),
@@ -170,9 +178,10 @@ export function Review() {
     ],
   );
 
+  // `locale` is a dep: the period label is formatted in the UI language.
   const data = useMemo<ReviewScopeData>(
-    () => computeReviewData(stateSlice, scope, anchor, habitLineId),
-    [stateSlice, scope, anchor, habitLineId],
+    () => computeReviewData(stateSlice, scope, anchor, habitLineId, locale),
+    [stateSlice, scope, anchor, habitLineId, locale],
   );
 
   // Previous period — lets the header show "62% this cycle · +5pt vs
@@ -180,8 +189,8 @@ export function Review() {
   // the rest of the deriveReviewData output on the floor.
   const prevData = useMemo<ReviewScopeData>(() => {
     const prevAnchor = shiftAnchorDate(anchor, scope, -1);
-    return computeReviewData(stateSlice, scope, prevAnchor, habitLineId);
-  }, [stateSlice, scope, anchor, habitLineId]);
+    return computeReviewData(stateSlice, scope, prevAnchor, habitLineId, locale);
+  }, [stateSlice, scope, anchor, habitLineId, locale]);
 
   const phaseBands = useMemo<PhaseBand[]>(() => {
     if (!habitLineId) return [];
@@ -221,7 +230,7 @@ export function Review() {
         {scope === 'day' ? (
           <ReflectionCard
             date={toIsoDate(anchor)}
-            title="Daily Reflection · 今日复盘"
+            title={t('dayReflectionTitle')}
           />
         ) : (
           <>
@@ -256,12 +265,13 @@ function computeReviewData(
   scope: Scope,
   anchor: Date,
   habitLineId: string | undefined,
+  locale: string,
 ): ReviewScopeData {
   if (scope === 'day') {
     const date = toIsoDate(anchor);
     return deriveReviewData(stateSlice, {
       scope,
-      label: formatDayLabel(anchor),
+      label: formatDayLabel(anchor, locale),
       dates: [date],
       ...(habitLineId && { habitLineId }),
     });
@@ -270,7 +280,7 @@ function computeReviewData(
     const dates = cycleDatesFor(anchor);
     return deriveReviewData(stateSlice, {
       scope,
-      label: formatCycleLabel(dates[0]!, dates[6]!),
+      label: formatCycleLabel(dates[0]!, locale),
       dates,
       ...(habitLineId && { habitLineId }),
     });
@@ -278,7 +288,7 @@ function computeReviewData(
   const dates = monthDatesFor(anchor.getFullYear(), anchor.getMonth() + 1);
   return deriveReviewData(stateSlice, {
     scope,
-    label: formatMonthLabel(anchor),
+    label: formatMonthLabel(anchor, locale),
     dates,
     ...(habitLineId && { habitLineId }),
   });
@@ -292,25 +302,27 @@ function shiftAnchorDate(anchor: Date, scope: Scope, delta: number): Date {
   return next;
 }
 
-function formatDayLabel(d: Date): string {
-  return d.toLocaleDateString('en-US', {
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
+function formatDayLabel(d: Date, locale: string): string {
+  return formatDate(
+    d,
+    { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' },
+    locale,
+  );
+}
+
+/** ERD §9.7 Review scope: "Apr 2026 · Cycle 1" / "2026年4月 · 第 1 周期".
+ *  The month is pinned to the Cycle's startDate (Monday); the ordinal is
+ *  the §9.7 C-number, never an ISO week. */
+function formatCycleLabel(startIso: string, locale: string): string {
+  const monday = isoDateToLocal(startIso);
+  return i18n.t('review:scopeLabel.cycle', {
+    month: formatDate(monday, { year: 'numeric', month: 'short' }, locale),
+    n: cycleNumberOfMonday(monday),
   });
 }
 
-function formatCycleLabel(startIso: string, endIso: string): string {
-  const s = new Date(`${startIso}T00:00:00`);
-  const e = new Date(`${endIso}T00:00:00`);
-  const fmt = (x: Date) =>
-    x.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
-  return `${fmt(s)} – ${fmt(e)}`;
-}
-
-function formatMonthLabel(d: Date): string {
-  return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+function formatMonthLabel(d: Date, locale: string): string {
+  return formatDate(d, { month: 'long', year: 'numeric' }, locale);
 }
 
 function HabitFilterRow({
@@ -322,10 +334,11 @@ function HabitFilterRow({
   value: string | undefined;
   onChange: (next: string | undefined) => void;
 }) {
+  const { t } = useTranslation('review');
   return (
     <div className="hairline-b flex flex-wrap items-center gap-2 -mx-10 px-10 pb-3 xl:-mx-14 xl:px-14">
       <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-        Habit 节奏
+        {t('habitFilter.label')}
       </span>
       <button
         type="button"
@@ -337,7 +350,7 @@ function HabitFilterRow({
             : 'bg-surface-1 text-ink-secondary hover:bg-surface-2 hover:text-ink-primary',
         )}
       >
-        所有 Rail
+        {t('habitFilter.allRails')}
       </button>
       {habits.map((h) => {
         const active = value === h.id;
@@ -353,7 +366,7 @@ function HabitFilterRow({
                 : 'bg-surface-1 text-ink-secondary hover:bg-surface-2 hover:text-ink-primary',
             )}
           >
-            {h.name}
+            {lineDisplayName(h)}
           </button>
         );
       })}
@@ -430,6 +443,21 @@ function PeriodPager({
   onNext: () => void;
   onToday: () => void;
 }) {
+  const { t } = useTranslation('review');
+  const locale = useIntlLocale();
+  const first = data.dates[0];
+  const last = data.dates[data.dates.length - 1];
+  // The Cycle label carries the ordinal, not the dates — show the
+  // range alongside so the period stays concrete.
+  const range =
+    data.scope === 'cycle' && first && last
+      ? formatDateRange(
+          isoDateToLocal(first),
+          isoDateToLocal(last),
+          { month: 'short', day: 'numeric' },
+          locale,
+        )
+      : null;
   return (
     <div className="hairline-b sticky top-[52px] z-20 -mx-10 flex h-9 items-center gap-3 bg-surface-0 px-10 xl:-mx-14 xl:px-14">
       <button
@@ -443,6 +471,11 @@ function PeriodPager({
       <span className="font-mono text-sm tabular-nums text-ink-primary">
         {data.label}
       </span>
+      {range && (
+        <span className="font-mono text-xs tabular-nums text-ink-tertiary">
+          {range}
+        </span>
+      )}
       <button
         type="button"
         aria-label="Next period"
@@ -459,16 +492,10 @@ function PeriodPager({
         Today
       </button>
       <span className="ml-2 text-xs text-ink-tertiary">
-        {describeScope(data.scope)}
+        {t(`scopeHint.${data.scope}`)}
       </span>
     </div>
   );
-}
-
-function describeScope(scope: Scope): string {
-  if (scope === 'day') return '当日回放';
-  if (scope === 'cycle') return '本周期节奏';
-  return '本月节奏';
 }
 
 function AdhocHintCard({
@@ -476,6 +503,8 @@ function AdhocHintCard({
 }: {
   hint: NonNullable<ReviewScopeData['adhocHint']>;
 }) {
+  const { t } = useTranslation('review');
+  const locale = useIntlLocale();
   return (
     <section aria-label="Ad-hoc → Template suggestion" className="rounded-md bg-surface-1 p-4">
       <header className="flex items-center gap-2">
@@ -485,30 +514,38 @@ function AdhocHintCard({
         </span>
       </header>
       <p className="mt-2 text-sm text-ink-primary">
-        《{hint.eventName}》连续{' '}
-        <span className="font-mono tabular-nums text-ink-primary">
-          {hint.occurrences}
-        </span>{' '}
-        周出现在 <span className="font-mono">{hint.weekdayLabel}</span>。考虑把它放进模板吗？
+        <Trans
+          t={t}
+          i18nKey="adhocHint.body"
+          values={{
+            name: hint.eventName,
+            count: hint.occurrences,
+            weekday: weekdayName(hint.weekday, 'short', locale),
+          }}
+          components={{
+            num: <span className="font-mono tabular-nums text-ink-primary" />,
+            mono: <span className="font-mono" />,
+          }}
+        />
       </p>
       <div className="mt-3 flex gap-2">
         <button
           type="button"
           className="rounded-sm bg-ink-primary px-2.5 py-1 text-xs font-medium text-surface-0 transition hover:bg-ink-secondary"
         >
-          加入模板
+          {t('adhocHint.addToTemplate')}
         </button>
         <button
           type="button"
           className="rounded-sm px-2.5 py-1 text-xs font-medium text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-secondary"
         >
-          保持 Ad-hoc
+          {t('adhocHint.keepAdhoc')}
         </button>
         <button
           type="button"
           className="rounded-sm px-2.5 py-1 text-xs font-medium text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-secondary"
         >
-          不再提示
+          {t('adhocHint.dismiss')}
         </button>
       </div>
     </section>
@@ -522,6 +559,7 @@ function AdhocHintCard({
 // Aggregating / summarising reflections is intentionally out of scope
 // (deferred to v0.5+); this is just navigation.
 function ReflectionLog({ dates }: { dates: string[] }) {
+  const { t } = useTranslation('review');
   const reflections = useStore((s) => s.reflections);
   const entries = useMemo(() => {
     const out: Array<{ date: string; reflection: DailyReflection }> = [];
@@ -541,7 +579,7 @@ function ReflectionLog({ dates }: { dates: string[] }) {
       <header className="flex items-baseline justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-medium text-ink-primary">
           <NotebookPen className="h-3.5 w-3.5 text-ink-tertiary" strokeWidth={1.8} />
-          复盘记录 · Reflection log
+          {t('reflectionLog.title')}
         </h2>
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
           {entries.length} / {dates.length} days
@@ -549,7 +587,7 @@ function ReflectionLog({ dates }: { dates: string[] }) {
       </header>
       {entries.length === 0 ? (
         <p className="text-xs text-ink-tertiary">
-          本周期未写复盘 —— 在 Today Track 或 Day scope 写一段，将在这里出现。
+          {t('reflectionLog.empty')}
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-hairline/40">
@@ -579,8 +617,10 @@ function ReflectionLogRow({
   date: string;
   reflection: DailyReflection;
 }) {
+  const { t } = useTranslation('review');
+  const locale = useIntlLocale();
   const [expanded, setExpanded] = useState(false);
-  const weekday = WEEKDAY_LABELS[isoWeekday(date)] ?? '';
+  const weekday = formatIsoDate(date, { weekday: 'short' }, locale);
   return (
     <li className="flex flex-col">
       <div className="flex items-baseline gap-3 rounded-sm px-2 py-2 transition hover:bg-surface-1">
@@ -588,7 +628,7 @@ function ReflectionLogRow({
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          aria-label={expanded ? '收起' : '展开'}
+          aria-label={expanded ? t('reflectionLog.collapse') : t('reflectionLog.expand')}
           className="flex items-baseline gap-2 text-left"
         >
           <ChevronRight
@@ -620,14 +660,6 @@ function ReflectionLogRow({
       )}
     </li>
   );
-}
-
-const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-function isoWeekday(iso: string): number {
-  const [y, m, d] = iso.split('-').map((n) => Number.parseInt(n, 10));
-  if (!y || !m || !d) return 0;
-  return new Date(y, m - 1, d).getDay();
 }
 
 function previewLine(markdown: string): string {

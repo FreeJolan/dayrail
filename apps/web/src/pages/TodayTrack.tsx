@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
 import { MoreHorizontal } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   railAtDate,
   resolveEnabledHolidayRegions,
@@ -37,6 +38,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/primitives/DropdownMenu';
 import type { RailColor } from '@/data/sample';
+import { currentLanguage, useIntlLocale } from '@/i18n';
+import { formatDate } from '@/i18n/format';
 
 // Page layout — ERD A/B/C decisions:
 //   • left sidebar nav (provided by App.tsx)
@@ -48,6 +51,7 @@ import type { RailColor } from '@/data/sample';
 const ONLY_WITH_TASKS_STORAGE_KEY = 'dayrail.todayTrack.onlyWithTasks';
 
 export function TodayTrack() {
+  const { t } = useTranslation('today');
   const now = useLiveNow();
   const today = toIsoDate(now.asDate);
 
@@ -69,13 +73,16 @@ export function TodayTrack() {
     () => resolveEnabledHolidayRegions(userProfile),
     [userProfile],
   );
+  useIntlLocale(); // re-render on a language switch
+  const uiLanguage = currentLanguage();
   const externalEvents = useMemo(
     () =>
       selectExternalEventsOn(today, {
         enabledHolidayRegions,
         userDayNotes,
+        uiLocale: uiLanguage,
       }),
-    [today, enabledHolidayRegions, userDayNotes],
+    [today, enabledHolidayRegions, userDayNotes, uiLanguage],
   );
 
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
@@ -272,26 +279,26 @@ export function TodayTrack() {
   // bulk mis-tag.
   const handleResetDay = useCallback(() => {
     const todaysTasks = Object.values(tasks).filter(
-      (t) =>
-        t.slot?.date === today &&
-        t.status !== 'pending' &&
-        t.status !== 'deleted',
+      (task) =>
+        task.slot?.date === today &&
+        task.status !== 'pending' &&
+        task.status !== 'deleted',
     );
     if (todaysTasks.length === 0) {
-      window.alert('今日暂无需要重置的 Rail —— 所有任务都是 pending。');
+      window.alert(t('reset.nothingToReset'));
       return;
     }
-    const msg = `把今日 ${todaysTasks.length} 条已操作的任务重置回 pending？本次重置可通过再次 check-in 撤回。`;
+    const msg = t('reset.confirm', { count: todaysTasks.length });
     if (!window.confirm(msg)) return;
-    for (const t of todaysTasks) {
-      void updateTask(t.id, {
+    for (const task of todaysTasks) {
+      void updateTask(task.id, {
         status: 'pending',
         doneAt: undefined,
         deferredAt: undefined,
         archivedAt: undefined,
       });
     }
-  }, [tasks, today, updateTask]);
+  }, [tasks, today, updateTask, t]);
 
   // Empty-templates branch — fresh install, no Drive snapshot pulled
   // yet, no manual template creation. Replaces the v0.7-era sample
@@ -498,13 +505,10 @@ function PageHeader({
   externalEvents: ExternalEvent[];
   onResetDay: () => void;
 }) {
+  const locale = useIntlLocale();
   const time = `${pad(now.hh)}:${pad(now.mm)}`;
-  const dateStr = now.asDate.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-  const weekday = now.asDate.toLocaleDateString('en-GB', { weekday: 'short' });
+  const dateStr = formatDate(now.asDate, { day: '2-digit', month: 'short', year: 'numeric' }, locale);
+  const weekday = formatDate(now.asDate, { weekday: 'short' }, locale);
   return (
     <header className="flex items-end justify-between gap-6 pt-2">
       <div className="flex flex-col gap-2">
@@ -543,6 +547,7 @@ function PageHeader({
 }
 
 function TodayMenu({ onResetDay }: { onResetDay: () => void }) {
+  const { t } = useTranslation('today');
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -556,7 +561,7 @@ function TodayMenu({ onResetDay }: { onResetDay: () => void }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="w-[200px]">
         <DropdownMenuItem onSelect={onResetDay}>
-          重置今日为模板
+          {t('menu.resetDay')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -615,6 +620,7 @@ function Timeline({
   onTaskUndo: (taskId: string) => void;
   onTaskOpenDetail: (taskId: string) => void;
 }) {
+  const { t } = useTranslation('today');
   const visibleCards = onlyWithTasks
     ? cards.filter((c) => c.tasks.length > 0)
     : cards;
@@ -637,8 +643,8 @@ function Timeline({
             aria-pressed={onlyWithTasks}
             title={
               onlyWithTasks
-                ? '点击 · 显示所有 Rail（含没有 task 的）'
-                : '点击 · 仅显示带 task 的 Rail'
+                ? t('timeline.showAllHint')
+                : t('timeline.onlyWithTasksHint')
             }
             className={clsx(
               'rounded-sm px-2 py-0.5 font-mono text-2xs uppercase tracking-widest transition',
@@ -647,7 +653,7 @@ function Timeline({
                 : 'bg-surface-1 text-ink-tertiary hover:bg-surface-2 hover:text-ink-secondary',
             )}
           >
-            仅显示 Task
+            {t('timeline.onlyWithTasks')}
           </button>
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
             {countLabel}
@@ -657,8 +663,8 @@ function Timeline({
       {visibleCards.length === 0 ? (
         <p className="text-sm text-ink-tertiary">
           {onlyWithTasks && cards.length > 0
-            ? '今日没有带 task 的 Rail · 关掉「仅显示 Task」看全部。'
-            : '今日没有需要显示的 Rail。'}
+            ? t('timeline.emptyFiltered')
+            : t('timeline.empty')}
         </p>
       ) : (
         <ul className="flex flex-col gap-2.5">

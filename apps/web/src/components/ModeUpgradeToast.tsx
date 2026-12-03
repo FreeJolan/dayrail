@@ -12,9 +12,11 @@
 // Folded "看看会有什么变化 ⌄" disclosure for the curious.
 
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { syncStore, useSyncStatus } from '@/lib/sync/syncStore';
 
 export function ModeUpgradeToast() {
+  const { t } = useTranslation('sync');
   const { showModeUpgradeToast } = useSyncStatus();
   const [showDetail, setShowDetail] = useState(false);
   if (!showModeUpgradeToast) return null;
@@ -35,13 +37,13 @@ export function ModeUpgradeToast() {
           ℹ
         </span>
         <span className="flex-1">
-          另一台设备加入了同步 ·{' '}
+          {t('modeUpgrade.message')}{' '}
           <button
             type="button"
             onClick={() => setShowDetail((v) => !v)}
             className="text-ink-secondary underline-offset-2 transition hover:text-ink-primary hover:underline"
           >
-            {showDetail ? '收起 ⌃' : '看看会有什么变化 ⌄'}
+            {showDetail ? t('modeUpgrade.hide') : t('modeUpgrade.show')}
           </button>
         </span>
         <button
@@ -49,15 +51,12 @@ export function ModeUpgradeToast() {
           onClick={onDismiss}
           className="rounded-md px-2.5 py-1 text-2xs text-ink-tertiary transition hover:text-ink-secondary"
         >
-          关掉
+          {t('modeUpgrade.dismiss')}
         </button>
       </div>
       {showDetail ? (
         <p className="text-2xs leading-relaxed text-ink-tertiary">
-          从现在起，你在任意一台设备的改动会自动同步到其它设备。
-          启动时 DayRail 会检查另一台设备的最近活动，
-          告诉你这里看到的是不是最新版本。
-          如果某天两台设备同时改了同一个字段，会弹一个小窗让你挑保留哪边。
+          {t('modeUpgrade.detail')}
         </p>
       ) : null}
     </div>

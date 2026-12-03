@@ -1,1 +1,181 @@
-{}
+{
+  "views": {
+    "archived": "已归档",
+    "trash": "回收站"
+  },
+  "nav": {
+    "title": "任务",
+    "new": "+ 新建",
+    "newProjectPlaceholder": "新建 Project · 名称后回车",
+    "noProjects": "还没有 Project",
+    "newHabitPlaceholder": "新建 Habit · 名称后回车",
+    "noHabits": "还没有 Habit",
+    "namePlaceholder": "名称后回车"
+  },
+  "page": {
+    "purgeConfirm": "永久删除「{title}」？\n这个操作不可撤销。",
+    "emptyTrashConfirm": "清空回收站？将永久删除 {count} 条任务，不可撤销。",
+    "archiveLineConfirm": "归档「{name}」？归档后不在主列表显示；随时可从\"已归档\"恢复。",
+    "emptyTrash": "清空回收站 · {count}",
+    "expected": "预期",
+    "descriptionPlaceholder": "+ 添加描述 · Markdown",
+    "descriptionDialogTitle": "{name} · 描述",
+    "descriptionAria": "Project 描述",
+    "newTaskPlaceholder": "+ 新任务 · Enter"
+  },
+  "header": {
+    "rename": "重命名",
+    "renameHint": "重命名 · 双击标题也行",
+    "taskCount": "{done}<dim>/{total}</dim> 任务"
+  },
+  "lineMenu": {
+    "rename": "重命名",
+    "color": "改色",
+    "archive": "归档"
+  },
+  "filter": {
+    "any": "任意排期",
+    "today": "今日",
+    "thisWeek": "本周",
+    "overdue": "过期未做",
+    "scheduled": "已排期",
+    "unscheduled": "未排期",
+    "searchPlaceholder": "搜索标题 / 备注",
+    "line": "所属",
+    "clear": "清空"
+  },
+  "drawer": {
+    "line": "所属",
+    "title": "标题",
+    "autoTitleHint": "Habit 自动任务的标题由 habit 名统一控制,在 habit 详情页改名",
+    "note": "备注",
+    "notePlaceholder": "+ 添加备注 · Markdown",
+    "noteDialogTitle": "{title} · 备注",
+    "untitled": "任务",
+    "noteAria": "任务备注",
+    "milestone": "里程碑",
+    "milestonePlaceholder": "可选 · 0-100",
+    "milestoneHint": "留空 = 非里程碑任务",
+    "expected": "预期",
+    "schedule": "排期",
+    "scheduleAutoHint": "Habit 绑定决定,去 habit 详情页改节奏",
+    "scheduleSplitHint": "已切分 · 请在上方「切分」区按 occurrence 排期",
+    "change": "修改",
+    "scheduleAction": "排期…",
+    "footerHint": "ESC 关闭 · 失焦自动保存"
+  },
+  "priority": {
+    "label": "优先级",
+    "hint": "仅排序/筛选"
+  },
+  "splits": {
+    "badge": "· 切分 {done}/{total}",
+    "title": "切分",
+    "addFirstPlaceholder": "+ 切分 · 步骤名，或直接填进度数字 0-100 · 回车 (留空也行)",
+    "addMorePlaceholder": "继续加一个 · 名字或进度数字 · Enter",
+    "unscheduled": "未排",
+    "stepPlaceholder": "步骤",
+    "note": "备注",
+    "addNote": "添加备注",
+    "notePlaceholder": "+ 添加备注 · Markdown",
+    "noteDialogTitle": "{title} · 备注",
+    "fallbackTitle": "切分",
+    "noteAria": "切分备注",
+    "clear": "清除",
+    "cancel": "取消",
+    "apply": "应用"
+  },
+  "phases": {
+    "intro": "这条 habit 目前按固定节奏运行。如果你有阶段性目标（比如训练比赛、 分期提量），可以启用 phase 追踪，按时间段记录不同阶段的目标。",
+    "enable": "启用 phase 追踪",
+    "new": "新 phase",
+    "current": "当前",
+    "planned": "计划于 {date}",
+    "started": "起 {date}",
+    "name": "名称",
+    "namePlaceholder": "例：基础期",
+    "goal": "目标",
+    "goalPlaceholder": "可选：例：每周 3 次 30 分钟慢跑",
+    "startDate": "开始日期",
+    "cancel": "取消",
+    "save": "保存"
+  },
+  "list": {
+    "open": "未完成",
+    "allDone": "都搞定了 ✓",
+    "done": "已完成"
+  },
+  "row": {
+    "splitHint": "已切分 · 在任务详情里逐条完成",
+    "restore": "恢复",
+    "restoreHint": "从回收站恢复",
+    "purge": "永久删除",
+    "purgeHint": "永久删除（不可恢复）",
+    "unarchive": "取消归档",
+    "unarchiveHint": "恢复到未完成",
+    "schedule": "排期",
+    "archive": "归档",
+    "archiveHint": "归档（可恢复）",
+    "delete": "删除",
+    "deleteHint": "移到回收站（可恢复）",
+    "more": "更多"
+  },
+  "scheduleInfo": {
+    "unscheduled": "— 未排期"
+  },
+  "empty": {
+    "noMatch": "没有符合条件的任务",
+    "noMatchHint": "清空搜索或切到其它状态过滤看看。",
+    "inbox": {
+      "heading": "随手记是空的",
+      "body": "想到的事情可以先随手丢进来，之后再慢慢归到 Project 或排到某天的 Rail。"
+    },
+    "line": {
+      "heading": "这个 Project 还没任务",
+      "body": "顶部输入框新建，或从随手记把已有的任务拖进来。"
+    },
+    "archived": {
+      "heading": "没有归档的任务",
+      "body": "归档掉的任务会出现在这里。"
+    },
+    "trash": {
+      "heading": "回收站是空的",
+      "body": "删除的任务会进这里，可以恢复或永久删除。"
+    }
+  },
+  "expectedWindow": {
+    "set": "设置预期时间",
+    "inheritedFrom": "来自 {source}",
+    "today": "今天",
+    "thisWeek": "本周",
+    "nextWeek": "下周",
+    "thisMonth": "本月",
+    "nextMonth": "下月",
+    "title": "预期窗口",
+    "hint": "用于安排时提醒，不会自动占用具体日期。",
+    "invalid": "结束日期需要晚于或等于开始日期。",
+    "clearToInherit": "清除，改为沿用 Project",
+    "clear": "清除预期",
+    "save": "保存"
+  },
+  "schedulePopover": {
+    "splitOf": "{title} · 切分",
+    "date": "排到某天",
+    "slot": "时段",
+    "templateByDate": "模板 <name/> · 由日期决定",
+    "noRailsInTemplate": "这个模板下还没有 Rail。去 Template Editor 建一条，或改成\"直接指定时间\"。",
+    "noRails": "还没有 Rail。去 Template Editor 建一条，或改成\"直接指定时间\"。",
+    "unschedule": "取消排期",
+    "cancel": "取消",
+    "confirm": "确认排期",
+    "modeRail": "排到某条 Rail",
+    "modeFree": "直接指定时间"
+  },
+  "rowMenu": {
+    "properties": "属性",
+    "showInCheckin": "在 check-in 条显示",
+    "actions": "操作",
+    "duplicate": "复制 Rail",
+    "delete": "删除 Rail"
+  }
+}

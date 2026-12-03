@@ -72,6 +72,10 @@ import {
   latestTagsForTask,
   useReasonToast,
 } from '@/components/useReasonToast';
+import { Trans, useTranslation } from 'react-i18next';
+import { useIntlLocale } from '@/i18n';
+import { formatIsoDate } from '@/i18n/format';
+import { lineDisplayName } from '@/i18n/lineName';
 
 // ERD §5.5 Tasks view. Chunk E = list + filters + search + task CRUD.
 // Scheduling popover (Chunk F) + Trash hard-delete UX (Chunk G) ship
@@ -237,19 +241,20 @@ function NavTree({
   onCreateProject: (name: string) => void;
   onCreateHabit: (name: string) => void;
 }) {
+  const { t } = useTranslation('tasks');
   return (
     <aside className="sticky top-0 flex h-screen w-[256px] shrink-0 flex-col border-r border-hairline/40 bg-surface-0 px-3 py-6">
       <header className="px-3 pb-4">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
           Tasks
         </span>
-        <h1 className="mt-1 text-lg font-medium text-ink-primary">任务</h1>
+        <h1 className="mt-1 text-lg font-medium text-ink-primary">{t('nav.title')}</h1>
       </header>
 
       {inbox && (
         <NavRow
           icon={<Inbox className="h-4 w-4" strokeWidth={1.6} />}
-          label={inbox.name}
+          label={lineDisplayName(inbox)}
           active={selection.kind === 'inbox'}
           onClick={() => onSelect({ kind: 'inbox' })}
         />
@@ -257,20 +262,20 @@ function NavTree({
 
       <NavGroup
         label="Projects"
-        actionLabel="+ 新建"
+        actionLabel={t('nav.new')}
         onCreate={onCreateProject}
-        createPlaceholder="新建 Project · 名称后回车"
+        createPlaceholder={t('nav.newProjectPlaceholder')}
       >
         {projects.length === 0 ? (
           <p className="px-3 py-1.5 text-xs text-ink-tertiary">
-            还没有 Project
+            {t('nav.noProjects')}
           </p>
         ) : (
           projects.map((line) => (
             <NavRow
               key={line.id}
               icon={<ColorDot color={line.color} />}
-              label={line.name}
+              label={lineDisplayName(line)}
               active={selection.kind === 'line' && selection.lineId === line.id}
               onClick={() => onSelect({ kind: 'line', lineId: line.id })}
             />
@@ -280,20 +285,20 @@ function NavTree({
 
       <NavGroup
         label="Habits"
-        actionLabel="+ 新建"
+        actionLabel={t('nav.new')}
         onCreate={onCreateHabit}
-        createPlaceholder="新建 Habit · 名称后回车"
+        createPlaceholder={t('nav.newHabitPlaceholder')}
       >
         {habits.length === 0 ? (
           <p className="px-3 py-1.5 text-xs text-ink-tertiary">
-            还没有 Habit
+            {t('nav.noHabits')}
           </p>
         ) : (
           habits.map((line) => (
             <NavRow
               key={line.id}
               icon={<ColorDot color={line.color} />}
-              label={line.name}
+              label={lineDisplayName(line)}
               subtitle={currentPhaseByHabitId[line.id]}
               active={
                 selection.kind === 'line' && selection.lineId === line.id
@@ -307,14 +312,14 @@ function NavTree({
       <div className="mt-auto flex flex-col gap-0.5">
         <NavRow
           icon={<Archive className="h-4 w-4" strokeWidth={1.6} />}
-          label="已归档"
+          label={t('views.archived')}
           active={selection.kind === 'archived'}
           onClick={() => onSelect({ kind: 'archived' })}
           dim
         />
         <NavRow
           icon={<Trash2 className="h-4 w-4" strokeWidth={1.6} />}
-          label="回收站"
+          label={t('views.trash')}
           active={selection.kind === 'trash'}
           onClick={() => onSelect({ kind: 'trash' })}
           dim
@@ -340,6 +345,7 @@ function NavGroup({
   createPlaceholder?: string;
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation('tasks');
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState('');
   const ime = useIme();
@@ -382,7 +388,7 @@ function NavGroup({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={cancel}
-          placeholder={createPlaceholder ?? '名称后回车'}
+          placeholder={createPlaceholder ?? t('nav.namePlaceholder')}
           onCompositionStart={ime.onCompositionStart}
           onCompositionEnd={ime.onCompositionEnd}
           onKeyDown={(e) => {
@@ -520,6 +526,7 @@ function MainPanel({
   // Filters in URL (`?q=...&schedule=...`) so bookmarking /
   // sharing a filtered view works. Empty / default values are
   // stripped — clean URL for the common case.
+  const { t } = useTranslation(['tasks', 'common']);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const scheduleParam = searchParams.get('schedule');
@@ -763,14 +770,16 @@ function MainPanel({
     [createTask, selection, tasksMap],
   );
 
+  const titleLine =
+    selection.kind === 'line' ? linesMap[selection.lineId] : undefined;
   const title =
     selection.kind === 'inbox'
-      ? (inbox?.name ?? 'Inbox')
+      ? (inbox ? lineDisplayName(inbox) : t('common:inboxName'))
       : selection.kind === 'line'
-        ? (linesMap[selection.lineId]?.name ?? 'Line')
+        ? (titleLine ? lineDisplayName(titleLine) : 'Line')
         : selection.kind === 'archived'
-          ? '已归档'
-          : '回收站';
+          ? t('views.archived')
+          : t('views.trash');
 
   const overline =
     selection.kind === 'inbox'
@@ -787,11 +796,11 @@ function MainPanel({
 
   const handlePurge = useCallback(
     (task: Task) => {
-      const msg = `永久删除「${task.title}」？\n这个操作不可撤销。`;
+      const msg = t('page.purgeConfirm', { title: task.title });
       if (!window.confirm(msg)) return;
       void purgeTask(task.id);
     },
-    [purgeTask],
+    [purgeTask, t],
   );
 
   const handleEmptyTrash = useCallback(() => {
@@ -799,10 +808,10 @@ function MainPanel({
       (t) => t.status === 'deleted',
     );
     if (deleted.length === 0) return;
-    const msg = `清空回收站？将永久删除 ${deleted.length} 条任务，不可撤销。`;
+    const msg = t('page.emptyTrashConfirm', { count: deleted.length });
     if (!window.confirm(msg)) return;
-    for (const t of deleted) void purgeTask(t.id);
-  }, [purgeTask, tasksMap]);
+    for (const task of deleted) void purgeTask(task.id);
+  }, [purgeTask, tasksMap, t]);
 
   const trashCount = useMemo(
     () =>
@@ -855,14 +864,16 @@ function MainPanel({
 
   const handleArchiveLine = useCallback(() => {
     if (!editableLine) return;
-    const msg = `归档「${editableLine.name}」？归档后不在主列表显示；随时可从"已归档"恢复。`;
+    const msg = t('page.archiveLineConfirm', {
+      name: lineDisplayName(editableLine),
+    });
     if (!window.confirm(msg)) return;
     void updateLine(editableLine.id, {
       status: 'archived',
       archivedAt: Date.now(),
     });
     navigateRoute('/tasks/inbox');
-  }, [editableLine, updateLine, navigateRoute]);
+  }, [editableLine, updateLine, navigateRoute, t]);
 
   const handleChangeLineColor = useCallback(
     (next: RailColor) => {
@@ -895,7 +906,7 @@ function MainPanel({
               className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs text-ink-tertiary transition hover:bg-surface-2 hover:text-red-500"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.6} />
-              清空回收站 · {trashCount}
+              {t('page.emptyTrash', { count: trashCount })}
             </button>
           ) : null
         }
@@ -904,7 +915,7 @@ function MainPanel({
       {!isHabitView && selectedLine && !selectedLine.isDefault && (
         <div className="flex items-center gap-3">
           <span className="shrink-0 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            预期
+            {t('page.expected')}
           </span>
           <ExpectedWindowEditor
             value={projectExpectedWindow(selectedLine) ?? undefined}
@@ -933,14 +944,19 @@ function MainPanel({
           onCommit={(next) =>
             void updateLine(selectedLine.id, { note: next })
           }
-          placeholder="+ 添加描述 · Markdown"
-          dialogTitle={`${selectedLine.name} · 描述`}
-          ariaLabel="Project 描述"
+          placeholder={t('page.descriptionPlaceholder')}
+          dialogTitle={t('page.descriptionDialogTitle', {
+            name: lineDisplayName(selectedLine),
+          })}
+          ariaLabel={t('page.descriptionAria')}
         />
       )}
 
       {!isHabitView && canCreate && (
-        <NewTaskInput onCreate={handleCreate} placeholder="+ 新任务 · Enter" />
+        <NewTaskInput
+          onCreate={handleCreate}
+          placeholder={t('page.newTaskPlaceholder')}
+        />
       )}
 
       {!isHabitView && (
@@ -1087,6 +1103,7 @@ function PageHeader({
   const tasksMap = useStore((s) => s.tasks);
   const taskOccurrencesMap = useStore((s) => s.taskOccurrences);
   const [isRenaming, setIsRenaming] = useState(false);
+  const { t } = useTranslation('tasks');
   const [draftName, setDraftName] = useState(title);
   const ime = useIme();
   // React to external rename requests (from the ⋯ menu item).
@@ -1158,7 +1175,7 @@ function PageHeader({
     <header className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-4">
         <div className="min-w-0">
-          <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
+          <span className="block font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
             {overline}
           </span>
           {isRenaming && canRename ? (
@@ -1180,7 +1197,7 @@ function PageHeader({
                   cancelRename();
                 }
               }}
-              aria-label="重命名"
+              aria-label={t('header.rename')}
               className="mt-1 w-full rounded-sm bg-transparent text-2xl font-medium text-ink-primary outline-none ring-2 ring-cta/40 ring-offset-2 ring-offset-surface-0"
             />
           ) : (
@@ -1197,8 +1214,8 @@ function PageHeader({
                 <button
                   type="button"
                   onClick={() => setIsRenaming(true)}
-                  aria-label="重命名"
-                  title="重命名 · 双击标题也行"
+                  aria-label={t('header.rename')}
+                  title={t('header.renameHint')}
                   className="shrink-0 rounded-sm p-1 text-ink-tertiary opacity-0 transition hover:bg-surface-2 hover:text-ink-primary group-hover:opacity-100 focus-visible:opacity-100"
                 >
                   <Pencil className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -1210,8 +1227,12 @@ function PageHeader({
         <div className="flex items-center gap-4">
           {!hideTaskCount && stats && stats.total > 0 && (
             <span className="font-mono text-sm tabular-nums text-ink-secondary">
-              {stats.done}
-              <span className="text-ink-tertiary">/{stats.total}</span> 任务
+              <Trans
+                t={t}
+                i18nKey="header.taskCount"
+                values={{ done: stats.done, total: stats.total }}
+                components={{ dim: <span className="text-ink-tertiary" /> }}
+              />
             </span>
           )}
           {(onRequestRename || onArchiveLine || onChangeLineColor) && (
@@ -1271,6 +1292,7 @@ function LineActionsMenu({
   onArchive?: () => void;
   onChangeColor?: (next: RailColor) => void;
 }) {
+  const { t } = useTranslation('tasks');
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -1284,12 +1306,12 @@ function LineActionsMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="w-[200px]">
         {onRename && (
-          <DropdownMenuItem onSelect={onRename}>重命名</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onRename}>{t('lineMenu.rename')}</DropdownMenuItem>
         )}
         {onChangeColor && (
           <div className="px-2 py-1.5">
             <span className="mb-1.5 block font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              改色
+              {t('lineMenu.color')}
             </span>
             <div className="grid grid-cols-5 gap-1.5">
               {LINE_COLOR_PALETTE.map((c) => {
@@ -1312,7 +1334,7 @@ function LineActionsMenu({
           </div>
         )}
         {onArchive && (
-          <DropdownMenuItem onSelect={onArchive}>归档</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onArchive}>{t('lineMenu.archive')}</DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -1363,14 +1385,15 @@ function NewTaskInput({
 // Filter chip bar.
 // ------------------------------------------------------------------
 
-const SCHEDULE_CHIPS: Array<{ key: ScheduleFilter; label: string }> = [
-  { key: 'any', label: '任意排期' },
-  { key: 'today', label: '今日' },
-  { key: 'thisWeek', label: '本周' },
-  { key: 'overdue', label: '过期未做' },
-  { key: 'scheduled', label: '已排期' },
-  { key: 'unscheduled', label: '未排期' },
-];
+// Labels are catalog keys, resolved with t() at render.
+const SCHEDULE_CHIPS = [
+  { key: 'any', labelKey: 'filter.any' },
+  { key: 'today', labelKey: 'filter.today' },
+  { key: 'thisWeek', labelKey: 'filter.thisWeek' },
+  { key: 'overdue', labelKey: 'filter.overdue' },
+  { key: 'scheduled', labelKey: 'filter.scheduled' },
+  { key: 'unscheduled', labelKey: 'filter.unscheduled' },
+] as const satisfies ReadonlyArray<{ key: ScheduleFilter; labelKey: string }>;
 
 function FilterBar({
   filters,
@@ -1384,6 +1407,7 @@ function FilterBar({
    *  views are already single-line by construction. */
   lineChoices: Line[];
 }) {
+  const { t } = useTranslation('tasks');
   const toggleLine = (id: string) => {
     const next = new Set(filters.lineIds);
     if (next.has(id)) next.delete(id);
@@ -1407,7 +1431,7 @@ function FilterBar({
                   : 'bg-surface-1 text-ink-secondary hover:bg-surface-2 hover:text-ink-primary',
               )}
             >
-              {c.label}
+              {t(c.labelKey)}
             </button>
           );
         })}
@@ -1417,7 +1441,7 @@ function FilterBar({
             type="text"
             value={filters.search}
             onChange={(e) => onChange({ ...filters, search: e.target.value })}
-            placeholder="搜索标题 / 备注"
+            placeholder={t('filter.searchPlaceholder')}
             className="w-48 bg-transparent text-sm text-ink-primary outline-none placeholder:text-ink-tertiary"
           />
         </label>
@@ -1425,7 +1449,7 @@ function FilterBar({
       {lineChoices.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            所属
+            {t('filter.line')}
           </span>
           {lineChoices.map((line) => {
             const active = filters.lineIds.has(line.id);
@@ -1442,7 +1466,7 @@ function FilterBar({
                 )}
               >
                 <ColorDot color={line.color} />
-                {line.name}
+                {lineDisplayName(line)}
               </button>
             );
           })}
@@ -1454,7 +1478,7 @@ function FilterBar({
               }
               className="rounded-sm px-2 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
             >
-              清空
+              {t('filter.clear')}
             </button>
           )}
         </div>
@@ -1509,6 +1533,7 @@ export function TaskDetailDrawer({
   // v0.4: auto-tasks generated by habit materialization get locked
   // fields (ERD §5.5.0 editability table) — title / schedule /
   // milestone all flow from the habit, not this occurrence.
+  const { t } = useTranslation('tasks');
   const isAutoTask = task.source === 'auto-habit';
   // Candidate destinations for moving the task: every active Line
   // (Inbox included). Projects + habits share the same picker since
@@ -1606,7 +1631,7 @@ export function TaskDetailDrawer({
             {line && (
               <span className="flex items-center gap-1.5 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
                 <ColorDot color={line.color} />
-                {line.name}
+                {lineDisplayName(line)}
               </span>
             )}
           </div>
@@ -1624,7 +1649,7 @@ export function TaskDetailDrawer({
           {!isAutoTask && (
             <label className="flex flex-col gap-1 text-xs text-ink-secondary">
               <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-                所属
+                {t('drawer.line')}
               </span>
               <select
                 value={task.lineId}
@@ -1639,10 +1664,10 @@ export function TaskDetailDrawer({
                 {moveTargets.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.id === INBOX_LINE_ID
-                      ? `📥 ${l.name}`
+                      ? `📥 ${lineDisplayName(l)}`
                       : l.kind === 'habit'
-                        ? `📈 ${l.name}`
-                        : l.name}
+                        ? `📈 ${lineDisplayName(l)}`
+                        : lineDisplayName(l)}
                   </option>
                 ))}
               </select>
@@ -1651,7 +1676,7 @@ export function TaskDetailDrawer({
 
           <label className="flex flex-col gap-1 text-xs text-ink-secondary">
             <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              标题
+              {t('drawer.title')}
             </span>
             <input
               type="text"
@@ -1661,7 +1686,7 @@ export function TaskDetailDrawer({
               disabled={isAutoTask}
               title={
                 isAutoTask
-                  ? 'Habit 自动任务的标题由 habit 名统一控制,在 habit 详情页改名'
+                  ? t('drawer.autoTitleHint')
                   : undefined
               }
               onCompositionStart={ime.onCompositionStart}
@@ -1678,21 +1703,23 @@ export function TaskDetailDrawer({
 
           <div className="flex flex-col gap-1 text-xs text-ink-secondary">
             <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              备注
+              {t('drawer.note')}
             </span>
             <MarkdownField
               value={task.note}
               onCommit={commitNote}
-              placeholder="+ 添加备注 · Markdown"
-              dialogTitle={`${task.title || '任务'} · 备注`}
-              ariaLabel="任务备注"
+              placeholder={t('drawer.notePlaceholder')}
+              dialogTitle={t('drawer.noteDialogTitle', {
+                title: task.title || t('drawer.untitled'),
+              })}
+              ariaLabel={t('drawer.noteAria')}
             />
           </div>
 
           {task.lineId !== INBOX_LINE_ID && !isAutoTask && (
             <label className="flex items-center gap-3 text-xs text-ink-secondary">
               <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-                里程碑
+                {t('drawer.milestone')}
               </span>
               <input
                 type="number"
@@ -1701,12 +1728,12 @@ export function TaskDetailDrawer({
                 value={milestone}
                 onChange={(e) => setMilestone(e.target.value)}
                 onBlur={commitMilestone}
-                placeholder="可选 · 0-100"
+                placeholder={t('drawer.milestonePlaceholder')}
                 className="h-8 w-24 rounded-md border border-hairline/60 bg-surface-0 px-2 font-mono text-sm tabular-nums text-ink-primary outline-none placeholder:text-ink-tertiary focus:border-ink-secondary"
               />
               <span className="text-ink-tertiary">%</span>
               <span className="ml-auto text-2xs text-ink-tertiary">
-                留空 = 非里程碑任务
+                {t('drawer.milestoneHint')}
               </span>
             </label>
           )}
@@ -1716,12 +1743,12 @@ export function TaskDetailDrawer({
           {!isAutoTask && (
             <div className="flex items-center gap-3 text-xs text-ink-secondary">
               <span className="shrink-0 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-                预期
+                {t('drawer.expected')}
               </span>
               <ExpectedWindowEditor
                 value={task.expectedWindow}
                 inherited={line ? projectExpectedWindow(line) ?? undefined : undefined}
-                inheritedLabel={line?.name}
+                inheritedLabel={line ? lineDisplayName(line) : undefined}
                 onChange={(next) =>
                   void updateTask(task.id, { expectedWindow: next })
                 }
@@ -1738,17 +1765,17 @@ export function TaskDetailDrawer({
 
           <div className="flex flex-col gap-1 pt-2">
             <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              排期
+              {t('drawer.schedule')}
             </span>
             <div className="flex items-center gap-2">
               <ScheduleInfo task={task} />
               {isAutoTask ? (
                 <span className="text-2xs text-ink-tertiary">
-                  Habit 绑定决定,去 habit 详情页改节奏
+                  {t('drawer.scheduleAutoHint')}
                 </span>
               ) : taskIsManaged ? (
                 <span className="text-2xs text-ink-tertiary">
-                  已切分 · 请在上方「切分」区按 occurrence 排期
+                  {t('drawer.scheduleSplitHint')}
                 </span>
               ) : (
                 <SchedulePopover task={task}>
@@ -1756,7 +1783,7 @@ export function TaskDetailDrawer({
                     type="button"
                     className="rounded-md px-2 py-1 text-xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
                   >
-                    {task.slot ? '修改' : '排期…'}
+                    {task.slot ? t('drawer.change') : t('drawer.scheduleAction')}
                   </button>
                 </SchedulePopover>
               )}
@@ -1765,7 +1792,7 @@ export function TaskDetailDrawer({
         </div>
 
         <footer className="hairline-t flex items-center justify-between px-5 py-3 text-2xs text-ink-tertiary">
-          <span>ESC 关闭 · 失焦自动保存</span>
+          <span>{t('drawer.footerHint')}</span>
           <span className="font-mono tabular-nums">
             id · {task.id.slice(0, 12)}
           </span>
@@ -1779,6 +1806,7 @@ export function TaskDetailDrawer({
 // "None" so the field is cleared rather than carried as a string.
 function PrioritySection({ task }: { task: Task }) {
   const updateTask = useStore((s) => s.updateTask);
+  const { t } = useTranslation('tasks');
   const current = task.priority ?? null;
   const opts: Array<{ key: TaskPriority | null; label: string; tone: string }> = [
     { key: null, label: 'None', tone: 'bg-surface-2 text-ink-secondary' },
@@ -1793,7 +1821,7 @@ function PrioritySection({ task }: { task: Task }) {
   return (
     <div className="flex items-center gap-3 text-xs text-ink-secondary">
       <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-        优先级
+        {t('priority.label')}
       </span>
       <div className="inline-flex items-stretch overflow-hidden rounded-md border border-hairline/60">
         {opts.map((o, i) => {
@@ -1816,7 +1844,7 @@ function PrioritySection({ task }: { task: Task }) {
           );
         })}
       </div>
-      <span className="ml-auto text-2xs text-ink-tertiary">仅排序/筛选</span>
+      <span className="ml-auto text-2xs text-ink-tertiary">{t('priority.hint')}</span>
     </div>
   );
 }
@@ -1826,6 +1854,7 @@ function PrioritySection({ task }: { task: Task }) {
 // `taskOccurrences` raw map; useMemo derives the count for this task
 // (per the Zustand selector rule against returning fresh arrays inline).
 function TaskOccurrenceCountBadge({ taskId }: { taskId: string }) {
+  const { t } = useTranslation('tasks');
   const occurrencesMap = useStore((s) => s.taskOccurrences);
   const counts = useMemo(() => {
     let total = 0;
@@ -1841,7 +1870,7 @@ function TaskOccurrenceCountBadge({ taskId }: { taskId: string }) {
   if (counts.total === 0) return null;
   return (
     <span className="font-mono text-2xs tabular-nums text-ink-secondary">
-      · 切分 {counts.done}/{counts.total}
+      {t('splits.badge', { done: counts.done, total: counts.total })}
     </span>
   );
 }
@@ -1881,6 +1910,7 @@ function OccurrencesSection({
     [occurrencesMap, task.id],
   );
 
+  const { t } = useTranslation('tasks');
   const [draft, setDraft] = useState('');
   const ime = useIme();
 
@@ -1918,7 +1948,7 @@ function OccurrencesSection({
     <div className="flex flex-col gap-2 pt-2">
       <div className="flex items-baseline justify-between">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          切分
+          {t('splits.title')}
         </span>
         {items.length > 0 && (
           <span className="font-mono text-2xs tabular-nums text-ink-tertiary">
@@ -1956,8 +1986,8 @@ function OccurrencesSection({
           onChange={(e) => setDraft(e.target.value)}
           placeholder={
             items.length === 0
-              ? '+ 切分 · 步骤名，或直接填进度数字 0-100 · 回车 (留空也行)'
-              : '继续加一个 · 名字或进度数字 · Enter'
+              ? t('splits.addFirstPlaceholder')
+              : t('splits.addMorePlaceholder')
           }
           onCompositionStart={ime.onCompositionStart}
           onCompositionEnd={ime.onCompositionEnd}
@@ -1999,6 +2029,7 @@ function OccurrenceRow({
   highlightRequestId?: number;
   ime: ReturnType<typeof useIme>;
 }) {
+  const { t } = useTranslation('tasks');
   const rowRef = useRef<HTMLLIElement | null>(null);
   const [flash, setFlash] = useState(false);
   const [editingLabel, setEditingLabel] = useState(occurrence.label ?? '');
@@ -2079,7 +2110,7 @@ function OccurrenceRow({
           onClick={() => setPickerOpen((v) => !v)}
           className="rounded-md px-1.5 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
         >
-          未排
+          {t('splits.unscheduled')}
         </button>
       );
     }
@@ -2134,7 +2165,7 @@ function OccurrenceRow({
               (e.target as HTMLInputElement).blur();
             }
           }}
-          placeholder={task.title || '步骤'}
+          placeholder={task.title || t('splits.stepPlaceholder')}
           className={clsx(
             'h-6 min-w-0 flex-1 rounded-sm bg-transparent px-1 text-sm outline-none transition focus:bg-surface-0',
             isDone
@@ -2162,7 +2193,7 @@ function OccurrenceRow({
           type="button"
           onClick={() => setNoteOpen((v) => !v)}
           aria-label={hasNote ? 'Edit occurrence note' : 'Add occurrence note'}
-          title={hasNote ? '备注' : '添加备注'}
+          title={hasNote ? t('splits.note') : t('splits.addNote')}
           className={clsx(
             'rounded-sm p-0.5 transition hover:bg-surface-2 hover:text-ink-primary',
             hasNote
@@ -2192,9 +2223,12 @@ function OccurrenceRow({
           <MarkdownField
             value={occurrence.note}
             onCommit={commitNote}
-            placeholder="+ 添加备注 · Markdown"
-            dialogTitle={`${occurrence.label?.trim() || task.title || '切分'} · 备注`}
-            ariaLabel="切分备注"
+            placeholder={t('splits.notePlaceholder')}
+            dialogTitle={t('splits.noteDialogTitle', {
+              title:
+                occurrence.label?.trim() || task.title || t('splits.fallbackTitle'),
+            })}
+            ariaLabel={t('splits.noteAria')}
             displayMaxHeight="12rem"
           />
         </div>
@@ -2238,6 +2272,7 @@ function OccurrenceSlotPicker({
   const [date, setDate] = useState(
     occurrence.slot?.date ?? new Date().toISOString().slice(0, 10),
   );
+  const { t } = useTranslation('tasks');
   const [railId, setRailId] = useState(occurrence.slot?.railId ?? '');
 
   const templatesMap = useStore((s) => s.templates);
@@ -2296,7 +2331,7 @@ function OccurrenceSlotPicker({
             onClick={() => onApply(null)}
             className="rounded-sm px-1.5 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
           >
-            清除
+            {t('splits.clear')}
           </button>
         )}
         <button
@@ -2304,7 +2339,7 @@ function OccurrenceSlotPicker({
           onClick={onCancel}
           className="rounded-sm px-1.5 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
         >
-          取消
+          {t('splits.cancel')}
         </button>
         <button
           type="button"
@@ -2320,7 +2355,7 @@ function OccurrenceSlotPicker({
               : 'cursor-not-allowed bg-surface-2 text-ink-tertiary',
           )}
         >
-          应用
+          {t('splits.apply')}
         </button>
       </div>
     </div>
@@ -2349,6 +2384,7 @@ function HabitPhasePanel({ lineId }: { lineId: string }) {
     [habitPhasesMap, lineId, todayIso],
   );
 
+  const { t } = useTranslation('tasks');
   const [formMode, setFormMode] = useState<null | 'new' | string>(null);
   const editingPhase = phases.find((p) => p.id === formMode);
 
@@ -2360,8 +2396,7 @@ function HabitPhasePanel({ lineId }: { lineId: string }) {
             Phase tracking
           </span>
           <p className="text-sm text-ink-secondary">
-            这条 habit 目前按固定节奏运行。如果你有阶段性目标（比如训练比赛、
-            分期提量），可以启用 phase 追踪，按时间段记录不同阶段的目标。
+            {t('phases.intro')}
           </p>
         </div>
         {formMode === 'new' ? (
@@ -2380,7 +2415,7 @@ function HabitPhasePanel({ lineId }: { lineId: string }) {
             className="inline-flex items-center gap-1.5 self-start rounded-md border border-dashed border-ink-tertiary/50 px-3 py-1.5 text-xs text-ink-secondary transition hover:border-ink-secondary hover:text-ink-primary"
           >
             <Plus className="h-3 w-3" strokeWidth={1.8} />
-            启用 phase 追踪
+            {t('phases.enable')}
           </button>
         )}
       </section>
@@ -2400,7 +2435,7 @@ function HabitPhasePanel({ lineId }: { lineId: string }) {
             className="inline-flex items-center gap-1 rounded-md border border-dashed border-ink-tertiary/40 px-2 py-0.5 text-xs text-ink-tertiary transition hover:border-ink-secondary hover:text-ink-secondary"
           >
             <Plus className="h-3 w-3" strokeWidth={1.8} />
-            新 phase
+            {t('phases.new')}
           </button>
         )}
       </div>
@@ -2456,17 +2491,17 @@ function HabitPhasePanel({ lineId }: { lineId: string }) {
                   </span>
                   {isCurrent && (
                     <span className="rounded-sm bg-ink-primary px-1 font-mono text-[9px] uppercase tracking-widest text-surface-0">
-                      当前
+                      {t('phases.current')}
                     </span>
                   )}
                   {isFuture && (
                     <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-                      计划于 {p.startDate}
+                      {t('phases.planned', { date: p.startDate })}
                     </span>
                   )}
                   {!isFuture && !isCurrent && (
                     <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-                      起 {p.startDate}
+                      {t('phases.started', { date: p.startDate })}
                     </span>
                   )}
                 </div>
@@ -2524,6 +2559,7 @@ function PhaseForm({
   }) => Promise<void>;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation('tasks');
   const [name, setName] = useState(initial?.name ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [startDate, setStartDate] = useState(
@@ -2544,12 +2580,12 @@ function PhaseForm({
   return (
     <div className="flex flex-col gap-2 rounded-md bg-surface-0 p-3">
       <label className="flex items-center gap-2 text-xs text-ink-secondary">
-        <span className="w-20">名称</span>
+        <span className="w-20">{t('phases.name')}</span>
         <input
           type="text"
           value={name}
           autoFocus
-          placeholder="例：基础期"
+          placeholder={t('phases.namePlaceholder')}
           onChange={(e) => setName(e.target.value)}
           onCompositionStart={ime.onCompositionStart}
           onCompositionEnd={ime.onCompositionEnd}
@@ -2563,17 +2599,17 @@ function PhaseForm({
         />
       </label>
       <label className="flex items-start gap-2 text-xs text-ink-secondary">
-        <span className="w-20 pt-1">目标</span>
+        <span className="w-20 pt-1">{t('phases.goal')}</span>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="可选：例：每周 3 次 30 分钟慢跑"
+          placeholder={t('phases.goalPlaceholder')}
           rows={2}
           className="flex-1 resize-none rounded-sm border border-hairline/60 bg-surface-0 px-2 py-1 text-xs text-ink-primary outline-none placeholder:text-ink-tertiary focus:border-ink-secondary"
         />
       </label>
       <label className="flex items-center gap-2 text-xs text-ink-secondary">
-        <span className="w-20">开始日期</span>
+        <span className="w-20">{t('phases.startDate')}</span>
         <input
           type="date"
           value={startDate}
@@ -2587,14 +2623,14 @@ function PhaseForm({
           onClick={onCancel}
           className="rounded-sm px-2 py-0.5 text-2xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
         >
-          取消
+          {t('phases.cancel')}
         </button>
         <button
           type="button"
           onClick={submit}
           className="rounded-sm bg-ink-primary px-2 py-0.5 text-2xs text-surface-0 transition hover:bg-ink-primary/90"
         >
-          保存
+          {t('phases.save')}
         </button>
       </div>
     </div>
@@ -2650,6 +2686,7 @@ function GroupedTaskList({
   onPurge: (task: Task) => void;
   onOpenDetail?: (task: Task) => void;
 }) {
+  const { t } = useTranslation('tasks');
   const [openExpanded, setOpenExpanded] = useState(true);
   const [doneExpanded, setDoneExpanded] = useState(false);
 
@@ -2682,7 +2719,7 @@ function GroupedTaskList({
   return (
     <div className="flex flex-col gap-4">
       <Section
-        label="未完成"
+        label={t('list.open')}
         count={openTasks.length}
         expanded={showOpenBody}
         onToggle={() => setOpenExpanded((v) => !v)}
@@ -2690,7 +2727,7 @@ function GroupedTaskList({
       >
         {openTasks.length === 0 ? (
           <p className="px-1 py-3 text-sm text-ink-tertiary">
-            都搞定了 ✓
+            {t('list.allDone')}
           </p>
         ) : (
           <TaskList
@@ -2704,7 +2741,7 @@ function GroupedTaskList({
       </Section>
       {doneTasks.length > 0 && (
         <Section
-          label="已完成"
+          label={t('list.done')}
           count={doneTasks.length}
           expanded={showDoneBody}
           onToggle={() => setDoneExpanded((v) => !v)}
@@ -2855,6 +2892,7 @@ function TaskRow({
   // are stale (the store never writes them back), so done-ness,
   // strikethrough, and the milestone badge must all read the rollup.
   // `taskIsManaged` also drives v0.11.5's task-level Schedule hiding.
+  const { t } = useTranslation('tasks');
   const taskOccurrencesMap = useStore((s) => s.taskOccurrences);
   const occs = useMemo(
     () =>
@@ -2887,8 +2925,8 @@ function TaskRow({
           // the detail drawer's 切分 section (mirrors v0.11.5 disabling
           // the task-level Schedule entry).
           <span
-            aria-label="已切分 · 在任务详情里逐条完成"
-            title="已切分 · 在任务详情里逐条完成"
+            aria-label={t('row.splitHint')}
+            title={t('row.splitHint')}
             className="shrink-0 text-ink-tertiary"
           >
             <StatusIcon status={effectiveStatus} />
@@ -2956,14 +2994,14 @@ function TaskRow({
           <>
             <IconAction
               onClick={onRestore}
-              label="恢复"
-              title="从回收站恢复"
+              label={t('row.restore')}
+              title={t('row.restoreHint')}
               icon={<Undo2 className="h-3.5 w-3.5" strokeWidth={1.8} />}
             />
             <IconAction
               onClick={onPurge}
-              label="永久删除"
-              title="永久删除（不可恢复）"
+              label={t('row.purge')}
+              title={t('row.purgeHint')}
               icon={<Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />}
               danger
             />
@@ -2971,8 +3009,8 @@ function TaskRow({
         ) : isArchived ? (
           <IconAction
             onClick={onRestore}
-            label="取消归档"
-            title="恢复到未完成"
+            label={t('row.unarchive')}
+            title={t('row.unarchiveHint')}
             icon={<ArchiveRestore className="h-3.5 w-3.5" strokeWidth={1.8} />}
           />
         ) : (
@@ -2980,7 +3018,7 @@ function TaskRow({
             {!taskIsManaged && (
               <SchedulePopover task={task}>
                 <IconActionButton
-                  label="排期"
+                  label={t('row.schedule')}
                   icon={
                     <CalendarIcon className="h-3.5 w-3.5" strokeWidth={1.8} />
                   }
@@ -2989,20 +3027,20 @@ function TaskRow({
             )}
             <IconAction
               onClick={onArchive}
-              label="归档"
-              title="归档（可恢复）"
+              label={t('row.archive')}
+              title={t('row.archiveHint')}
               icon={<Archive className="h-3.5 w-3.5" strokeWidth={1.8} />}
             />
             <IconAction
               onClick={onDelete}
-              label="删除"
-              title="移到回收站（可恢复）"
+              label={t('row.delete')}
+              title={t('row.deleteHint')}
               icon={<Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />}
             />
             <IconAction
               onClick={() => undefined}
-              label="更多"
-              title="更多"
+              label={t('row.more')}
+              title={t('row.more')}
               icon={
                 <MoreHorizontal className="h-3.5 w-3.5" strokeWidth={1.8} />
               }
@@ -3042,6 +3080,11 @@ function ScheduleInfo({ task }: { task: Task }) {
   // ERD §10.6 — occurrence-managed tasks carry their schedule on the
   // occurrences; render the earliest non-archived occurrence slot
   // (+ a `+N` overflow count) instead of the ignored `task.slot`.
+  const { t } = useTranslation('tasks');
+  const locale = useIntlLocale();
+  // ERD §9.7 — the short slot date comes from Intl, not an ISO slice.
+  const shortDate = (iso: string) =>
+    formatIsoDate(iso, { month: '2-digit', day: '2-digit' }, locale);
   const railRevisions = useStore((s) => s.railRevisions);
   const railTombstones = useStore((s) => s.railTombstones);
   const adhocs = useStore((s) => s.adhocEvents);
@@ -3065,7 +3108,7 @@ function ScheduleInfo({ task }: { task: Task }) {
     return (
       <span className="inline-flex items-center gap-1 font-mono text-2xs tabular-nums text-ink-secondary">
         <CalendarIcon className="h-2.5 w-2.5" strokeWidth={1.8} />
-        {first.slot.date.slice(5)}
+        {shortDate(first.slot.date)}
         <span className="text-ink-tertiary">·</span>
         {rev?.name ?? first.slot.railId}
         {occSlots.length > 1 && (
@@ -3084,7 +3127,7 @@ function ScheduleInfo({ task }: { task: Task }) {
     return (
       <span className="inline-flex items-center gap-1 font-mono text-2xs tabular-nums text-ink-secondary">
         <CalendarIcon className="h-2.5 w-2.5" strokeWidth={1.8} />
-        {task.slot.date.slice(5)}
+        {shortDate(task.slot.date)}
         <span className="text-ink-tertiary">·</span>
         {rev?.name ?? task.slot.railId}
       </span>
@@ -3099,14 +3142,16 @@ function ScheduleInfo({ task }: { task: Task }) {
     return (
       <span className="inline-flex items-center gap-1 font-mono text-2xs tabular-nums text-ink-secondary">
         <CalendarIcon className="h-2.5 w-2.5" strokeWidth={1.8} />
-        {freeTime.date.slice(5)}
+        {shortDate(freeTime.date)}
         <span className="text-ink-tertiary">·</span>
         {minutesToHHMM(freeTime.startMinutes)}–{minutesToHHMM(end)}
       </span>
     );
   }
 
-  return <span className="text-ink-tertiary/80">— 未排期</span>;
+  return (
+    <span className="text-ink-tertiary/80">{t('scheduleInfo.unscheduled')}</span>
+  );
 }
 
 // minutesToHHMM is defined earlier next to OccurrenceSlotPicker.
@@ -3121,7 +3166,7 @@ function ProjectPill({ line }: { line: Line }) {
           background: line.color ? RAIL_COLOR_HEX[line.color] : 'rgba(0,0,0,0.2)',
         }}
       />
-      {line.name}
+      {lineDisplayName(line)}
     </span>
   );
 }
@@ -3193,14 +3238,15 @@ function EmptyState({
   selection: Selection;
   hasQuery: boolean;
 }) {
+  const { t } = useTranslation('tasks');
   if (hasQuery) {
     return (
       <section className="flex min-h-[180px] flex-col items-start justify-center gap-2 rounded-md bg-surface-1 px-8 py-10">
         <h3 className="text-base font-medium text-ink-primary">
-          没有符合条件的任务
+          {t('empty.noMatch')}
         </h3>
         <p className="text-sm text-ink-tertiary">
-          清空搜索或切到其它状态过滤看看。
+          {t('empty.noMatchHint')}
         </p>
       </section>
     );
@@ -3208,34 +3254,26 @@ function EmptyState({
   const { heading, body } = emptyCopy(selection);
   return (
     <section className="flex min-h-[180px] flex-col items-start justify-center gap-2 rounded-md bg-surface-1 px-8 py-10">
-      <h3 className="text-base font-medium text-ink-primary">{heading}</h3>
-      <p className="text-sm text-ink-secondary">{body}</p>
+      <h3 className="text-base font-medium text-ink-primary">{t(heading)}</h3>
+      <p className="text-sm text-ink-secondary">{t(body)}</p>
     </section>
   );
 }
 
-function emptyCopy(selection: Selection): { heading: string; body: string } {
+/** Catalog keys for the empty state; resolved with t() at render. */
+function emptyCopy(selection: Selection) {
   switch (selection.kind) {
     case 'inbox':
-      return {
-        heading: '随手记是空的',
-        body: '想到的事情可以先随手丢进来，之后再慢慢归到 Project 或排到某天的 Rail。',
-      };
+      return { heading: 'empty.inbox.heading', body: 'empty.inbox.body' } as const;
     case 'line':
-      return {
-        heading: '这个 Project 还没任务',
-        body: '顶部输入框新建，或从随手记把已有的任务拖进来。',
-      };
+      return { heading: 'empty.line.heading', body: 'empty.line.body' } as const;
     case 'archived':
       return {
-        heading: '没有归档的任务',
-        body: '归档掉的任务会出现在这里。',
-      };
+        heading: 'empty.archived.heading',
+        body: 'empty.archived.body',
+      } as const;
     case 'trash':
-      return {
-        heading: '回收站是空的',
-        body: '删除的任务会进这里，可以恢复或永久删除。',
-      };
+      return { heading: 'empty.trash.heading', body: 'empty.trash.body' } as const;
   }
 }
 

@@ -1,1 +1,48 @@
-{}
+{
+  "shortcuts": {
+    "global": {
+      "today": "Today Track",
+      "cycle": "Cycle View",
+      "tasks": "Tasks",
+      "calendar": "Calendar",
+      "pending": "Pending",
+      "proposals": "Proposals",
+      "review": "Review",
+      "templates": "Template Editor",
+      "settings": "Settings",
+      "backlog": "Toggle Backlog"
+    },
+    "page": {
+      "next": "下一条",
+      "prev": "上一条",
+      "done": "完成当前条",
+      "archive": "归档当前条",
+      "details": "打开详情抽屉"
+    },
+    "closeHint": "Esc 关闭",
+    "openPanel": "打开本面板",
+    "pendingPage": "在 Pending 页面",
+    "footer": "按 <kbd>g</kbd> 再按目标键（1.2s 内）。在输入框里不生效。"
+  },
+  "firstRun": {
+    "body": "<lead>改动即时保存。</lead> 想反悔？点 <chip>⤺ 撤销本次编辑</chip> —— 一次回退本次会话的所有改动（15 min 无动作后本会话自动归档）。",
+    "dismiss": "关闭提示"
+  },
+  "devBuild": "Dev build · 数据与正式版隔离",
+  "externalLink": {
+    "openFailed": "无法用系统浏览器打开链接：\n{href}"
+  },
+  "import": {
+    "invalidDryj": "这个文件不是合法的 .dryj 备份：{message}"
+  },
+  "export": {
+    "reflectionsTitle": "DayRail 反思导出",
+    "reflectionsMeta": "导出于 {at} · 共 {count} 条反思",
+    "saveDialogTitle": "导出"
+  },
+  "coreError": {
+    "stateFileUndecodableQuarantined": "本地数据文件（.dryj）无法解码：{reason} —— 原文件已原样保全为 {file}，未被覆盖。",
+    "stateFileUndecodableNotQuarantined": "本地数据文件（.dryj）无法解码：{reason} —— 且未能将原文件改名隔离；已停用自动保存，原字节不会被覆盖。",
+    "adhocDeleteTaskBacked": "不能直接删除绑定 Task 的 Ad-hoc 事件 —— 去 Tasks 视图把任务移出自由时间排期。"
+  }
+}

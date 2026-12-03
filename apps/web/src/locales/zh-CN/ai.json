@@ -1,1 +1,43 @@
-{}
+{
+  "card": {
+    "title": "AI 复盘 · {scope}",
+    "needApiKey": "请先在 Settings → AI 填 API key",
+    "ask": "让 AI 帮我看看",
+    "askAgain": "再问一次",
+    "loadingReceived": "调用中… 已收到 {count} 字",
+    "loadingWaiting": "调用中… 等待第一段返回",
+    "bodyExcerpt": "provider 回的 body（前 500 字）",
+    "close": "关闭",
+    "retry": "再试一次"
+  },
+  "confirm": {
+    "summary": "即将发送 ~{tokens} token · {description}",
+    "target": "目标 · <code>{baseUrl}</code> · model <code>{model}</code>",
+    "overLimit": "⚠ 数据较多 · 部分 provider 可能拒绝（context limit）。",
+    "cancel": "取消",
+    "send": "发送"
+  },
+  "observation": {
+    "disclaimer": "· 供参考 · 「方括号」内是引用 prompt 入参的原文，与数据对不上就别信",
+    "copyMarkdown": "复制为 Markdown"
+  },
+  "scope": {
+    "day": "今日 · {date}"
+  },
+  "day": {
+    "hint": "✨ 写完反思后，可以让 AI 帮你看看（基于你的反思和这天的数据）。"
+  },
+  "payload": {
+    "withBackground": "含背景",
+    "noBackground": "无背景",
+    "dayTasks": "当天 {count} 个任务",
+    "reflectionChars": "{count} 字 reflection",
+    "baseline": "7 天基线 {days} 天数据",
+    "noBaseline": "无 7 天基线",
+    "rails": "{count} 条 rail",
+    "reflectionDays": "{days} 天 reflection ({chars} 字)",
+    "shiftTagKinds": "shift tags {count} 类",
+    "phaseChanges": "phase 切换 {count} 次",
+    "daySpan": "{count} 天跨度"
+  }
+}

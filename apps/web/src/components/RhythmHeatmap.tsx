@@ -1,7 +1,9 @@
 import { clsx } from 'clsx';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
-import { formatDayLabel } from '@/data/sampleCycle';
+import { useTranslation } from 'react-i18next';
 import type { HeatmapRow, HeatmapState, ReviewScopeData } from '@/data/sampleReview';
+import { useIntlLocale } from '@/i18n';
+import { formatIsoDate } from '@/i18n/format';
 import {
   RAIL_COLOR_HEX,
   RAIL_COLOR_STEP_4,
@@ -37,6 +39,8 @@ interface Props {
 }
 
 export function RhythmHeatmap({ data, phaseBands = [], prev }: Props) {
+  const { t } = useTranslation('review');
+  const locale = useIntlLocale();
   return (
     <div className="flex flex-col gap-3">
       <Header
@@ -76,12 +80,10 @@ export function RhythmHeatmap({ data, phaseBands = [], prev }: Props) {
               </span>
             </th>
             {data.dates.map((d) => {
-              const { weekday, dayNum } = formatDayLabel({
-                date: d,
-                weekday: 0,
-                templateKey: 'workday',
-                overridden: false,
-              });
+              const weekday = formatIsoDate(d, { weekday: 'short' }, locale);
+              // Digit-only day (ERD §9.7 calendar cell); month comes
+              // from the period label.
+              const dayNum = d.slice(8, 10);
               return (
                 <th key={d} className="pb-2 text-left align-bottom">
                   <div className="flex flex-col leading-tight">
@@ -105,7 +107,7 @@ export function RhythmHeatmap({ data, phaseBands = [], prev }: Props) {
                 colSpan={1 + data.dates.length}
                 className="py-8 text-center text-xs text-ink-tertiary"
               >
-                这个周期内此 habit 没有对应的 Rail 实例
+                {t('heatmap.noRows')}
               </td>
             </tr>
           ) : (
@@ -302,10 +304,11 @@ function DeltaChip({
   delta: number;
   prevMatch: number;
 }) {
+  const { t } = useTranslation('review');
   if (delta === 0) {
     return (
       <span
-        title={`与上一周期持平 · 上周期 ${prevMatch}%`}
+        title={t('heatmap.deltaFlat', { prev: prevMatch })}
         className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary"
       >
         · flat
@@ -317,7 +320,7 @@ function DeltaChip({
   const Icon = positive ? ArrowUpRight : ArrowDownRight;
   return (
     <span
-      title={`与上一周期相比 · 上周期 ${prevMatch}%`}
+      title={t('heatmap.deltaCompared', { prev: prevMatch })}
       className={clsx(
         'inline-flex items-baseline gap-0.5 font-mono text-2xs tabular-nums',
         // Stay on the design palette: `rail-grass` (step 9) is the
@@ -405,7 +408,8 @@ function HeatCell({
   dateISO: string;
   railName: string;
 }) {
-  const tip = `${railName} · ${dateISO} · ${STATE_LABEL[state]}`;
+  const { t } = useTranslation('review');
+  const tip = `${railName} · ${dateISO} · ${t(`state.${state}`)}`;
   return (
     <div
       title={tip}
@@ -428,14 +432,6 @@ function HeatCell({
     </div>
   );
 }
-
-const STATE_LABEL: Record<HeatmapState, string> = {
-  done: '完成',
-  shifted: 'Shift',
-  skipped: '跳过',
-  unmarked: '未标记',
-  empty: '不参与',
-};
 
 function styleFor(state: HeatmapState, color: HeatmapRow['color']): React.CSSProperties | undefined {
   if (state === 'done') return { background: RAIL_COLOR_HEX[color] };

@@ -97,7 +97,7 @@ export interface SampleCycle {
 
 export const formatDayLabel = (
   day: CycleDay,
-  locale = 'en-US',
+  locale: string,
 ): { weekday: string; dayNum: string; monthAbbr: string } => {
   const dt = new Date(day.date + 'T00:00:00');
   const weekday = dt.toLocaleDateString(locale, { weekday: 'short' });

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ShiftTagStat } from '@/data/sampleReview';
 
 // ERD §5.8 F2 — Top-5 偏离原因 tags as a flat horizontal bar list.
@@ -12,16 +13,17 @@ interface Props {
 }
 
 export function ShiftTagBars({ tags }: Props) {
-  const max = tags.reduce((m, t) => Math.max(m, t.count), 0);
-  const total = tags.reduce((s, t) => s + t.count, 0);
+  const { t } = useTranslation('today');
+  const max = tags.reduce((m, tag) => Math.max(m, tag.count), 0);
+  const total = tags.reduce((sum, tag) => sum + tag.count, 0);
   return (
-    <section aria-label="偏离原因" className="flex flex-col gap-2">
+    <section aria-label={t('shiftTags.title')} className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between">
         <span
           className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary"
-          title="在 check-in / Pending 里点「以后再说」或「归档」时,6 秒 toast 里选的原因标签"
+          title={t('shiftTags.hint')}
         >
-          偏离原因
+          {t('shiftTags.title')}
         </span>
         <span className="font-mono text-2xs tabular-nums text-ink-tertiary">
           {total} total
@@ -29,20 +31,19 @@ export function ShiftTagBars({ tags }: Props) {
       </div>
       {tags.length === 0 ? (
         <p className="rounded-md bg-surface-1 px-3 py-2 text-xs text-ink-tertiary">
-          这个周期内没有记录偏离原因。点「以后再说」/「归档」时,toast
-          里的原因 chip 会在这里汇总。
+          {t('shiftTags.empty')}
         </p>
       ) : (
         <ul className="flex flex-col gap-1.5">
-          {tags.map((t) => {
-            const widthPct = max > 0 ? (t.count / max) * 100 : 0;
+          {tags.map((tag) => {
+            const widthPct = max > 0 ? (tag.count / max) * 100 : 0;
             return (
               <li
-                key={t.name}
+                key={tag.name}
                 className="grid grid-cols-[140px_1fr_36px] items-center gap-3"
               >
                 <span className="truncate text-sm text-ink-secondary">
-                  {t.name}
+                  {tag.name}
                 </span>
                 <span className="relative block h-2 overflow-hidden bg-surface-2">
                   <span
@@ -52,7 +53,7 @@ export function ShiftTagBars({ tags }: Props) {
                   />
                 </span>
                 <span className="text-right font-mono text-xs tabular-nums text-ink-secondary">
-                  {t.count}
+                  {tag.count}
                 </span>
               </li>
             );

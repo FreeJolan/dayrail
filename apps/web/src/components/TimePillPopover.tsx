@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import { AlertTriangle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   Popover,
   PopoverContent,
@@ -29,6 +30,7 @@ export function TimePillPopover({
   conflictsWith = [],
   currentId,
 }: Props) {
+  const { t } = useTranslation('templates');
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState(fmtHHMM(startMin));
   const [end, setEnd] = useState(fmtHHMM(endMin));
@@ -135,7 +137,11 @@ export function TimePillPopover({
       <PopoverTrigger asChild>
         <button
           type="button"
-          title={conflicting ? `与《${conflicting.name}》重叠` : undefined}
+          title={
+            conflicting
+              ? t('timePill.overlapTitle', { name: conflicting.name })
+              : undefined
+          }
           className={clsx(
             'inline-flex items-center gap-1 rounded-sm px-2 py-1 font-mono text-xs tabular-nums transition',
             pillConflict
@@ -218,14 +224,17 @@ export function TimePillPopover({
 
         {!durationValid && (start || end) && (
           <p className="mt-2 font-mono text-2xs text-warn">
-            End 需晚于 Start
+            {t('timePill.endAfterStart')}
           </p>
         )}
         {conflicting && (
           <p className="mt-2 flex items-center gap-1 font-mono text-2xs text-warn">
             <AlertTriangle className="h-3 w-3" strokeWidth={2} />
-            与《{conflicting.name}》{fmtHHMM(conflicting.startMin)}–
-            {fmtHHMM(conflicting.endMin)} 重叠
+            {t('timePill.overlapDetail', {
+              name: conflicting.name,
+              start: fmtHHMM(conflicting.startMin),
+              end: fmtHHMM(conflicting.endMin),
+            })}
           </p>
         )}
 
@@ -244,7 +253,7 @@ export function TimePillPopover({
                 : 'cursor-not-allowed bg-surface-2 text-ink-tertiary',
             )}
           >
-            应用
+            {t('timePill.apply')}
           </button>
         </div>
       </PopoverContent>

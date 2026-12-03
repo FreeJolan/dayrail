@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next';
 import { PAGE_SHORTCUTS, SHORTCUTS } from '@/lib/keyboardShortcuts';
 
 // Lightweight cheatsheet overlay triggered by `?`. Intentionally not a
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function ShortcutCheatsheet({ open, onClose }: Props) {
+  const { t } = useTranslation('shell');
   if (!open) return null;
   return (
     <div
@@ -26,7 +28,7 @@ export function ShortcutCheatsheet({ open, onClose }: Props) {
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
             Shortcuts
           </span>
-          <span className="font-mono text-2xs text-ink-tertiary">Esc 关闭</span>
+          <span className="font-mono text-2xs text-ink-tertiary">{t('shortcuts.closeHint')}</span>
         </header>
         <ul className="flex flex-col gap-1.5">
           {SHORTCUTS.map((s) => (
@@ -34,12 +36,12 @@ export function ShortcutCheatsheet({ open, onClose }: Props) {
               key={s.keys}
               className="flex items-center justify-between text-sm text-ink-secondary"
             >
-              <span>{s.label}</span>
+              <span>{t(s.labelKey)}</span>
               <KeyCombo value={s.keys} />
             </li>
           ))}
           <li className="mt-2 flex items-center justify-between text-sm text-ink-secondary">
-            <span>打开本面板</span>
+            <span>{t('shortcuts.openPanel')}</span>
             <KeyCombo value="?" />
           </li>
         </ul>
@@ -47,7 +49,7 @@ export function ShortcutCheatsheet({ open, onClose }: Props) {
         {PAGE_SHORTCUTS.length > 0 && (
           <>
             <div className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              在 Pending 页面
+              {t('shortcuts.pendingPage')}
             </div>
             <ul className="flex flex-col gap-1.5">
               {PAGE_SHORTCUTS.map((s) => (
@@ -55,7 +57,7 @@ export function ShortcutCheatsheet({ open, onClose }: Props) {
                   key={s.keys}
                   className="flex items-center justify-between text-sm text-ink-secondary"
                 >
-                  <span>{s.label}</span>
+                  <span>{t(s.labelKey)}</span>
                   <KeyCombo value={s.keys} />
                 </li>
               ))}
@@ -64,7 +66,11 @@ export function ShortcutCheatsheet({ open, onClose }: Props) {
         )}
 
         <footer className="text-2xs text-ink-tertiary">
-          按 <kbd className="font-mono">g</kbd> 再按目标键（1.2s 内）。在输入框里不生效。
+          <Trans
+            t={t}
+            i18nKey="shortcuts.footer"
+            components={{ kbd: <kbd className="font-mono" /> }}
+          />
         </footer>
       </div>
     </div>

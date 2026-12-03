@@ -1,1 +1,46 @@
-{}
+{
+  "picker": {
+    "current": "当前",
+    "backToCurrent": "回到当前",
+    "rename": "重命名",
+    "labelCycle": "标记此周期",
+    "labelPlaceholder": "例：考研冲刺周",
+    "removeLabel": "删除标记",
+    "cancel": "取消",
+    "save": "保存",
+    "renameLabel": "✎ 重命名「{label}」",
+    "addLabel": "+ 标记此周期"
+  },
+  "section": {
+    "offRail": "未归属",
+    "offRailHint": "未归属 · 拖回任意 rail 即可恢复",
+    "reflectionWritten": "今日复盘 · 已写",
+    "restoreDefault": "恢复默认",
+    "viewReview": "查看复盘",
+    "writeReview": "写复盘"
+  },
+  "cell": {
+    "lateExpected": "晚于预期",
+    "unschedule": "移除排期",
+    "done": "完成",
+    "undoDone": "撤销完成",
+    "archive": "归档",
+    "unarchive": "撤销归档",
+    "details": "详情",
+    "project": "项目",
+    "subtasks": "子任务",
+    "markNotDone": "标记未完成",
+    "markDone": "标记完成",
+    "quickCreatePlaceholder": "任务标题 · Enter 添加"
+  },
+  "summary": {
+    "empty": "还没有排期；把 Backlog 里的任务拖进去就会出现在这里。",
+    "viewInTasks": "在 Tasks 中查看 {name}"
+  },
+  "editSession": {
+    "noChanges": "无改动",
+    "changes": "<num>{count}</num> 处改动",
+    "undoHint": "撤销本次编辑（15 min 无动作后本会话自动归档）",
+    "undo": "撤销本次编辑"
+  }
+}

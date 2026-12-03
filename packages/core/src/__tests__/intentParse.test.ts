@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AI_PARSE_TIMEOUT_MS,
+  IntentParseError,
   parseIntentsFromText,
   parseResultSchema,
   toProposalDraft,
@@ -438,6 +439,8 @@ describe('defaultGenerate response handling', () => {
     expect(err).toBeInstanceOf(AiClientError);
     expect((err as AiClientError).kind).toBe('parse-error');
     expect((err as AiClientError).message).not.toMatch(/network/i);
+    expect(err).toBeInstanceOf(IntentParseError);
+    expect((err as IntentParseError).code).toBe('invalid-structured-result');
   });
 
   it('classifies a missing tool call as parse-error', async () => {
@@ -450,5 +453,7 @@ describe('defaultGenerate response handling', () => {
     );
     expect(err).toBeInstanceOf(AiClientError);
     expect((err as AiClientError).kind).toBe('parse-error');
+    expect((err as IntentParseError).code).toBe('no-structured-result');
+    expect((err as AiClientError).bodyExcerpt).toBe('just prose');
   });
 });

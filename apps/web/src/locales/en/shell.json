@@ -1,1 +1,48 @@
-{}
+{
+  "shortcuts": {
+    "global": {
+      "today": "Today Track",
+      "cycle": "Cycle View",
+      "tasks": "Tasks",
+      "calendar": "Calendar",
+      "pending": "Unresolved",
+      "proposals": "Proposals",
+      "review": "Review",
+      "templates": "Template Editor",
+      "settings": "Settings",
+      "backlog": "Toggle Backlog"
+    },
+    "page": {
+      "next": "Next item",
+      "prev": "Previous item",
+      "done": "Mark current item done",
+      "archive": "Archive current item",
+      "details": "Open details drawer"
+    },
+    "closeHint": "Esc to close",
+    "openPanel": "Open this panel",
+    "pendingPage": "On the Unresolved page",
+    "footer": "Press <kbd>g</kbd>, then the target key (within 1.2s). Doesn't work while typing in a field."
+  },
+  "firstRun": {
+    "body": "<lead>Changes save instantly.</lead> Changed your mind? Click <chip>⤺ Undo this session's edits</chip> — it rolls back every change from this session (a session is archived after 15 min of inactivity).",
+    "dismiss": "Dismiss tip"
+  },
+  "devBuild": "Dev build · data isolated from the release app",
+  "externalLink": {
+    "openFailed": "Couldn't open the link in your system browser:\n{href}"
+  },
+  "import": {
+    "invalidDryj": "This file isn't a valid .dryj backup: {message}"
+  },
+  "export": {
+    "reflectionsTitle": "DayRail reflections export",
+    "reflectionsMeta": "Exported at {at} · {count, plural, one {# reflection} other {# reflections}}",
+    "saveDialogTitle": "Export"
+  },
+  "coreError": {
+    "stateFileUndecodableQuarantined": "The local data file (.dryj) couldn't be decoded: {reason} — the original file was kept as-is as {file} and has not been overwritten.",
+    "stateFileUndecodableNotQuarantined": "The local data file (.dryj) couldn't be decoded: {reason} — and the original file couldn't be renamed aside. Autosave is off, so the original bytes won't be overwritten.",
+    "adhocDeleteTaskBacked": "An ad-hoc event bound to a task can't be deleted directly — go to Tasks and take the task off its free-time slot."
+  }
+}

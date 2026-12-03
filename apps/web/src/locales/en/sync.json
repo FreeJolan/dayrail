@@ -1,1 +1,189 @@
-{}
+{
+  "close": "Close",
+  "cancel": "Cancel",
+  "tryAgain": "Try again",
+  "switching": "Switching…",
+  "hideDetail": "Hide details ⌃",
+  "anotherDevice": "Another device",
+  "pulling": "Getting the latest data…",
+  "ago": {
+    "justNow": "just now",
+    "minutes": "{count, plural, one {# minute ago} other {# minutes ago}}",
+    "hours": "{count, plural, one {# hour ago} other {# hours ago}}",
+    "days": "{count, plural, one {# day ago} other {# days ago}}"
+  },
+  "remoteAhead": {
+    "pull": "Get latest",
+    "later": "Later (just this once)",
+    "crdtNote": "Since v0.7, Yjs CRDT merges changes automatically. Local changes that haven't been pushed are kept too."
+  },
+  "bootGate": {
+    "applyingNote": "When it's done, you'll be back in the app without a reload.",
+    "probing": "Syncing…",
+    "remoteUpdated": "Updates in the cloud",
+    "lastEdited": "Last edited in the cloud: <muted>{ago} · {device}</muted>",
+    "remember": "Remember my choice (get latest · pull automatically at launch from now on, without asking)",
+    "needsReconnect": "Needs authorization again",
+    "offline": "Offline · Using local data",
+    "reconnecting": "Opening Google's consent page…",
+    "reconnect": "Reconnect Google Drive",
+    "continueLocal": "Continue with local data",
+    "retry": "Retry",
+    "reconnectFailed": "Couldn't reconnect: {message}",
+    "reason": {
+      "notConnected": "Google Drive isn't connected yet, so DayRail started with local data.",
+      "timeout": "The sync check timed out (a network hiccup or a slow Drive response). You can keep using local data; the sync indicator will show it as not synced.",
+      "failed": "The sync check failed: {reason}"
+    }
+  },
+  "runtimeDialog": {
+    "title": "New changes in the cloud",
+    "body": "Another device updated the cloud while you were away: <muted>{ago} · {device}</muted>"
+  },
+  "backup": {
+    "exportTitle": "Export .dryj snapshot",
+    "downloadTitle": "Download local snapshot"
+  },
+  "auth": {
+    "reauthNeeded": "Google Drive needs to be authorized again. Click Reconnect to keep syncing.",
+    "clientIdMissing": "VITE_GOOGLE_OAUTH_CLIENT_ID isn't set. Follow the \"Google Drive sync\" section of the README to get an OAuth Client ID and add it to .env",
+    "failed": "Google authorization failed: {detail}",
+    "tokenIncomplete": "Google returned an incomplete token",
+    "popupClosed": "The Google consent page was closed before authorization finished",
+    "popupBlocked": "Google Drive authorization expired, or the browser blocked a silent refresh (this is expected; click Reconnect to authorize again)",
+    "incomplete": "Google authorization didn't finish: {detail}"
+  },
+  "pushGuard": {
+    "header": "⚠️ This device has much less data than at the last push:",
+    "templates": "Templates",
+    "tasks": "Tasks",
+    "reflections": "Reflections",
+    "lines": "Lists (Lines)",
+    "lastPush": "(Last push: {time})",
+    "overwrite": "Pushing will overwrite the cloud with this device's data. If you're seeing this after an update, a reinstall or an unexpected restart,\nit's best to cancel, restore a .dryj backup first (Settings → Sync → Import from snapshot), then push.",
+    "confirm": "Push anyway? Cancel keeps this device's data and leaves the cloud untouched."
+  },
+  "errors": {
+    "forcePushFailed": "Force push failed",
+    "pullFailed": "Couldn't pull from the cloud",
+    "probeTimeout": "The sync check timed out",
+    "replaceFailed": "Couldn't replace local data",
+    "identityMismatch": "The signed-in Google account doesn't match the one this device is linked to, so pulling is paused"
+  },
+  "conflict": {
+    "demoTitle": "Conflict UI preview (demo · real data isn't touched)",
+    "title": "Sync conflict · v1.0 smart diff",
+    "demoBody": "A dev-only test entry made <strong>{count}</strong> fake {count, plural, one {conflict} other {conflicts}} so you can preview how real conflicts work.",
+    "body": "<strong>{count}</strong> {count, plural, one {field was} other {fields were}} changed to different values on this device and in the cloud at the same time. Choose which side to keep for each one.",
+    "demoHint": "“Apply and push” just closes this panel · No Y.Doc writes · lastPulled untouched · Nothing pushed to Drive.",
+    "hint": "The cloud version is kept by default (safer) · After you choose, “Apply and push” merges your choices into local data and pushes the result to Drive.",
+    "useAllLocal": "Use local for all",
+    "useAllRemote": "Use cloud for all",
+    "field": "Field",
+    "localValue": "Local value",
+    "remoteValue": "Cloud value",
+    "wholeEntity": "(whole item)",
+    "applyFailed": "Couldn't apply: {message}",
+    "applying": "Applying…",
+    "apply": "Apply and push",
+    "deleted": "(deleted)",
+    "unset": "(not set)"
+  },
+  "statusBanner": {
+    "pushFailing": "{count, plural, one {# change} other {# changes}} not uploaded · {duration}",
+    "pullFailing": "Can't reach the cloud · What you see on this device may not be the latest version",
+    "retrying": "Retrying…",
+    "dismiss": "Dismiss"
+  },
+  "reconcile": {
+    "healthyOne": "All set · {device} is up to date too (last upload {ago})",
+    "healthyMany": "All set · {count, plural, one {# device is} other {all # devices are}} in sync",
+    "peerStaleOne": "{device} was used today, but its latest changes may not have arrived yet (active {activityAgo} · last upload {pushAgo})",
+    "peerStaleMany": "{count, plural, one {# device was active recently but hasn't} other {# devices were active recently but haven't}} finished uploading the latest changes · What you see here may not be the latest",
+    "offline": "Can't reach Drive right now · Showing the version saved on this device",
+    "offlineWithLast": "Can't reach Drive right now · Showing the version saved on this device (last synced {ago})",
+    "dismiss": "Got it"
+  },
+  "identity": {
+    "overline": "Signed-in account",
+    "title": "Signed in with the wrong account?",
+    "previous": "Previously: <strong>{email}</strong>",
+    "current": "Now signed in: <strong>{email}</strong>",
+    "repicking": "Opening the account picker…",
+    "repick": "Let me pick again",
+    "switch": "Yes, switch to this account",
+    "defer": "Later · Carry on for now",
+    "showDetail": "Not sure? See what happens ⌄",
+    "detail": "Earlier backups stay in the original account · This device connects to the new account from now on · Data in the two accounts won't be merged automatically. If you just clicked the wrong one, “Let me pick again” lets you choose again."
+  },
+  "modeRegression": {
+    "overlineSync": "Device sync",
+    "overlineBackup": "Cloud backup",
+    "title": "The connection to Drive seems to have dropped",
+    "bodySync": "This device was syncing with <strong>{email}</strong>, but the connection seems to have dropped. Your local data is intact, and you can keep using it anytime.",
+    "bodyBackup": "This device was backing up to <strong>{email}</strong>, but the connection seems to have dropped. Your local data is intact, and you can keep using it anytime.",
+    "reconnecting": "Reconnecting…",
+    "reconnect": "Reconnect Drive",
+    "downgrade": "Skip it, local is fine",
+    "defer": "Later · Ask again next launch",
+    "showDetail": "Why did this happen? ⌄",
+    "detail": "Common causes: the OS cache was cleared, an app update reset some settings, or the OAuth credentials expired. Your data itself is fine. “Reconnect Drive” usually fixes it."
+  },
+  "modeUpgrade": {
+    "message": "Another device joined sync ·",
+    "hide": "Hide ⌃",
+    "show": "See what changes ⌄",
+    "dismiss": "Close",
+    "detail": "From now on, changes you make on any device sync to the others automatically. At launch, DayRail checks the other device's recent activity and tells you whether what you see here is the latest version. If two devices ever change the same field at the same time, a small window asks which one to keep."
+  },
+  "departure": {
+    "overline": "Safe exit",
+    "headline": {
+      "checking": "Checking your recent changes…",
+      "syncing": "Uploading your recent changes…",
+      "done": "✓ All done",
+      "failed": "Some changes didn't upload"
+    },
+    "body": {
+      "checking": "Just a second.",
+      "syncing": "Uploading {count, plural, one {# change} other {# changes}} · Please don't close the window yet.",
+      "doneNoChanges": "You haven't changed anything recently · You can close it now.",
+      "done": "All your changes are uploaded · You can close this window now.",
+      "failed": "{count, plural, one {# change hasn't} other {# changes haven't}} uploaded yet · The network seems to be having trouble. You can try again, or leave for now · Next time you open DayRail, it will remind you to finish uploading."
+    },
+    "leaveAnyway": "Leave it for now, upload next launch",
+    "done": "OK, close",
+    "uploading": "Uploading…",
+    "checking": "Checking…"
+  },
+  "pendingDeparture": {
+    "message": "<strong>{count}</strong> {count, plural, one {change} other {changes}} from last time didn't upload · Try now?",
+    "uploading": "Uploading…",
+    "upload": "Upload now",
+    "ignore": "Leave it"
+  },
+  "upgrade": {
+    "promptTitle": "Back up before updating?",
+    "promptBody1": "A new version is ready. Export a copy of your current data to this device before updating?",
+    "promptBody2": "Your data is already saved in the browser; a backup is an extra safety net.",
+    "remember": "Remember my choice",
+    "rememberHint": "(You can change this later in Settings · About)",
+    "updateOnly": "Just update",
+    "backingUp": "Backing up…",
+    "backupAndUpdate": "Back up and update",
+    "ready": "A new version is ready · It takes effect when you refresh",
+    "updateNow": "Update now",
+    "later": "Later",
+    "offlineReady": "Ready to use offline",
+    "installingAria": "Updating DayRail",
+    "downloading": "Downloading the new version",
+    "preparing": "Preparing the update…",
+    "preparingShort": "Preparing…",
+    "restartHint": "DayRail will restart automatically when it's done",
+    "backupFailed": "Backup failed, so the update was canceled",
+    "backedUp": "Backed up to <mono>{filename}</mono> · Updating…"
+  },
+  "importToast": {
+    "restored": "✓ Restored from snapshot"
+  }
+}

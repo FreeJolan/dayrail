@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { Check, Download, X } from 'lucide-react';
 
 // §13.8 — secondary confirmation before an upgrade. Three branches +
@@ -33,6 +34,7 @@ export function BackupPromptDialog({
   onCancel,
   busy = false,
 }: Props) {
+  const { t } = useTranslation('sync');
   const primaryRef = useRef<HTMLButtonElement | null>(null);
 
   // Focus the primary CTA on open so keyboard users land on the
@@ -68,7 +70,7 @@ export function BackupPromptDialog({
     >
       <button
         type="button"
-        aria-label="取消"
+        aria-label={t('cancel')}
         onClick={onCancel}
         className="absolute inset-0 cursor-default bg-ink-primary/30 backdrop-blur-sm"
       />
@@ -82,7 +84,7 @@ export function BackupPromptDialog({
         <button
           type="button"
           onClick={onCancel}
-          aria-label="关闭"
+          aria-label={t('close')}
           className="absolute right-3 top-3 rounded-sm p-1 text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           <X className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -92,15 +94,15 @@ export function BackupPromptDialog({
           id="backup-prompt-title"
           className="pr-6 text-sm font-semibold text-ink-primary"
         >
-          升级前备份？
+          {t('upgrade.promptTitle')}
         </h2>
         <p
           id="backup-prompt-body"
           className="mt-2 text-xs leading-relaxed text-ink-secondary"
         >
-          新版本已就绪。是否在升级前先把当前数据导出一份到本地？
+          {t('upgrade.promptBody1')}
           <br />
-          数据本就保存在浏览器中，备份是额外的一份保险。
+          {t('upgrade.promptBody2')}
         </p>
 
         <label className="mt-4 flex items-center gap-2 text-xs text-ink-secondary">
@@ -110,9 +112,9 @@ export function BackupPromptDialog({
             onChange={(e) => onRememberChange(e.target.checked)}
             className="h-3.5 w-3.5 cursor-pointer accent-cta"
           />
-          <span className="cursor-pointer select-none">记住我的选择</span>
+          <span className="cursor-pointer select-none">{t('upgrade.remember')}</span>
           <span className="text-2xs text-ink-tertiary">
-            （之后可在「设置 · 关于」中改回）
+            {t('upgrade.rememberHint')}
           </span>
         </label>
 
@@ -123,7 +125,7 @@ export function BackupPromptDialog({
             disabled={busy}
             className="rounded-md px-3 py-1.5 text-xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary disabled:opacity-60"
           >
-            取消
+            {t('cancel')}
           </button>
           <button
             type="button"
@@ -131,7 +133,7 @@ export function BackupPromptDialog({
             disabled={busy}
             className="rounded-md border border-hairline/60 bg-surface-0 px-3 py-1.5 text-xs text-ink-primary transition hover:border-ink-tertiary hover:bg-surface-1 disabled:opacity-60"
           >
-            直接升级
+            {t('upgrade.updateOnly')}
           </button>
           <button
             ref={primaryRef}
@@ -145,7 +147,7 @@ export function BackupPromptDialog({
             ) : (
               <Download className="h-3 w-3" strokeWidth={2} />
             )}
-            {busy ? '正在备份…' : '备份并升级'}
+            {busy ? t('upgrade.backingUp') : t('upgrade.backupAndUpdate')}
           </button>
         </div>
       </div>

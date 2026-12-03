@@ -40,7 +40,7 @@ import {
   type PreparedAiCall,
 } from '@/components/AiObservationCard';
 import type { HeatmapRow, HeatmapState } from '@/data/sampleReview';
-import { aiOutputLocale } from '@/i18n';
+import i18n, { aiDatasetLanguage, aiOutputLocale } from '@/i18n';
 
 
 export interface CycleReflectionAiProps {
@@ -88,6 +88,7 @@ export function CycleReflectionAi({
         enabledHolidayRegions:
           state.userProfile?.enabledHolidayRegions ?? [],
         userDayNotes: state.userDayNotes,
+        uiLocale: aiDatasetLanguage(),
       });
       if (evts.length === 0) continue;
       const labels = evts.map((ev) =>
@@ -160,12 +161,18 @@ export function CycleReflectionAi({
     const tokensEstimate =
       estimateTokens(systemContent) + estimateTokens(userContent);
 
-    const bgSegment = background.trim().length > 0 ? '含背景' : '无背景';
     const reflectionLen = reflections.reduce(
       (sum, r) => sum + r.content.length,
       0,
     );
-    const promptDescription = `${bgSegment} · ${rows.length} 条 rail · ${reflections.length} 天 reflection (${reflectionLen} 字) · shift tags ${shiftTagDistribution.length} 类 · phase 切换 ${habitPhaseBoundaries.length} 次`;
+    // Confirm-step summary, in the UI language at click time.
+    const promptDescription = [
+      i18n.t(background.trim().length > 0 ? 'ai:payload.withBackground' : 'ai:payload.noBackground'),
+      i18n.t('ai:payload.rails', { count: rows.length }),
+      i18n.t('ai:payload.reflectionDays', { days: reflections.length, chars: reflectionLen }),
+      i18n.t('ai:payload.shiftTagKinds', { count: shiftTagDistribution.length }),
+      i18n.t('ai:payload.phaseChanges', { count: habitPhaseBoundaries.length }),
+    ].join(' · ');
 
     return { messages, tokensEstimate, promptDescription };
   }, [cycleStartDate, cycleEndDate, rows, dates]);

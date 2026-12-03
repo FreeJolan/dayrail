@@ -1,1 +1,58 @@
-{}
+{
+  "rhythm": {
+    "window": "Last {count, plural, one {# day} other {# days}} · Click to backfill",
+    "cellTitle": "{date} · {state}",
+    "cellTitleBackfill": "{date} · {state} · Click to backfill",
+    "current": "Current · {state}"
+  },
+  "state": {
+    "done": "Done",
+    "deferred": "Later",
+    "archived": "Skipped",
+    "pending": "Not marked",
+    "empty": "Not scheduled"
+  },
+  "backfill": {
+    "done": "Done",
+    "deferred": "Later",
+    "archived": "Skip",
+    "clear": "Clear mark"
+  },
+  "schedule": {
+    "count": "{count, plural, one {# rhythm} other {# rhythms}}",
+    "empty": "No rhythms yet. Click “+ New rhythm” below to bind this habit to an existing Rail from the Template Editor.",
+    "noRailsHint": "Create a Rail in the Template Editor first, then come back to bind it",
+    "new": "New rhythm",
+    "weekdays": "Weekdays",
+    "editWeekdaysHint": "Click to choose which weekdays apply",
+    "everyDay": "Every day (follows the Rail)",
+    "noOverlap": "None of these weekdays fall on days when Template “{template}” is active, so this binding will never create a task. Remove those weekdays, or switch to a Rail from a different Template.",
+    "partialOverlap": "Template “{template}” isn't active on {days}, so no tasks will be created on those days.",
+    "editRailHint": "Edit this Rail in the Template Editor",
+    "unbind": "Unbind",
+    "save": "Save",
+    "cancel": "Cancel",
+    "updateConfirm": "Update the weekday filter for “{habit}” on “{rail}”?\n· {count, plural, one {# upcoming auto-task will be} other {# upcoming auto-tasks will be}} regenerated with the new settings\n· Done, skipped and archived ones are kept\nContinue?",
+    "removeConfirm": "Unbind habit “{habit}” from Rail “{rail}”?\n· {count, plural, one {# upcoming auto-task will be} other {# upcoming auto-tasks will be}} cleared\n· Done, skipped and archived ones are kept\nContinue?",
+    "removeConfirmNone": "Unbind habit “{habit}” from Rail “{rail}”?\nNo more auto-tasks will be created. Past ones are kept.\nContinue?"
+  },
+  "form": {
+    "template": "Template",
+    "rail": "Choose a Rail",
+    "weekdays": "Weekdays",
+    "weekdaysHint": "(none = follow the Rail's own schedule)",
+    "cancel": "Cancel",
+    "bind": "Bind"
+  },
+  "notes": {
+    "placeholder": "+ Write down your motivation, goals or context to remember · Markdown",
+    "dialogTitle": "{name} · Notes",
+    "aria": "Habit notes"
+  },
+  "danger": {
+    "archiveConfirm": "Archive “{name}”? It will be hidden from the main list. You can restore it from Archived anytime.",
+    "deleteConfirm": "Move “{name}” to Trash? Its auto-task history stays in the event log, but it won't show in lists anymore.",
+    "archive": "Archive this habit",
+    "delete": "Move to Trash"
+  }
+}

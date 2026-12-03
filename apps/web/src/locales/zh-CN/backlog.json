@@ -1,1 +1,70 @@
-{}
+{
+  "groups": {
+    "expected": {
+      "attention": "需要关注",
+      "current": "当前 Cycle",
+      "before": "预期更早",
+      "none": "未设预期",
+      "after": "稍后"
+    },
+    "noPriority": "未设优先级",
+    "unknownProject": "未知项目"
+  },
+  "header": {
+    "currentCycle": "本周期 {count}",
+    "newTask": "新建任务",
+    "newTaskHint": "新建任务到 Inbox"
+  },
+  "search": {
+    "placeholder": "找一个任务…"
+  },
+  "groupBy": {
+    "label": "分组",
+    "expandAll": "展开全部",
+    "collapseAll": "折叠全部",
+    "expected": "预期",
+    "none": "无",
+    "priority": "优先级",
+    "project": "项目"
+  },
+  "attention": {
+    "title": "需要关注 · {count}",
+    "untitled": "未命名",
+    "overdue": "超期 {count} 天",
+    "lateSchedules": "{count} 个排期偏晚"
+  },
+  "splitCue": {
+    "title": "本周期待拆分"
+  },
+  "empty": {
+    "noMatch": "没有匹配的任务",
+    "allScheduled": "所有任务都已排期或归档 —— 在 Tasks 视图里建几个试试。"
+  },
+  "footer": {
+    "dragHint": "把任务拖到左侧某天某条 Rail 的格子上即可排期。",
+    "noDropTarget": "当前页面没有 drop 目标 —— 切到 Cycle 视图才能拖动排期。",
+    "goCycle": "去 Cycle"
+  },
+  "deleteConfirm": {
+    "ariaLabel": "删除任务 · {title}",
+    "title": "删除「{title}」？",
+    "body": "会移到回收站，可以从 Tasks → 回收站恢复。",
+    "cancel": "取消",
+    "confirm": "移到回收站"
+  },
+  "quickCreate": {
+    "placeholder": "新任务 · Enter 添加"
+  },
+  "card": {
+    "deferredHint": "之前标记为「以后再说」· 拖到格子即重新排期,点开查看详情",
+    "dragHint": "拖到格子即排期,点开查看详情",
+    "inheritedFromProject": "项目",
+    "split": "切分",
+    "later": "以后",
+    "delete": "删除任务",
+    "moveToTrash": "移到回收站",
+    "openDetails": "点击打开任务详情",
+    "splitCount": "切分 · {count}",
+    "occurrenceHint": "拖到 cycle 格子即排期，点击打开对应切分"
+  }
+}

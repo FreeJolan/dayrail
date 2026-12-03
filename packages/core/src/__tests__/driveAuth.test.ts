@@ -16,6 +16,9 @@ describe('desktop Drive authorization', () => {
     storage.set(KEY_CONNECTED, '1');
     vi.stubGlobal('window', {
       __TAURI_INTERNALS__: { invoke },
+      // driveAuth loads the i18n runtime, which listens for OS
+      // `languagechange` events at import time.
+      addEventListener: () => {},
       localStorage: {
         getItem: (key: string) => storage.get(key) ?? null,
         setItem: (key: string, value: string) => storage.set(key, value),
@@ -118,6 +121,7 @@ describe('browser (GIS) concurrent token requests', () => {
       }),
     };
     vi.stubGlobal('window', {
+      addEventListener: () => {},
       localStorage: {
         getItem: (key: string) => storage.get(key) ?? null,
         setItem: (key: string, value: string) => storage.set(key, value),
@@ -162,7 +166,9 @@ describe('browser (GIS) concurrent token requests', () => {
     const p1 = auth.ensureAccessToken();
     await flush();
     client.callback({ error: 'interaction_required' });
-    await expect(p1).rejects.toThrow('Google 授权失败');
+    // The message is UI copy in the current language; the GIS error
+    // code is embedded either way.
+    await expect(p1).rejects.toThrow('interaction_required');
 
     const p2 = auth.ensureAccessToken();
     await flush();

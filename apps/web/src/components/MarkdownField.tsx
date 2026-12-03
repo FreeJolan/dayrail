@@ -11,6 +11,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { isOutboundHref } from '@/lib/externalLinks';
 import { useIme, type ImeHandlers } from '@/lib/ime';
 import { ExternalAnchor } from './ExternalAnchor';
@@ -182,6 +183,7 @@ function InPlaceEditor({
   onOpenDialog: () => void;
   ariaLabel: string;
 }) {
+  const { t } = useTranslation('editor');
   const ref = useRef<HTMLTextAreaElement | null>(null);
   const ime = useIme();
 
@@ -245,7 +247,7 @@ function InPlaceEditor({
         onKeyDown={handleKeyDown}
         rows={6}
         className="resize-y rounded-md border border-hairline/60 bg-surface-0 px-3 py-2 pr-10 text-sm leading-relaxed text-ink-primary outline-none placeholder:text-ink-tertiary focus:border-ink-secondary"
-        placeholder="Markdown 支持:**粗体** · `代码` · - 列表 · > 引用 · ⌘⇧E 大屏"
+        placeholder={t('placeholder')}
       />
       {/* onMouseDown preventDefault so the textarea's blur doesn't
           race the dialog mount — otherwise edit mode collapses
@@ -256,8 +258,8 @@ function InPlaceEditor({
           e.preventDefault();
           onOpenDialog();
         }}
-        aria-label="全屏编辑"
-        title="全屏编辑 (⌘⇧E)"
+        aria-label={t('fullscreen')}
+        title={t('fullscreenTitle')}
         className="absolute right-2 top-2 inline-flex h-6 w-6 items-center justify-center rounded-sm text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
       >
         <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -377,6 +379,7 @@ function DialogHeader({
   onDiscard: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <header className="flex items-center justify-between gap-3 border-b border-hairline/70 px-5 py-3">
       <RadixDialog.Title className="flex items-baseline gap-3">
@@ -395,19 +398,19 @@ function DialogHeader({
               ? 'bg-surface-2 text-ink-primary'
               : 'text-ink-tertiary hover:bg-surface-2 hover:text-ink-primary',
           )}
-          title={splitOpen ? '只编辑 (⌘P)' : '分栏预览 (⌘P)'}
+          title={splitOpen ? t('editOnlyTitle') : t('splitTitle')}
         >
-          {splitOpen ? '👁 分栏' : '✎ 只编辑'}
+          {splitOpen ? t('splitOn') : t('editOnly')}
         </button>
         {dirty && (
           <button
             type="button"
             onClick={onDiscard}
             className="inline-flex items-center gap-1 rounded-sm px-2 py-1 font-mono text-2xs uppercase tracking-widest text-ink-tertiary transition hover:bg-warn/10 hover:text-warn"
-            title="放弃改动并关闭"
+            title={t('discardTitle')}
           >
             <Undo2 className="h-3 w-3" strokeWidth={1.8} />
-            放弃
+            {t('discard')}
           </button>
         )}
         <button
@@ -424,11 +427,12 @@ function DialogHeader({
 }
 
 function DialogFooter({ splitOpen }: { splitOpen: boolean }) {
+  const { t } = useTranslation('editor');
   return (
     <footer className="flex items-center gap-4 border-t border-hairline/70 px-5 py-2 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-      <span>⌘+Enter 保存</span>
-      <span>Esc 关闭</span>
-      <span>⌘+P {splitOpen ? '仅编辑' : '分栏'}</span>
+      <span>{t('footer.save')}</span>
+      <span>{t('footer.close')}</span>
+      <span>{splitOpen ? t('footer.toggleEditOnly') : t('footer.toggleSplit')}</span>
     </footer>
   );
 }

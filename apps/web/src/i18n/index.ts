@@ -100,7 +100,8 @@ i18next.on('languageChanged', (lng) => {
 });
 
 // Follow live OS language changes while the pref is `auto`.
-if (typeof window !== 'undefined') {
+// Guarded: test doubles for `window` may not implement addEventListener.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('languagechange', () => {
     if (getUiLanguagePref() === 'auto') void i18next.changeLanguage(detectSystemLanguage());
   });
@@ -133,6 +134,13 @@ export function intlLocale(lang: AppLanguage = currentLanguage()): string {
 export function aiOutputLocale(): string {
   const pref = getAiLanguagePref();
   return intlLocale(pref === 'ui' ? currentLanguage() : pref);
+}
+
+/** AI output language as an app language (for data keyed 'zh-CN' /
+ *  'en', e.g. holiday labels placed into a prompt). */
+export function aiDatasetLanguage(): AppLanguage {
+  const pref = getAiLanguagePref();
+  return pref === 'ui' ? currentLanguage() : pref;
 }
 
 // ---------- hooks ----------

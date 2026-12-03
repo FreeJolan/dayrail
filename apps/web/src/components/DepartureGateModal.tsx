@@ -28,6 +28,8 @@
 // deferred follow-up.
 
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { syncStore, useSyncStatus } from '@/lib/sync/syncStore';
 import {
   getDirtyCount,
@@ -44,6 +46,7 @@ export function DepartureGateModal() {
 }
 
 function Panel() {
+  const { t } = useTranslation('sync');
   const [state, setState] = useState<GateState>('checking');
   const [pendingAtStart, setPendingAtStart] = useState(0);
 
@@ -103,11 +106,11 @@ function Panel() {
         <div className="flex flex-col gap-4 px-5 py-5">
           <div className="flex flex-col gap-2">
             <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              安全退出
+              {t('departure.overline')}
             </span>
-            <p className="text-base text-ink-primary">{copyHeadline(state)}</p>
+            <p className="text-base text-ink-primary">{copyHeadline(state, t)}</p>
             <p className="text-xs leading-relaxed text-ink-secondary">
-              {copyBody(state, pendingAtStart, getDirtyCount())}
+              {copyBody(state, pendingAtStart, getDirtyCount(), t)}
             </p>
           </div>
 
@@ -119,14 +122,14 @@ function Panel() {
                   onClick={() => void onRetry()}
                   className="rounded-md bg-cta px-3 py-2 text-sm font-medium text-cta-ink transition hover:bg-cta-hover"
                 >
-                  再试一次
+                  {t('tryAgain')}
                 </button>
                 <button
                   type="button"
                   onClick={onLeaveAnyway}
                   className="rounded-md bg-surface-2 px-3 py-2 text-sm text-ink-primary transition hover:bg-surface-3"
                 >
-                  先这样，下次开机继续传
+                  {t('departure.leaveAnyway')}
                 </button>
               </>
             ) : null}
@@ -136,7 +139,7 @@ function Panel() {
                 onClick={onClose}
                 className="rounded-md bg-cta px-3 py-2 text-sm font-medium text-cta-ink transition hover:bg-cta-hover"
               >
-                好，可以关了
+                {t('departure.done')}
               </button>
             ) : null}
             {state === 'checking' || state === 'syncing' ? (
@@ -145,7 +148,7 @@ function Panel() {
                 disabled
                 className="rounded-md bg-surface-2 px-3 py-2 text-sm text-ink-tertiary"
               >
-                {state === 'syncing' ? '正在上传…' : '正在检查…'}
+                {state === 'syncing' ? t('departure.uploading') : t('departure.checking')}
               </button>
             ) : null}
           </div>
@@ -155,16 +158,16 @@ function Panel() {
   );
 }
 
-function copyHeadline(state: GateState): string {
+function copyHeadline(state: GateState, t: TFunction<'sync'>): string {
   switch (state) {
     case 'checking':
-      return '正在检查你最近的改动…';
+      return t('departure.headline.checking');
     case 'syncing':
-      return '正在把你最近的改动传上去…';
+      return t('departure.headline.syncing');
     case 'done':
-      return '✓ 都好了';
+      return t('departure.headline.done');
     case 'failed':
-      return '有改动没传上去';
+      return t('departure.headline.failed');
   }
 }
 
@@ -172,17 +175,18 @@ function copyBody(
   state: GateState,
   startCount: number,
   currentCount: number,
+  t: TFunction<'sync'>,
 ): string {
   switch (state) {
     case 'checking':
-      return '一秒钟。';
+      return t('departure.body.checking');
     case 'syncing':
-      return `${startCount} 个改动正在上传 · 别急着关窗口。`;
+      return t('departure.body.syncing', { count: startCount });
     case 'done':
       return startCount === 0
-        ? '你最近没改东西 · 现在可以关掉了。'
-        : '你的改动都已经传上去 · 现在可以关掉这个窗口了。';
+        ? t('departure.body.doneNoChanges')
+        : t('departure.body.done');
     case 'failed':
-      return `还有 ${currentCount} 个改动没传上去 · 网络好像有点问题。可以再试一次，或者先离开 · 下次打开 DayRail 时它会提醒你继续传。`;
+      return t('departure.body.failed', { count: currentCount });
   }
 }

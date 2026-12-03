@@ -1,5 +1,7 @@
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Archive, CalendarClock, CircleDashed, Clock, Inbox } from 'lucide-react';
 import {
   selectPendingQueue,
@@ -19,6 +21,7 @@ import {
 } from '@/components/useReasonToast';
 import { TaskDetailDrawer } from './Tasks';
 import type { RailColor } from '@/data/sample';
+import { dateTimeFormat } from '@/i18n/format';
 
 // ERD §5.7 — Pending queue. Master list of "awaiting a decision":
 //   - explicit defer (`status === 'deferred'`, any age)
@@ -78,6 +81,7 @@ interface PendingRow {
 }
 
 export function Pending() {
+  const { t } = useTranslation('pending');
   const railRevisions = useStore((s) => s.railRevisions);
   const railTombstones = useStore((s) => s.railTombstones);
   const tasks = useStore((s) => s.tasks);
@@ -105,8 +109,8 @@ export function Pending() {
     return selectPendingQueue(
       { tasks, taskOccurrences, railRevisions, railTombstones },
       now,
-    ).map((r) => adaptRow(r, shifts, now));
-  }, [tasks, taskOccurrences, railRevisions, railTombstones, shifts]);
+    ).map((r) => adaptRow(r, shifts, now, t('row.unscheduled')));
+  }, [tasks, taskOccurrences, railRevisions, railTombstones, shifts, t]);
 
   const summary = useMemo(
     () => ({
@@ -119,7 +123,7 @@ export function Pending() {
     [rows],
   );
 
-  const groups = useMemo(() => groupByDate(rows), [rows]);
+  const groups = useMemo(() => groupByDate(rows, t), [rows, t]);
 
   const handleComplete = useCallback(
     (row: PendingRow) => {
@@ -239,7 +243,10 @@ export function Pending() {
 
   const handleBulkArchive = useCallback(() => {
     if (summary.eligible === 0) return;
-    const msg = `归档超过 ${STALE_THRESHOLD_DAYS} 天仍未决定的 ${summary.eligible} 条事项？\n它们在历史里仍可检索，但不再出现在此队列。`;
+    const msg = t('bulkArchive.confirm', {
+      days: STALE_THRESHOLD_DAYS,
+      count: summary.eligible,
+    });
     if (!window.confirm(msg)) return;
     const nowIso = new Date().toISOString();
     for (const row of rows) {
@@ -250,7 +257,7 @@ export function Pending() {
         void updateTask(row.taskId, { status: 'archived', archivedAt: nowIso });
       }
     }
-  }, [rows, summary.eligible, archiveTaskOccurrence, updateTask]);
+  }, [rows, summary.eligible, archiveTaskOccurrence, updateTask, t]);
 
   return (
     <div className="flex w-full max-w-[920px] flex-col gap-6 py-10 pl-10 pr-10 lg:pl-14 xl:pl-20">
@@ -310,6 +317,8 @@ function adaptRow(
   row: CarriedTaskRow,
   shifts: Record<string, Shift>,
   now: Date,
+  /** Display name for rows without a rail (translated by the caller). */
+  unscheduledLabel: string,
 ): PendingRow {
   // Slot-less rows: fall back to the task's deferredAt for grouping /
   // ageing. No planned window → start/end/railName/railColor get
@@ -397,7 +406,7 @@ function adaptRow(
     ).slice(0, 10),
     start: '—',
     end: '—',
-    railName: '未排期',
+    railName: unscheduledLabel,
     railColor: 'slate' as RailColor,
     title,
     ...(parentTaskTitle && { parentTaskTitle }),
@@ -417,7 +426,7 @@ interface Group {
   items: PendingRow[];
 }
 
-function groupByDate(rows: PendingRow[]): Group[] {
+function groupByDate(rows: PendingRow[], t: TFunction<'pending'>): Group[] {
   const map = new Map<string, PendingRow[]>();
   for (const row of rows) {
     const list = map.get(row.date);
@@ -426,11 +435,8 @@ function groupByDate(rows: PendingRow[]): Group[] {
   }
   const today = toIsoLocalDate(new Date());
   const yesterday = toIsoLocalDate(new Date(Date.now() - MS_PER_DAY));
-  const weekdayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
-  const dayFmt = new Intl.DateTimeFormat('en-GB', {
-    day: '2-digit',
-    month: 'short',
-  });
+  const weekdayFmt = dateTimeFormat({ weekday: 'short' });
+  const dayFmt = dateTimeFormat({ day: '2-digit', month: 'short' });
   return [...map.entries()]
     .sort((a, b) => b[0].localeCompare(a[0]))
     .map(([date, items]) => {
@@ -445,15 +451,19 @@ function groupByDate(rows: PendingRow[]): Group[] {
       const sortedItems = items.sort((a, b) => a.start.localeCompare(b.start));
       if (!valid) {
         return {
-          date: date || '未知日期',
-          relative: '未知日期',
+          date: date || t('group.unknownDate'),
+          relative: t('group.unknownDate'),
           weekdayShort: '—',
           dayLabel: '—',
           items: sortedItems,
         };
       }
       const relative =
-        date === today ? '今天' : date === yesterday ? '昨天' : daysAgoLabel(d);
+        date === today
+          ? t('group.today')
+          : date === yesterday
+            ? t('group.yesterday')
+            : daysAgoLabel(d, t);
       return {
         date,
         relative,
@@ -471,11 +481,11 @@ function toIsoLocalDate(d: Date): string {
   return `${yr}-${mo}-${dy}`;
 }
 
-function daysAgoLabel(d: Date): string {
+function daysAgoLabel(d: Date, t: TFunction<'pending'>): string {
   const diffDays = Math.floor((Date.now() - d.getTime()) / MS_PER_DAY);
-  if (diffDays < 7) return `${diffDays} 天前`;
-  if (diffDays < 30) return `${Math.floor(diffDays / 7)} 周前`;
-  return `${Math.floor(diffDays / 30)} 月前`;
+  if (diffDays < 7) return t('group.daysAgo', { count: diffDays });
+  if (diffDays < 30) return t('group.weeksAgo', { count: Math.floor(diffDays / 7) });
+  return t('group.monthsAgo', { count: Math.floor(diffDays / 30) });
 }
 
 // ------------------------------------------------------------------
@@ -493,6 +503,7 @@ function TopBar({
   oldest: string | undefined;
   onBulkArchive: () => void;
 }) {
+  const { t } = useTranslation('pending');
   return (
     <header className="flex items-end justify-between gap-6 pt-2">
       <div className="flex flex-col gap-1.5">
@@ -500,13 +511,13 @@ function TopBar({
           Unresolved
         </span>
         <div className="flex items-baseline gap-3">
-          <h1 className="text-2xl font-medium text-ink-primary">待决定</h1>
+          <h1 className="text-2xl font-medium text-ink-primary">{t('title')}</h1>
           <span className="font-mono text-sm tabular-nums text-ink-secondary">
-            {total} 条
+            {t('itemCount', { count: total })}
           </span>
           {oldest && (
             <span className="font-mono text-xs tabular-nums text-ink-tertiary">
-              · 最早 {oldest.slice(5)}
+              {t('oldest', { date: oldest.slice(5) })}
             </span>
           )}
         </div>
@@ -524,13 +535,14 @@ function BulkArchiveButton({
   eligible: number;
   onClick: () => void;
 }) {
+  const { t } = useTranslation('pending');
   const disabled = eligible === 0;
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      title={`归档超过 ${STALE_THRESHOLD_DAYS} 天仍未决定的事项`}
+      title={t('bulkArchive.hint', { days: STALE_THRESHOLD_DAYS })}
       className={clsx(
         'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm transition',
         disabled
@@ -539,10 +551,10 @@ function BulkArchiveButton({
       )}
     >
       <Archive className="h-3.5 w-3.5" strokeWidth={1.8} />
-      <span>归档超过 {STALE_THRESHOLD_DAYS} 天的事项</span>
+      <span>{t('bulkArchive.label', { days: STALE_THRESHOLD_DAYS })}</span>
       {eligible > 0 && (
         <span className="font-mono text-2xs tabular-nums text-ink-tertiary">
-          · {eligible} 条
+          · {t('itemCount', { count: eligible })}
         </span>
       )}
     </button>
@@ -572,6 +584,7 @@ function DateGroup({
   onArchive: (row: PendingRow) => void;
   onOpenDetail: (row: PendingRow) => void;
 }) {
+  const { t } = useTranslation('pending');
   return (
     <section aria-label={date} className="flex flex-col gap-2">
       <header className="flex items-baseline gap-3">
@@ -582,7 +595,9 @@ function DateGroup({
           {weekdayShort}
         </span>
         <span className="text-xs text-ink-tertiary">· {relative}</span>
-        <span className="text-xs text-ink-tertiary">· {items.length} 条</span>
+        <span className="text-xs text-ink-tertiary">
+          · {t('itemCount', { count: items.length })}
+        </span>
       </header>
       <ul className="flex flex-col gap-1">
         {items.map((it) => {
@@ -623,10 +638,11 @@ function PendingItemRow({
   onArchive: (row: PendingRow) => void;
   onOpenDetail: (row: PendingRow) => void;
 }) {
+  const { t } = useTranslation('pending');
   const strip = RAIL_COLOR_HEX[row.railColor];
   const SourceIcon = row.source === 'deferred' ? Clock : CircleDashed;
   const sourceTitle =
-    row.source === 'deferred' ? '显式「以后再说」' : '结束时未标记';
+    row.source === 'deferred' ? t('row.sourceDeferred') : t('row.sourceUnmarked');
   return (
     <div
       ref={focusedRowRef}
@@ -678,7 +694,7 @@ function PendingItemRow({
               tabIndex={0}
               className="shrink-0 cursor-help rounded-sm font-mono text-2xs uppercase tracking-widest text-ink-tertiary transition hover:text-ink-primary focus:outline-none focus-visible:text-ink-primary"
             >
-              · 备注
+              · {t('row.note')}
             </span>
           </NoteHoverPopover>
         )}
@@ -707,7 +723,7 @@ function PendingItemRow({
             onComplete(row);
           }}
         >
-          完成
+          {t('row.done')}
         </ActionChip>
         <ActionChip
           onClick={(e) => {
@@ -715,7 +731,7 @@ function PendingItemRow({
             onArchive(row);
           }}
         >
-          归档
+          {t('row.archive')}
         </ActionChip>
         <SchedulePopover
           task={row.task}
@@ -732,7 +748,7 @@ function PendingItemRow({
           >
             <span className="inline-flex items-center gap-1">
               <CalendarClock className="h-3 w-3" strokeWidth={1.8} />
-              改期
+              {t('row.reschedule')}
             </span>
           </ActionChip>
         </SchedulePopover>
@@ -774,23 +790,22 @@ const ActionChip = forwardRef<
 ActionChip.displayName = 'ActionChip';
 
 function EmptyState() {
+  const { t } = useTranslation('pending');
   return (
     <section className="flex min-h-[240px] flex-col items-start justify-center gap-2 rounded-md bg-surface-1 px-8 py-12">
       <Inbox className="h-6 w-6 text-ink-tertiary" strokeWidth={1.4} />
-      <h2 className="text-lg font-medium text-ink-primary">队列为空</h2>
-      <p className="text-sm text-ink-secondary">
-        已结束但还没决定的 Rail —— 以及你显式点过「以后再说」的 ——
-        都会汇总在这里，可以一次性处理。
-      </p>
+      <h2 className="text-lg font-medium text-ink-primary">{t('empty.title')}</h2>
+      <p className="text-sm text-ink-secondary">{t('empty.body')}</p>
     </section>
   );
 }
 
 function Footnote() {
+  const { t } = useTranslation('pending');
   return (
     <footer className="mt-4 flex justify-between font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-      <span>ERD §5.7 · 未决定项需由用户主动处理</span>
-      <span>归档阈值：{STALE_THRESHOLD_DAYS} 天</span>
+      <span>{t('footnote.rule')}</span>
+      <span>{t('footnote.threshold', { days: STALE_THRESHOLD_DAYS })}</span>
     </footer>
   );
 }

@@ -1,1 +1,128 @@
-{}
+{
+  "topBar": {
+    "rules": "规则"
+  },
+  "dayCell": {
+    "agenda": "安排",
+    "noAgenda": "暂无任务或习惯",
+    "notes": "备注",
+    "addNote": "添加备注",
+    "none": "暂无",
+    "taskBackedHint": "由 Task 自由时间排期生成 —— 去 Tasks 视图移除",
+    "addEvent": "今日添加事件",
+    "restoreDefault": "恢复默认",
+    "eventNamePlaceholder": "事件名称",
+    "notePlaceholder": "备注 (例如：妈妈生日)",
+    "cancel": "取消",
+    "save": "保存",
+    "delete": "删除"
+  },
+  "rules": {
+    "title": "高级日历规则",
+    "intro": "优先级由顶部「整体优先级」拖拽排序决定 ·<since>v0.8.1 起</since>。改动即时落库； 点规则右侧 ✎ 可原地编辑。",
+    "footerHint": "关闭 = 即生效",
+    "form": {
+      "date": "日期",
+      "template": "模板",
+      "start": "起始",
+      "end": "结束",
+      "note": "备注",
+      "notePlaceholder": "例：冲刺周",
+      "length": "长度",
+      "days": "天",
+      "anchorHint": "第 1 天对应这一天",
+      "perDayTemplate": "每天模板",
+      "weekdays": "周几",
+      "cancel": "取消",
+      "save": "保存"
+    },
+    "singleDate": {
+      "title": "单日覆盖",
+      "subtitle": "对某一天单独指定模板；日历里点日期弹 popover 也写这一类",
+      "add": "新建单日",
+      "empty": "暂无单日覆盖"
+    },
+    "dateRange": {
+      "title": "日期范围覆盖",
+      "subtitle": "例：考研冲刺周、出差段、长假",
+      "add": "新建范围",
+      "empty": "暂无范围覆盖"
+    },
+    "cycle": {
+      "title": "循环规则",
+      "subtitle": "非 7 天节奏（倒班、自定义周期）",
+      "add": "新建循环",
+      "empty": "暂无循环规则",
+      "rowHeader": "{length} 天循环 · anchor {anchor}"
+    },
+    "weekday": {
+      "title": "星期规则",
+      "subtitle": "按周几兜底（没有更高优先级的规则时用）",
+      "add": "新建星期规则",
+      "empty": "暂无星期规则 · 解析会回退到内置启发"
+    },
+    "externalEvent": {
+      "title": "属性匹配",
+      "subtitle": "按日期属性（节假日 / 调休 / 观察日 / 备注）匹配 · v0.8.1 新",
+      "add": "新建属性规则",
+      "empty": "暂无属性匹配规则"
+    },
+    "priority": {
+      "title": "规则列表",
+      "subtitle": "拖拽排序优先级 · 上面的优先 · 点 ✎ 编辑 · 点底部 + 添加新规则",
+      "empty": "暂无规则。点下方「+ 添加规则」开始。",
+      "dragHandle": "拖动排序"
+    },
+    "addPicker": {
+      "title": "+ 添加规则",
+      "singleDate": "单日覆盖",
+      "singleDateHint": "某一天指定模板",
+      "dateRange": "范围",
+      "dateRangeHint": "一段日期内同一模板",
+      "cycle": "循环",
+      "cycleHint": "N 天循环模板（如 7 天班轮）",
+      "weekday": "星期",
+      "weekdayHint": "按星期几定模板",
+      "externalEvent": "属性匹配",
+      "externalEventHint": "按节假日 / 调休 / 备注 等属性匹配"
+    },
+    "kindBadge": {
+      "singleDate": "单日",
+      "dateRange": "范围",
+      "cycle": "循环",
+      "weekday": "星期",
+      "externalEvent": "属性"
+    },
+    "summary": {
+      "weekdayWidth": "narrow",
+      "weekday": "周{days} → {template}",
+      "cycle": "{length} 天循环 (锚点 {anchor}) → {templates}",
+      "holiday": "节假日",
+      "holidayOnly": "节假日(假日)",
+      "observanceOnly": "节假日(非假日)",
+      "makeupWorkday": "调休",
+      "userNote": "备注",
+      "noteContains": "备注⊇「{query}」",
+      "noteExact": "备注=「{query}」"
+    },
+    "conditions": {
+      "title": "触发条件（任一满足即应用模板）",
+      "empty": "点下方「+ 添加条件」开始",
+      "holiday": "节假日",
+      "makeupWorkday": "调休",
+      "userNote": "我的备注",
+      "holidayDayOff": "假日",
+      "holidayObservance": "非假日（节庆）",
+      "noteHint": "备注内容（可选 · 留空 = 匹配任意备注）",
+      "contains": "包含",
+      "exact": "精确匹配",
+      "containsPlaceholder": "例：生日",
+      "exactPlaceholder": "从已有备注选 / 自由输入",
+      "add": "+ 添加条件:",
+      "regionFilter": "区域过滤（节假日 + 调休 共用 · 留空 = 任意已启用区域）",
+      "applyTemplate": "应用模板",
+      "nameOptional": "名字（可选）",
+      "namePlaceholder": "例：节假日休息"
+    }
+  }
+}

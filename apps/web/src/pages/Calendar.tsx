@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { pickTemplateForDate, toIsoDate } from './cycleFromStore';
 import {
   INBOX_LINE_ID,
@@ -14,14 +15,18 @@ import {
   type AdhocEvent,
   type CalendarAgendaItem,
   type RailColor as CoreRailColor,
+  StoreError,
 } from '@dayrail/core';
 import {
   CalendarDayCell,
+  weekdayName,
   type DayCellAdhoc,
   type DayCellTemplateChoice,
 } from '@/components/CalendarDayCell';
 import { CalendarRulesDrawer } from '@/components/CalendarRulesDrawer';
-import { buildMonthGrid, monthLabel } from '@/data/sampleCalendar';
+import { buildMonthGrid } from '@/data/sampleCalendar';
+import i18n, { currentLanguage, useIntlLocale } from '@/i18n';
+import { formatDate } from '@/i18n/format';
 import type { TemplateKey } from '@/data/sampleTemplate';
 import type { RailColor } from '@/data/sample';
 import { TaskDetailDrawer } from './Tasks';
@@ -101,6 +106,10 @@ function persistMonth(value: { year: number; month: number }): void {
 
 export function Calendar() {
   const navigate = useNavigate();
+  // Holiday labels resolve in the UI language; subscribing here
+  // re-renders the grid when the language changes.
+  useTranslation('calendar');
+  const uiLanguage = currentLanguage();
   const now = useMemo(() => new Date(), []);
   const [{ year, month }, setMonthState] = useState(() =>
     readPersistedMonth() ?? {
@@ -301,7 +310,13 @@ export function Calendar() {
   const handleDeleteAdhoc = useCallback(
     (id: string) => {
       void deleteAdhocEvent(id).catch((err: unknown) => {
-        window.alert(err instanceof Error ? err.message : String(err));
+        window.alert(
+          err instanceof StoreError && err.code === 'adhoc-delete-task-backed'
+            ? i18n.t('shell:coreError.adhocDeleteTaskBacked')
+            : err instanceof Error
+              ? err.message
+              : String(err),
+        );
       });
     },
     [deleteAdhocEvent],
@@ -359,6 +374,7 @@ export function Calendar() {
           const externalEvents = selectExternalEventsOn(cell.date, {
             enabledHolidayRegions,
             userDayNotes,
+            uiLocale: uiLanguage,
           });
           const userNotesOnDate = selectUserDayNotesOn(cell.date, userDayNotes);
           return (
@@ -455,6 +471,8 @@ function TopBar({
   layers: CalendarLayers;
   onLayersChange: (layers: CalendarLayers) => void;
 }) {
+  const { t } = useTranslation('calendar');
+  const locale = useIntlLocale();
   return (
     <header className="sticky top-0 z-30 flex h-[56px] items-center justify-between gap-4 bg-surface-0 pt-6">
       <div className="flex items-center gap-3">
@@ -472,7 +490,7 @@ function TopBar({
             <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
           </button>
           <span className="w-[140px] text-center font-mono text-sm tabular-nums text-ink-primary">
-            {monthLabel(year, month)}
+            {formatDate(new Date(year, month - 1, 1), { year: 'numeric', month: 'long' }, locale)}
           </span>
           <button
             type="button"
@@ -509,7 +527,7 @@ function TopBar({
           className="inline-flex items-center gap-2 rounded-md bg-surface-1 px-3 py-1.5 text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           <Settings2 className="h-3.5 w-3.5" strokeWidth={1.8} />
-          规则
+          {t('topBar.rules')}
         </button>
       </div>
     </header>
@@ -551,16 +569,20 @@ function CalendarLayerToggle({
   );
 }
 
+// Grid columns run Monday → Sunday (see buildMonthGrid). Names come
+// from Intl (ERD §9.7), never a hand-written table.
+const GRID_WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
+
 function WeekdayHeader() {
-  const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const locale = useIntlLocale();
   return (
     <div className="hairline-b grid grid-cols-7 gap-1 py-3">
-      {labels.map((w) => (
+      {GRID_WEEKDAYS.map((d) => (
         <span
-          key={w}
+          key={d}
           className="pl-2 font-mono text-2xs uppercase tracking-widest text-ink-tertiary"
         >
-          {w}
+          {weekdayName(d, 'short', locale)}
         </span>
       ))}
     </div>

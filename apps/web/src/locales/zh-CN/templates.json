@@ -1,1 +1,69 @@
-{}
+{
+  "newTemplate": "新建模板",
+  "copyName": "{name} · 副本",
+  "emptyHint": {
+    "title": "还没有模板",
+    "body": "DayRail 用模板描述不同形态的一天。",
+    "cta": "新建第一个模板 →"
+  },
+  "editor": {
+    "deleteRailConfirm": "删除 rail「{name}」?\n· {count} 个未开始的 habit auto-task 会被清理\n· 已完成/跳过/归档的保留\n继续?",
+    "resetAlert": "重置到默认 —— v0.3 衔接。当前走 ⤺ 撤销本次编辑 回到 session baseline。",
+    "deleteBlockedByRules": "无法删除「{name}」：有 {count} 条 Calendar 规则仍指向它，请先在 Calendar 里改规则。",
+    "deleteBlockedByTasks": "无法删除「{name}」：有 {count} 条任务仍排在它的 Rail 上，请先在 Tasks 里取消排期。",
+    "deleteConfirm": "确定删除模板「{name}」？\n将一并移除它的 {count} 条 Rail。本次会话内可用「撤销本次编辑」回滚。",
+    "newRailName": "新 Rail",
+    "newTemplateName": "新模板",
+    "duplicateAsNew": "复制为新模板",
+    "namePlaceholder": "模板名后回车",
+    "addRail": "添加 Rail"
+  },
+  "menu": {
+    "title": "模板操作",
+    "session": "本次会话",
+    "undo": "撤销本次编辑",
+    "changes": "{count} 处",
+    "noChanges": "无改动",
+    "template": "模板",
+    "reset": "重置到默认",
+    "builtInOnly": "仅内置",
+    "duplicate": "复制新建",
+    "delete": "删除此模板",
+    "builtInLocked": "内置禁删"
+  },
+  "gap": {
+    "fill": "填充 Rail"
+  },
+  "railCard": {
+    "nameAria": "{name} 名称",
+    "subtitle": "副标题",
+    "subtitleAria": "{name} 副标",
+    "notInCheckin": "不参与 check-in"
+  },
+  "railPicker": {
+    "placeholder": "选择 Rail…",
+    "empty": "还没有 Rail。去 Template Editor 建一条。",
+    "noTemplateHint": "当天没有解析出模板,可从下方任意模板挑一条 Rail。",
+    "otherTemplates": "其它模板的 Rail · {count}",
+    "activeTemplate": "· 当天模板",
+    "bindingsTitle": "已有 {count} 个 habit 绑定到这条 rail",
+    "bindingsChip": "绑 ×{count}",
+    "tasksTitle": "这条 rail 今天还有 {count} 个未完成任务",
+    "tasksChip": "今 ×{count}"
+  },
+  "timePill": {
+    "overlapTitle": "与《{name}》重叠",
+    "overlapDetail": "与《{name}》{start}–{end} 重叠",
+    "endAfterStart": "End 需晚于 Start",
+    "apply": "应用"
+  },
+  "effectiveFrom": {
+    "label": "应用日期",
+    "today": "今天起",
+    "tomorrow": "明天起",
+    "customDate": "{date} 起",
+    "custom": "自定义日期…",
+    "customAria": "自定义生效日期",
+    "noDate": "未选择日期"
+  }
+}

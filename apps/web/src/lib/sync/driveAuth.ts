@@ -27,6 +27,7 @@
 // keychain. The frontend cache + localStorage hint logic stays the
 // same so the boot gate / 401 retry paths don't fork.
 
+import i18n from '../../i18n';
 import { isTauriRuntime } from '../versionUpdateContext';
 
 const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
@@ -231,18 +232,16 @@ async function desktopEnsureAccessToken(): Promise<string> {
         /* swallow */
       }
     }
-    throw new Error(
-      'NEEDS_RECONNECT · Google Drive 需要重新授权，请点「重新连接」继续同步。',
-    );
+    // The `NEEDS_RECONNECT · ` prefix is a machine-readable contract
+    // (BootGate strips it); only the text after it is UI copy.
+    throw new Error(`NEEDS_RECONNECT · ${i18n.t('sync:auth.reauthNeeded')}`);
   }
 }
 
 function getClientId(): string {
   const id = import.meta.env.VITE_GOOGLE_OAUTH_CLIENT_ID;
   if (!id || typeof id !== 'string' || id.length === 0) {
-    throw new Error(
-      '未配置 VITE_GOOGLE_OAUTH_CLIENT_ID — 请按 README "Google Drive 同步" 章节获取 OAuth Client ID 并填进 .env',
-    );
+    throw new Error(i18n.t('sync:auth.clientIdMissing'));
   }
   return id;
 }
@@ -355,15 +354,12 @@ function requestTokenInner(prompt: '' | 'consent'): Promise<CachedToken> {
       };
       client.callback = (resp) => {
         if (resp.error) {
-          settleReject(
-            new Error(
-              `Google 授权失败：${resp.error}${resp.error_description ? ' · ' + resp.error_description : ''}`,
-            ),
-          );
+          const detail = `${resp.error}${resp.error_description ? ' · ' + resp.error_description : ''}`;
+          settleReject(new Error(i18n.t('sync:auth.failed', { detail })));
           return;
         }
         if (!resp.access_token || !resp.expires_in) {
-          settleReject(new Error('Google 返回的 token 不完整'));
+          settleReject(new Error(i18n.t('sync:auth.tokenIncomplete')));
           return;
         }
         const fresh: CachedToken = {
@@ -392,10 +388,12 @@ function requestTokenInner(prompt: '' | 'consent'): Promise<CachedToken> {
         // branch in BootGate to flip its UI accordingly.
         const friendly =
           err.type === 'popup_closed'
-            ? 'NEEDS_RECONNECT · Google 同意页被关闭，未完成授权'
+            ? `NEEDS_RECONNECT · ${i18n.t('sync:auth.popupClosed')}`
             : err.type === 'popup_failed_to_open'
-              ? 'NEEDS_RECONNECT · Google Drive 授权已过期或被浏览器限制静默刷新（这是预期行为，点 重新连接 重新授权）'
-              : `Google 授权未完成：${err.type ?? 'unknown'}${err.message ? ' · ' + err.message : ''}`;
+              ? `NEEDS_RECONNECT · ${i18n.t('sync:auth.popupBlocked')}`
+              : i18n.t('sync:auth.incomplete', {
+                  detail: `${err.type ?? 'unknown'}${err.message ? ' · ' + err.message : ''}`,
+                });
         settleReject(new Error(friendly));
       };
       try {

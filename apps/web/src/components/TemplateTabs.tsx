@@ -1,5 +1,6 @@
 import { clsx } from 'clsx';
 import { Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { SampleTemplate, TemplateKey } from '@/data/sampleTemplate';
 import { RAIL_COLOR_HEX } from './railColors';
 
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function TemplateTabs({ templates, active, onSelect, onNew }: Props) {
+  const { t } = useTranslation('templates');
   return (
     <div
       aria-label="Template tabs"
@@ -63,7 +65,7 @@ export function TemplateTabs({ templates, active, onSelect, onNew }: Props) {
             className="inline-flex items-center gap-1.5 rounded-t-sm border border-dashed border-ink-tertiary/40 px-3 pb-2 pt-1 text-sm text-ink-tertiary transition hover:border-ink-secondary hover:text-ink-secondary"
           >
             <Plus className="h-3 w-3" strokeWidth={1.8} />
-            新建模板
+            {t('newTemplate')}
           </button>
           <span aria-hidden className="h-[2px]" />
         </li>

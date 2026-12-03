@@ -1,5 +1,7 @@
 import { clsx } from 'clsx';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { lineDisplayName } from '@/i18n/lineName';
 import type { SampleCycle } from '@/data/sampleCycle';
 import { RAIL_COLOR_HEX } from './railColors';
 
@@ -14,6 +16,7 @@ interface Props {
 }
 
 export function CycleSummaryStrip({ cycle }: Props) {
+  const { t } = useTranslation('cycle');
   return (
     <div className="hairline-b sticky top-[52px] z-20 -mx-10 flex h-9 items-center gap-6 bg-surface-0 px-10">
       <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
@@ -25,7 +28,7 @@ export function CycleSummaryStrip({ cycle }: Props) {
             <LineBar
               key={line.id}
               id={line.id}
-              name={line.name}
+              name={lineDisplayName(line)}
               done={line.done}
               planned={line.planned}
               color={RAIL_COLOR_HEX[line.color]}
@@ -33,7 +36,7 @@ export function CycleSummaryStrip({ cycle }: Props) {
           ))
         ) : (
           <span className="text-xs text-ink-tertiary">
-            还没有排期；把 Backlog 里的任务拖进去就会出现在这里。
+            {t('summary.empty')}
           </span>
         )}
       </div>
@@ -54,12 +57,13 @@ function LineBar({
   planned: number;
   color: string;
 }) {
+  const { t } = useTranslation('cycle');
   const pct = planned > 0 ? Math.round((done / planned) * 100) : 0;
   return (
     <Link
       to={`/tasks/line/${id}`}
       className="group flex min-w-[180px] items-center gap-3 rounded-sm px-1 -mx-1 transition hover:bg-surface-2"
-      title={`在 Tasks 中查看 ${name}`}
+      title={t('summary.viewInTasks', { name })}
     >
       <span className="font-mono text-xs text-ink-secondary whitespace-nowrap group-hover:text-ink-primary">
         {name}

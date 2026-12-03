@@ -1,1 +1,17 @@
-{}
+{
+  "placeholder": "Markdown 支持:**粗体** · `代码` · - 列表 · > 引用 · ⌘⇧E 大屏",
+  "fullscreen": "全屏编辑",
+  "fullscreenTitle": "全屏编辑 (⌘⇧E)",
+  "editOnlyTitle": "只编辑 (⌘P)",
+  "splitTitle": "分栏预览 (⌘P)",
+  "splitOn": "👁 分栏",
+  "editOnly": "✎ 只编辑",
+  "discardTitle": "放弃改动并关闭",
+  "discard": "放弃",
+  "footer": {
+    "save": "⌘+Enter 保存",
+    "close": "Esc 关闭",
+    "toggleEditOnly": "⌘+P 仅编辑",
+    "toggleSplit": "⌘+P 分栏"
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import type { ParseKeys } from 'i18next';
 
 // Vim-style bigraph shortcuts: press `g`, then a second key within
 // 1.2s. Chosen over Cmd/Ctrl+digit because (a) zero browser conflicts,
@@ -8,21 +9,25 @@ import { useNavigate } from 'react-router-dom';
 // without colliding. Most shortcuts navigate to a page; some toggle
 // global UI (Backlog drawer).
 
+/** `shell` namespace key for a shortcut's label. Labels are resolved
+ *  where they render (ShortcutCheatsheet) so a language switch applies. */
+export type ShortcutLabelKey = ParseKeys<'shell'>;
+
 export type Shortcut =
-  | { keys: string; label: string; path: string }
-  | { keys: string; label: string; action: 'toggle-backlog' | 'open-proposals' };
+  | { keys: string; labelKey: ShortcutLabelKey; path: string }
+  | { keys: string; labelKey: ShortcutLabelKey; action: 'toggle-backlog' | 'open-proposals' };
 
 export const SHORTCUTS: Shortcut[] = [
-  { keys: 'g t', label: 'Today Track', path: '/' },
-  { keys: 'g c', label: 'Cycle View', path: '/cycle' },
-  { keys: 'g l', label: 'Tasks', path: '/tasks' },
-  { keys: 'g k', label: 'Calendar', path: '/calendar' },
-  { keys: 'g p', label: 'Pending', path: '/pending' },
-  { keys: 'g a', label: 'Proposals', action: 'open-proposals' },
-  { keys: 'g r', label: 'Review', path: '/review' },
-  { keys: 'g e', label: 'Template Editor', path: '/templates' },
-  { keys: 'g s', label: 'Settings', path: '/settings' },
-  { keys: 'g b', label: 'Toggle Backlog', action: 'toggle-backlog' },
+  { keys: 'g t', labelKey: 'shortcuts.global.today', path: '/' },
+  { keys: 'g c', labelKey: 'shortcuts.global.cycle', path: '/cycle' },
+  { keys: 'g l', labelKey: 'shortcuts.global.tasks', path: '/tasks' },
+  { keys: 'g k', labelKey: 'shortcuts.global.calendar', path: '/calendar' },
+  { keys: 'g p', labelKey: 'shortcuts.global.pending', path: '/pending' },
+  { keys: 'g a', labelKey: 'shortcuts.global.proposals', action: 'open-proposals' },
+  { keys: 'g r', labelKey: 'shortcuts.global.review', path: '/review' },
+  { keys: 'g e', labelKey: 'shortcuts.global.templates', path: '/templates' },
+  { keys: 'g s', labelKey: 'shortcuts.global.settings', path: '/settings' },
+  { keys: 'g b', labelKey: 'shortcuts.global.backlog', action: 'toggle-backlog' },
 ];
 
 /** Page-local shortcuts · purely for cheatsheet display. The actual
@@ -31,17 +36,17 @@ export const SHORTCUTS: Shortcut[] = [
  *  shortcuts use bare keys (no `g` leader), they don't collide with
  *  the global bigraphs above because the leader is required there. */
 export interface PageShortcut {
-  page: string; // human-readable page name
+  page: string; // page id (the cheatsheet header names it)
   keys: string; // single key or space-separated combo
-  label: string;
+  labelKey: ShortcutLabelKey;
 }
 
 export const PAGE_SHORTCUTS: PageShortcut[] = [
-  { page: 'Pending', keys: 'j', label: '下一条' },
-  { page: 'Pending', keys: 'k', label: '上一条' },
-  { page: 'Pending', keys: 'd', label: '完成当前条' },
-  { page: 'Pending', keys: 'x', label: '归档当前条' },
-  { page: 'Pending', keys: '.', label: '打开详情抽屉' },
+  { page: 'Pending', keys: 'j', labelKey: 'shortcuts.page.next' },
+  { page: 'Pending', keys: 'k', labelKey: 'shortcuts.page.prev' },
+  { page: 'Pending', keys: 'd', labelKey: 'shortcuts.page.done' },
+  { page: 'Pending', keys: 'x', labelKey: 'shortcuts.page.archive' },
+  { page: 'Pending', keys: '.', labelKey: 'shortcuts.page.details' },
 ];
 
 const LEADER_TIMEOUT_MS = 1200;

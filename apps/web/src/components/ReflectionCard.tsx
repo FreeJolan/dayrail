@@ -1,5 +1,8 @@
 import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { selectReflection, useStore } from '@dayrail/core';
+import { useIntlLocale } from '@/i18n';
+import { formatIsoDate } from '@/i18n/format';
 import { MarkdownField } from '@/components/MarkdownField';
 import { DayReflectionAi } from '@/components/DayReflectionAi';
 
@@ -19,9 +22,12 @@ export interface ReflectionCardProps {
 
 export function ReflectionCard({
   date,
-  title = '今日复盘',
+  title: titleProp,
   subtitle,
 }: ReflectionCardProps) {
+  const { t } = useTranslation('review');
+  const locale = useIntlLocale();
+  const title = titleProp ?? t('reflection.title');
   const reflection = useStore((s) => selectReflection(s, date));
   const setReflection = useStore((s) => s.setReflection);
 
@@ -40,13 +46,13 @@ export function ReflectionCard({
       <header className="flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-medium text-ink-primary">{title}</h2>
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          {subtitle ?? formatDateLabel(date)}
+          {subtitle ?? formatDateLabel(date, locale)}
         </span>
       </header>
       <MarkdownField
         value={reflection?.content}
         onCommit={handleCommit}
-        placeholder="+ 写点什么 · 日记 / 复盘 / 心情，全凭你 · Markdown"
+        placeholder={t('reflection.placeholder')}
         dialogTitle={`${title} · ${date}`}
         ariaLabel={`Reflection editor for ${date}`}
       />
@@ -57,15 +63,10 @@ export function ReflectionCard({
   );
 }
 
-// Friendly subtitle: `2026-04-27 · Mon`. The card sits below other
-// timestamped content, so a short Mono label is enough — no need to
-// localize fully.
-function formatDateLabel(iso: string): string {
-  const [y, m, d] = iso.split('-').map((n) => Number.parseInt(n, 10));
-  if (!y || !m || !d) return iso;
-  const date = new Date(y, m - 1, d);
-  const weekday = WEEKDAYS[date.getDay()] ?? '';
-  return `${iso} · ${weekday}`;
+// Friendly subtitle: `2026-04-27 · Mon` / `2026-04-27 · 周一`. The card
+// sits below other timestamped content, so a short Mono label is
+// enough; the weekday comes from Intl (ERD §9.7).
+function formatDateLabel(iso: string, locale: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  return `${iso} · ${formatIsoDate(iso, { weekday: 'short' }, locale)}`;
 }
-
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

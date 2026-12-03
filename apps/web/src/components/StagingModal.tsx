@@ -2,8 +2,10 @@ import { clsx } from 'clsx';
 import { Check, Plus, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   commitDraft,
+  IntentParseError,
   parseIntentsFromText,
   storeStagingWriters,
   toggleDraftKind,
@@ -11,6 +13,7 @@ import {
   useStore,
   type HabitDraft,
   type HabitSlotDraft,
+  type IntentParseErrorCode,
   type OccurrenceScheduleDraft,
   type ParseIntentsConfig,
   type ProposalDraft,
@@ -25,6 +28,9 @@ import {
   type UserProfile,
 } from '@dayrail/core';
 import { getAiApiKey, subscribeAiApiKey } from '@/lib/aiApiKey';
+import i18n, { useIntlLocale } from '@/i18n';
+import { formatDate } from '@/i18n/format';
+import { lineDisplayName } from '@/i18n/lineName';
 import { useIme } from '@/lib/ime';
 import { useResolvedTemplateKey } from '@/lib/useResolvedTemplate';
 import { MarkdownField } from './MarkdownField';
@@ -45,7 +51,6 @@ import {
 
 const AI_BASE_URL_DEFAULT = 'https://openrouter.ai/api/v1';
 const COMMIT_TOAST_MS = 8000;
-const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六'];
 
 function minutesToHHMM(m: number): string {
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -59,23 +64,40 @@ function hhmmToMinutes(s: string): number | null {
   return h * 60 + mm;
 }
 
-type ParseConfigResult = { ok: true; config: ParseIntentsConfig } | { ok: false; reason: string };
+type ParseConfigResult =
+  | { ok: true; config: ParseIntentsConfig }
+  | { ok: false; reason: 'aiDisabled' | 'noApiKey' | 'noModel' };
 
 function buildParseConfig(profile: UserProfile | null, apiKey: string): ParseConfigResult {
-  if (profile?.aiEnabled !== true) return { ok: false, reason: 'AI 还没启用' };
+  if (profile?.aiEnabled !== true) return { ok: false, reason: 'aiDisabled' };
   const key = apiKey.trim();
   const baseUrl = (profile.aiBaseUrl || AI_BASE_URL_DEFAULT).trim();
   const model = (profile.aiModel ?? '').trim();
-  if (!key) return { ok: false, reason: '还没填 API key' };
-  if (!model) return { ok: false, reason: '还没选模型' };
+  if (!key) return { ok: false, reason: 'noApiKey' };
+  if (!model) return { ok: false, reason: 'noModel' };
   return { ok: true, config: { baseUrl, apiKey: key, model } };
 }
+
+/** Error shown under the paste box. Our own copy is kept as a key so
+ *  it follows a language switch; provider errors carry their message. */
+type ParseErrorKey =
+  | 'error.empty'
+  | 'error.parseFailed'
+  | 'error.noStructuredResult'
+  | 'error.invalidStructuredResult';
+type ParseErrorState = { key: ParseErrorKey } | { message: string };
+
+const PARSE_ERROR_KEYS: Record<IntentParseErrorCode, ParseErrorKey> = {
+  'no-structured-result': 'error.noStructuredResult',
+  'invalid-structured-result': 'error.invalidStructuredResult',
+};
 
 function draftLabel(draft: ProposalDraft): string {
   return draft.kind === 'task' ? draft.title : draft.name;
 }
 
 export function StagingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation('proposals');
   const navigate = useNavigate();
   const proposalsMap = useStagingStore((s) => s.proposals);
   const proposals = useMemo(
@@ -89,7 +111,7 @@ export function StagingModal({ open, onClose }: { open: boolean; onClose: () => 
 
   const [pasteText, setPasteText] = useState('');
   const [parsing, setParsing] = useState(false);
-  const [error, setError] = useState<{ message: string; bodyExcerpt?: string } | null>(null);
+  const [error, setError] = useState<(ParseErrorState & { bodyExcerpt?: string }) | null>(null);
   const [lastCommit, setLastCommit] = useState<{ sessionId: string; label: string } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   // Backdrop-dismiss gesture state — see `onBackdropMouseDown`.
@@ -98,8 +120,8 @@ export function StagingModal({ open, onClose }: { open: boolean; onClose: () => 
 
   useEffect(() => {
     if (!lastCommit) return;
-    const t = window.setTimeout(() => setLastCommit(null), COMMIT_TOAST_MS);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setLastCommit(null), COMMIT_TOAST_MS);
+    return () => window.clearTimeout(timer);
   }, [lastCommit]);
 
   // Close = discard not-yet-created proposals (with a confirm) + reset.
@@ -112,7 +134,7 @@ export function StagingModal({ open, onClose }: { open: boolean; onClose: () => 
   };
   const requestClose = () => {
     const pending = Object.keys(useStagingStore.getState().proposals).length;
-    if (pending > 0 && !window.confirm(`退出会丢弃 ${pending} 条尚未创建的提案,确定退出?`)) {
+    if (pending > 0 && !window.confirm(i18n.t('proposals:confirmClose', { count: pending }))) {
       return;
     }
     doClose();
@@ -178,7 +200,7 @@ export function StagingModal({ open, onClose }: { open: boolean; onClose: () => 
       // bind existing rails / place new ones in the right template.
       const s = useStore.getState();
       const context = {
-        templates: Object.values(s.templates).map((t) => ({ key: t.key, name: t.name })),
+        templates: Object.values(s.templates).map((tpl) => ({ key: tpl.key, name: tpl.name })),
         rails: Object.values(s.rails).map((r) => ({
           id: r.id,
           name: r.name,
@@ -194,12 +216,18 @@ export function StagingModal({ open, onClose }: { open: boolean; onClose: () => 
       store.clear();
       for (const draft of drafts) store.addProposal({ draft, source: 'paste' });
       if (drafts.length === 0) {
-        setError({ message: 'AI 没从这段文字里读出可建的待办 —— 换种说法试试?' });
+        setError({ key: 'error.empty' });
       }
     } catch (err) {
       const e = err as { message?: string; bodyExcerpt?: string };
+      const base: ParseErrorState =
+        err instanceof IntentParseError
+          ? { key: PARSE_ERROR_KEYS[err.code] }
+          : e.message != null
+            ? { message: e.message }
+            : { key: 'error.parseFailed' };
       setError({
-        message: e.message ?? '解析失败',
+        ...base,
         ...(e.bodyExcerpt ? { bodyExcerpt: e.bodyExcerpt } : {}),
       });
     } finally {
@@ -251,7 +279,7 @@ export function StagingModal({ open, onClose }: { open: boolean; onClose: () => 
           <button
             type="button"
             onClick={requestClose}
-            aria-label="关闭"
+            aria-label={t('close')}
             className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
           >
             <X className="h-4 w-4" strokeWidth={1.7} />
@@ -264,13 +292,13 @@ export function StagingModal({ open, onClose }: { open: boolean; onClose: () => 
               <MarkdownField
                 value={pasteText || undefined}
                 onCommit={(v) => setPasteText(v ?? '')}
-                placeholder="把和 AI 聊出来的待办贴进来 · 纯自然语言 / Markdown"
-                dialogTitle="Proposals 输入"
-                ariaLabel="Proposals 自然语言输入"
+                placeholder={t('input.placeholder')}
+                dialogTitle={t('input.dialogTitle')}
+                ariaLabel={t('input.ariaLabel')}
               />
               <div className="mt-2 flex items-center justify-between gap-2">
                 <span className="text-2xs text-ink-tertiary">
-                  贴完点一下别处再「解析」· 解析后文本保留,可改了再解析
+                  {t('input.hint')}
                 </span>
                 <button
                   type="button"
@@ -279,34 +307,39 @@ export function StagingModal({ open, onClose }: { open: boolean; onClose: () => 
                   className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 py-1 text-xs text-cta-foreground transition enabled:hover:bg-cta-hover disabled:opacity-40"
                 >
                   <Sparkles className="h-3 w-3" strokeWidth={1.8} />
-                  {parsing ? '解析中…' : '解析'}
+                  {parsing ? t('parsing') : t('parse')}
                 </button>
               </div>
             </div>
           ) : (
             <div className="rounded-md bg-surface-1 px-3 py-2.5 text-xs leading-relaxed text-ink-secondary">
-              {aiConfig.reason} ——{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  navigate('/settings/ai');
-                  doClose();
+              <Trans
+                t={t}
+                i18nKey="notConfigured"
+                values={{ reason: t(`config.${aiConfig.reason}`) }}
+                components={{
+                  link: (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigate('/settings/ai');
+                        doClose();
+                      }}
+                      className="text-ink-primary underline-offset-2 hover:underline"
+                    />
+                  ),
                 }}
-                className="text-ink-primary underline-offset-2 hover:underline"
-              >
-                去 Settings → AI 配置
-              </button>
-              ,配好就能把聊出来的待办贴进来解析。
+              />
             </div>
           )}
 
           {error && (
             <div className="rounded-md bg-warn-soft px-3 py-2 text-xs text-ink-primary">
-              {error.message}
+              {'key' in error ? t(error.key) : error.message}
               {error.bodyExcerpt && (
                 <details className="mt-1">
                   <summary className="cursor-pointer text-2xs text-ink-tertiary">
-                    看看具体怎么了 ⌄
+                    {t('error.details')}
                   </summary>
                   <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-all text-[10px] leading-snug text-ink-tertiary">
                     {error.bodyExcerpt}
@@ -318,21 +351,23 @@ export function StagingModal({ open, onClose }: { open: boolean; onClose: () => 
 
           {lastCommit && (
             <div className="flex items-center justify-between gap-2 rounded-md bg-surface-1 px-3 py-2 text-xs">
-              <span className="min-w-0 truncate text-ink-secondary">已创建「{lastCommit.label}」</span>
+              <span className="min-w-0 truncate text-ink-secondary">
+                {t('created', { label: lastCommit.label })}
+              </span>
               <button
                 type="button"
                 onClick={handleUndoCommit}
                 className="inline-flex shrink-0 items-center gap-1 text-ink-primary transition hover:text-cta"
               >
                 <RotateCcw className="h-3 w-3" strokeWidth={1.8} />
-                撤销
+                {t('undo')}
               </button>
             </div>
           )}
 
           {proposals.length === 0 ? (
             <div className="py-8 text-center text-sm leading-relaxed text-ink-tertiary">
-              {aiConfig.ok ? '贴一段文字,点「解析」试试。' : '配好 AI 后即可粘贴解析。'}
+              {aiConfig.ok ? t('empty.ready') : t('empty.notConfigured')}
             </div>
           ) : (
             <ul className="flex flex-col gap-2.5">
@@ -396,6 +431,8 @@ function WeekdayPicker({
   value: number[] | undefined;
   onChange: (next: number[] | undefined) => void;
 }) {
+  const { t } = useTranslation('proposals');
+  const locale = useIntlLocale();
   const set = new Set(value ?? []);
   const toggle = (day: number) => {
     const next = new Set(set);
@@ -406,13 +443,16 @@ function WeekdayPicker({
   };
   return (
     <div className="flex items-center gap-1">
-      {WEEKDAY_LABELS.map((label, day) => {
+      {WEEKDAYS.map((day) => {
         const active = set.has(day);
+        // 2026-01-04 is a Sunday, so day 0..6 maps to Sun..Sat.
+        const date = new Date(2026, 0, 4 + day);
         return (
           <button
             key={day}
             type="button"
             onClick={() => toggle(day)}
+            title={formatDate(date, { weekday: 'long' }, locale)}
             className={clsx(
               'h-5 w-5 rounded-sm text-2xs transition',
               active
@@ -420,26 +460,21 @@ function WeekdayPicker({
                 : 'bg-surface-1 text-ink-tertiary hover:bg-surface-2 hover:text-ink-primary',
             )}
           >
-            {label}
+            {formatDate(date, { weekday: 'narrow' }, locale)}
           </button>
         );
       })}
-      {set.size === 0 && <span className="ml-1 text-2xs text-ink-tertiary">不限(随 Rail)</span>}
+      {set.size === 0 && <span className="ml-1 text-2xs text-ink-tertiary">{t('weekdays.any')}</span>}
     </div>
   );
 }
 
-const PRIORITY_OPTIONS: Array<{ key: TaskPriority | 'none'; label: string }> = [
-  { key: 'none', label: '无' },
-  { key: 'P0', label: 'P0' },
-  { key: 'P1', label: 'P1' },
-  { key: 'P2', label: 'P2' },
-];
+/** Sunday-first weekday numbers (`Date#getDay`). */
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
-const SHAPE_OPTIONS: Array<{ key: ProposalShape; label: string }> = [
-  { key: 'habit', label: '习惯' },
-  { key: 'task', label: '任务' },
-];
+const PRIORITIES: TaskPriority[] = ['P0', 'P1', 'P2'];
+
+const SHAPES: ProposalShape[] = ['habit', 'task'];
 
 const fieldCls =
   'rounded-sm border border-hairline/60 bg-surface-1 px-1.5 py-0.5 text-xs text-ink-primary outline-none transition focus:border-ink-secondary';
@@ -455,6 +490,7 @@ function ProposalCard({
   onCommit: () => Promise<void>;
   onDiscard: () => void;
 }) {
+  const { t } = useTranslation('proposals');
   const draft = proposal.draft;
   const [committing, setCommitting] = useState(false);
   const setDraft = (next: ProposalDraft) =>
@@ -463,14 +499,14 @@ function ProposalCard({
   if (draft?.kind !== 'task' && draft?.kind !== 'habit') {
     return (
       <div className="flex items-center justify-between gap-2 rounded-md bg-surface-1 p-3 text-xs text-ink-tertiary ring-1 ring-hairline/40">
-        <span>这条提案无法识别</span>
+        <span>{t('card.unrecognized')}</span>
         <button
           type="button"
           onClick={onDiscard}
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.7} />
-          丢弃
+          {t('card.discard')}
         </button>
       </div>
     );
@@ -481,7 +517,7 @@ function ProposalCard({
       <div className="flex items-center justify-between gap-2">
         <SegToggle
           value={draft.kind}
-          options={SHAPE_OPTIONS}
+          options={SHAPES.map((key) => ({ key, label: t(`shape.${key}`) }))}
           onChange={(k) => {
             if (k !== draft.kind) setDraft(toggleDraftKind(draft));
           }}
@@ -501,7 +537,7 @@ function ProposalCard({
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.7} />
-          丢弃
+          {t('card.discard')}
         </button>
         <button
           type="button"
@@ -517,7 +553,7 @@ function ProposalCard({
           className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 py-1 text-xs text-cta-foreground transition enabled:hover:bg-cta-hover disabled:opacity-40"
         >
           <Check className="h-3.5 w-3.5" strokeWidth={2} />
-          {committing ? '创建中…' : '确认创建'}
+          {committing ? t('card.creating') : t('card.create')}
         </button>
       </div>
     </div>
@@ -567,21 +603,25 @@ function NoteField({
   value: string | undefined;
   onChange: (v: string | undefined) => void;
 }) {
+  const { t } = useTranslation('proposals');
   return (
     <div className="flex flex-col gap-1">
-      <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">备注</span>
+      <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
+        {t('note.label')}
+      </span>
       <MarkdownField
         value={value}
         onCommit={onChange}
-        placeholder="+ 备注 · Markdown"
-        dialogTitle="备注"
-        ariaLabel="提案备注"
+        placeholder={t('note.placeholder')}
+        dialogTitle={t('note.dialogTitle')}
+        ariaLabel={t('note.ariaLabel')}
       />
     </div>
   );
 }
 
 function TaskFields({ draft, setDraft }: { draft: TaskDraft; setDraft: (d: ProposalDraft) => void }) {
+  const { t } = useTranslation('proposals');
   const linesMap = useStore((s) => s.lines);
   const railsMap = useStore((s) => s.rails);
   const templatesMap = useStore((s) => s.templates);
@@ -606,11 +646,17 @@ function TaskFields({ draft, setDraft }: { draft: TaskDraft; setDraft: (d: Propo
 
   return (
     <>
-      <LabeledText label="标题" value={draft.title} onCommit={(t) => setDraft({ ...draft, title: t })} />
+      <LabeledText
+        label={t('task.title')}
+        value={draft.title}
+        onCommit={(title) => setDraft({ ...draft, title })}
+      />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <label className="flex items-center gap-2">
-          <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">所属</span>
+          <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
+            {t('task.line')}
+          </span>
           <select
             value={draft.lineId}
             onChange={(e) => setDraft({ ...draft, lineId: e.target.value })}
@@ -618,16 +664,21 @@ function TaskFields({ draft, setDraft }: { draft: TaskDraft; setDraft: (d: Propo
           >
             {projectLines.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.name}
+                {lineDisplayName(l)}
               </option>
             ))}
           </select>
         </label>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">优先级</span>
-          <SegToggle
+          <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
+            {t('task.priority')}
+          </span>
+          <SegToggle<TaskPriority | 'none'>
             value={draft.priority ?? 'none'}
-            options={PRIORITY_OPTIONS}
+            options={[
+              { key: 'none', label: t('priority.none') },
+              ...PRIORITIES.map((p) => ({ key: p, label: p })),
+            ]}
             onChange={(p) => setDraft(p === 'none' ? omitPriority(draft) : { ...draft, priority: p })}
           />
         </div>
@@ -635,10 +686,10 @@ function TaskFields({ draft, setDraft }: { draft: TaskDraft; setDraft: (d: Propo
 
       <div className="flex flex-col gap-1.5">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          切分(选填 · 可填里程碑 %)
+          {t('task.steps')}
         </span>
         {draft.steps.length === 0 && (
-          <span className="text-2xs text-ink-tertiary">无切分 —— 作为单条任务创建</span>
+          <span className="text-2xs text-ink-tertiary">{t('task.noSteps')}</span>
         )}
         {draft.steps.map((step, i) => (
           <div key={i} className="flex flex-col gap-1.5 rounded-sm bg-surface-0 p-2">
@@ -646,7 +697,7 @@ function TaskFields({ draft, setDraft }: { draft: TaskDraft; setDraft: (d: Propo
               <input
                 type="text"
                 value={step.label}
-                placeholder="步骤名"
+                placeholder={t('task.stepPlaceholder')}
                 onChange={(e) => setStep(i, { ...step, label: e.target.value })}
                 className={clsx(fieldCls, 'flex-1')}
               />
@@ -656,7 +707,7 @@ function TaskFields({ draft, setDraft }: { draft: TaskDraft; setDraft: (d: Propo
                   min={0}
                   max={100}
                   value={step.percent ?? ''}
-                  placeholder="里程碑"
+                  placeholder={t('task.milestonePlaceholder')}
                   onChange={(e) => {
                     const v = e.target.value;
                     if (v === '') {
@@ -675,7 +726,7 @@ function TaskFields({ draft, setDraft }: { draft: TaskDraft; setDraft: (d: Propo
               <button
                 type="button"
                 onClick={() => removeStep(i)}
-                aria-label="删除步骤"
+                aria-label={t('task.removeStep')}
                 className="inline-flex h-5 w-5 items-center justify-center rounded-sm text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -693,11 +744,13 @@ function TaskFields({ draft, setDraft }: { draft: TaskDraft; setDraft: (d: Propo
         ))}
         <button
           type="button"
-          onClick={() => setDraft({ ...draft, steps: [...draft.steps, { label: '新步骤' }] })}
+          onClick={() =>
+            setDraft({ ...draft, steps: [...draft.steps, { label: t('task.newStep') }] })
+          }
           className="inline-flex w-fit items-center gap-1 rounded-sm px-1.5 py-0.5 text-2xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           <Plus className="h-3 w-3" strokeWidth={1.8} />
-          添加切分
+          {t('task.addStep')}
         </button>
       </div>
 
@@ -736,6 +789,7 @@ function ExistingRailSlotPicker({
   railId: string;
   onChange: (railId: string) => void;
 }) {
+  const { t } = useTranslation('proposals');
   const railTemplate = rails.find((r) => r.id === railId)?.templateKey;
   const [tplKey, setTplKey] = useState<string>(
     railTemplate ?? templateList[0]?.key ?? '',
@@ -762,11 +816,11 @@ function ExistingRailSlotPicker({
           onChange(rails.find((r) => r.templateKey === next)?.id ?? '');
         }}
         className={clsx(fieldCls, 'shrink-0')}
-        aria-label="模板"
+        aria-label={t('template')}
       >
-        {templateList.map((t) => (
-          <option key={t.key} value={t.key}>
-            {t.name}
+        {templateList.map((tpl) => (
+          <option key={tpl.key} value={tpl.key}>
+            {tpl.name}
           </option>
         ))}
       </select>
@@ -777,7 +831,7 @@ function ExistingRailSlotPicker({
           value={railId}
           onChange={onChange}
           flat
-          placeholder="选 Rail…"
+          placeholder={t('pickRail')}
           className="w-full"
         />
       </div>
@@ -786,11 +840,12 @@ function ExistingRailSlotPicker({
 }
 
 function HabitFields({ draft, setDraft }: { draft: HabitDraft; setDraft: (d: ProposalDraft) => void }) {
+  const { t } = useTranslation('proposals');
   const railsMap = useStore((s) => s.rails);
   const templatesMap = useStore((s) => s.templates);
   const rails = useMemo(() => Object.values(railsMap), [railsMap]);
   const templateList = useMemo(
-    () => Object.values(templatesMap).map((t) => ({ key: t.key, name: t.name })),
+    () => Object.values(templatesMap).map((tpl) => ({ key: tpl.key, name: tpl.name })),
     [templatesMap],
   );
   const [effValue, setEffValue] = useState<EffectiveFromValue>({ mode: 'today' });
@@ -802,12 +857,18 @@ function HabitFields({ draft, setDraft }: { draft: HabitDraft; setDraft: (d: Pro
 
   return (
     <>
-      <LabeledText label="习惯名" value={draft.name} onCommit={(n) => setDraft({ ...draft, name: n })} />
+      <LabeledText
+        label={t('habit.name')}
+        value={draft.name}
+        onCommit={(n) => setDraft({ ...draft, name: n })}
+      />
 
       <div className="flex flex-col gap-2">
-        <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">时段</span>
+        <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
+          {t('habit.slots')}
+        </span>
         {draft.slots.length === 0 && (
-          <span className="text-2xs text-ink-tertiary">还没有时段 —— 加一个</span>
+          <span className="text-2xs text-ink-tertiary">{t('habit.noSlots')}</span>
         )}
         {draft.slots.map((slot, i) => (
           <div key={i} className="flex flex-col gap-1.5 rounded-sm bg-surface-0 p-2">
@@ -815,8 +876,8 @@ function HabitFields({ draft, setDraft }: { draft: HabitDraft; setDraft: (d: Pro
               <SegToggle
                 value={slot.mode}
                 options={[
-                  { key: 'new', label: '新建' },
-                  { key: 'existing', label: '选已有' },
+                  { key: 'new', label: t('habit.slotNew') },
+                  { key: 'existing', label: t('habit.slotExisting') },
                 ]}
                 onChange={(mode) => {
                   if (mode === slot.mode) return;
@@ -857,7 +918,7 @@ function HabitFields({ draft, setDraft }: { draft: HabitDraft; setDraft: (d: Pro
                       }}
                       className={clsx(fieldCls, 'w-14 tabular-nums')}
                     />
-                    <span className="text-2xs text-ink-tertiary">分钟</span>
+                    <span className="text-2xs text-ink-tertiary">{t('minutes')}</span>
                   </span>
                 </>
               ) : (
@@ -872,7 +933,7 @@ function HabitFields({ draft, setDraft }: { draft: HabitDraft; setDraft: (d: Pro
               <button
                 type="button"
                 onClick={() => removeSlot(i)}
-                aria-label="删除时段"
+                aria-label={t('habit.removeSlot')}
                 className="ml-auto inline-flex h-5 w-5 items-center justify-center rounded-sm text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -880,7 +941,9 @@ function HabitFields({ draft, setDraft }: { draft: HabitDraft; setDraft: (d: Pro
             </div>
             {slot.mode === 'new' && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">适用</span>
+                <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
+                  {t('habit.appliesTo')}
+                </span>
                 <TemplateScopePicker
                   templates={templateList}
                   value={slot.templateKeys}
@@ -896,7 +959,9 @@ function HabitFields({ draft, setDraft }: { draft: HabitDraft; setDraft: (d: Pro
               </div>
             )}
             <div className="flex items-center gap-2">
-              <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">星期</span>
+              <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
+                {t('habit.weekdays')}
+              </span>
               <WeekdayPicker
                 value={slot.weekdays}
                 onChange={(wd) => patchSlot(i, wd ? { ...slot, weekdays: wd } : stripWeekdays(slot))}
@@ -910,7 +975,7 @@ function HabitFields({ draft, setDraft }: { draft: HabitDraft; setDraft: (d: Pro
           className="inline-flex w-fit items-center gap-1 rounded-sm px-1.5 py-0.5 text-2xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           <Plus className="h-3 w-3" strokeWidth={1.8} />
-          添加时段
+          {t('habit.addSlot')}
         </button>
       </div>
 
@@ -950,6 +1015,7 @@ function TemplateScopePicker({
   value: string[] | undefined;
   onChange: (keys: string[] | undefined) => void;
 }) {
+  const { t } = useTranslation('proposals');
   const selected = new Set(value ?? []);
   const everyday = selected.size === 0;
   const toggle = (key: string) => {
@@ -966,16 +1032,16 @@ function TemplateScopePicker({
   return (
     <div className="flex flex-wrap items-center gap-1">
       <button type="button" onClick={() => onChange(undefined)} className={chip(everyday)}>
-        每天
+        {t('habit.everyDay')}
       </button>
-      {templates.map((t) => (
+      {templates.map((tpl) => (
         <button
-          key={t.key}
+          key={tpl.key}
           type="button"
-          onClick={() => toggle(t.key)}
-          className={chip(selected.has(t.key))}
+          onClick={() => toggle(tpl.key)}
+          className={chip(selected.has(tpl.key))}
         >
-          {t.name}
+          {tpl.name}
         </button>
       ))}
     </div>
@@ -1006,6 +1072,7 @@ function TaskScheduleField({
   rails: Rail[];
   templatesMap: Record<string, Template>;
 }) {
+  const { t } = useTranslation('proposals');
   const sched = draft.schedule;
   const mode: 'none' | 'rail' | 'free' = sched?.mode ?? 'none';
   const setSchedule = (schedule: TaskScheduleDraft | undefined) =>
@@ -1035,13 +1102,15 @@ function TaskScheduleField({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">排期(选填)</span>
+      <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
+        {t('schedule.optional')}
+      </span>
       <SegToggle
         value={mode}
         options={[
-          { key: 'none', label: '不排期' },
-          { key: 'rail', label: '绑 Rail' },
-          { key: 'free', label: '指定时间' },
+          { key: 'none', label: t('schedule.none') },
+          { key: 'rail', label: t('schedule.rail') },
+          { key: 'free', label: t('schedule.free') },
         ]}
         onChange={(m) => {
           if (m === mode) return;
@@ -1060,7 +1129,7 @@ function TaskScheduleField({
                 value={sched.railId}
                 onChange={(railId) => setSchedule({ ...sched, railId })}
                 flat={!!resolvedTemplateKey}
-                placeholder="选一条 Rail…"
+                placeholder={t('pickOneRail')}
               />
             </div>
             <input
@@ -1072,7 +1141,9 @@ function TaskScheduleField({
           </div>
           {resolvedTemplateKey && (
             <span className="text-2xs text-ink-tertiary">
-              模板 {templatesMap[resolvedTemplateKey]?.name ?? resolvedTemplateKey} · 由日期决定
+              {t('schedule.templateFromDate', {
+                name: templatesMap[resolvedTemplateKey]?.name ?? resolvedTemplateKey,
+              })}
             </span>
           )}
         </div>
@@ -1099,7 +1170,7 @@ function TaskScheduleField({
               }}
               className={clsx(fieldCls, 'w-14 tabular-nums')}
             />
-            <span className="text-2xs text-ink-tertiary">分钟</span>
+            <span className="text-2xs text-ink-tertiary">{t('minutes')}</span>
           </span>
           <input
             type="date"
@@ -1126,6 +1197,7 @@ function StepScheduleControl({
   value: OccurrenceScheduleDraft | undefined;
   onChange: (v: OccurrenceScheduleDraft | undefined) => void;
 }) {
+  const { t } = useTranslation('proposals');
   // ERD §6.7.9 — date decides the template; scope rails to it.
   const resolvedTemplateKey = useResolvedTemplateKey(value?.date);
   const railsInScope = useMemo(
@@ -1146,12 +1218,14 @@ function StepScheduleControl({
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">排期</span>
+      <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
+        {t('schedule.label')}
+      </span>
       <SegToggle
         value={value ? 'rail' : 'none'}
         options={[
-          { key: 'none', label: '不排' },
-          { key: 'rail', label: '绑 Rail' },
+          { key: 'none', label: t('schedule.noneShort') },
+          { key: 'rail', label: t('schedule.rail') },
         ]}
         onChange={(m) => {
           if (m === 'rail' && !value) onChange({ railId: rails[0]?.id ?? '' });
@@ -1167,7 +1241,7 @@ function StepScheduleControl({
               value={value.railId}
               onChange={(railId) => onChange({ ...value, railId })}
               flat={!!resolvedTemplateKey}
-              placeholder="选一条 Rail…"
+              placeholder={t('pickOneRail')}
             />
           </div>
           <input
@@ -1178,7 +1252,9 @@ function StepScheduleControl({
           />
           {resolvedTemplateKey && (
             <span className="w-full text-2xs text-ink-tertiary">
-              模板 {templatesMap[resolvedTemplateKey]?.name ?? resolvedTemplateKey} · 由日期决定
+              {t('schedule.templateFromDate', {
+                name: templatesMap[resolvedTemplateKey]?.name ?? resolvedTemplateKey,
+              })}
             </span>
           )}
         </>

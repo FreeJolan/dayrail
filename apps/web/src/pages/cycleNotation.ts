@@ -5,6 +5,7 @@
 // the enumeration folds them in when passed.
 
 import type { Cycle } from '@dayrail/core';
+import { formatDate } from '@/i18n/format';
 import { startOfWeekMonday, toIsoDate } from './cycleFromStore';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -40,17 +41,19 @@ export function cycleNumberOfMonday(monday: Date): number {
   return Math.floor(diff / 7) + 1;
 }
 
-/** Short label for a date's cycle: "4月 C2" in zh / "Apr C2" in en. */
-export function cycleLabel(monday: Date, locale = 'zh-CN'): string {
-  const month = monday.toLocaleDateString(locale, { month: locale === 'zh-CN' ? 'long' : 'short' });
+/** Short label for a date's cycle: "4月 C2" in zh / "Apr C2" in en
+ *  (ERD §9.7 Cycle selector). `month: 'short'` yields the numeric
+ *  "4月" form in zh-CN and the abbreviation in en. Pass the current
+ *  UI locale (`useIntlLocale()` / `intlLocale()`). */
+export function cycleLabel(monday: Date, locale: string): string {
+  const month = formatDate(monday, { month: 'short' }, locale);
   return `${month} C${cycleNumberOfMonday(monday)}`;
 }
 
-/** Short range label: `Apr 13 – Apr 19`. */
-export function cycleRangeLabel(monday: Date, locale = 'en-US'): string {
+/** Short range label: `Apr 13 – Apr 19` / `4月13日 – 4月19日`. */
+export function cycleRangeLabel(monday: Date, locale: string): string {
   const end = addDays(monday, 6);
-  const fmt = (d: Date) =>
-    d.toLocaleDateString(locale, { month: 'short', day: '2-digit' });
+  const fmt = (d: Date) => formatDate(d, { month: 'short', day: '2-digit' }, locale);
   return `${fmt(monday)} – ${fmt(end)}`;
 }
 
@@ -82,6 +85,8 @@ export interface CycleMonthGroup {
 
 export function enumerateCycles(
   anchor: Date,
+  /** Current UI locale for month labels (`useIntlLocale()`). */
+  locale: string,
   {
     past = 8,
     future = 8,
@@ -112,8 +117,8 @@ export function enumerateCycles(
       monday: m,
       startIso,
       endIso,
-      cycleLabel: cycleLabel(m),
-      rangeLabel: cycleRangeLabel(m),
+      cycleLabel: cycleLabel(m, locale),
+      rangeLabel: cycleRangeLabel(m, locale),
       isCurrent: startIso === todayMondayIso,
       ...(stored?.label && { customLabel: stored.label }),
       ...(stored && { storedCycleId: stored.id }),
@@ -132,10 +137,7 @@ export function enumerateCycles(
       groups.push({
         year,
         month,
-        label: e.monday.toLocaleDateString('zh-CN', {
-          year: 'numeric',
-          month: 'long',
-        }),
+        label: formatDate(e.monday, { year: 'numeric', month: 'long' }, locale),
         entries: [e],
       });
     }
