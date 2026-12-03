@@ -14,7 +14,7 @@
 pnpm install
 pnpm dev                 # web app → http://localhost:5173 (or the next free port)
 pnpm desktop:dev         # desktop app, hot-reloading the same Vite frontend
-pnpm test                # Vitest across all packages
+pnpm test                # Vitest, CLI tests and the i18n catalog checks
 pnpm typecheck           # tsc --noEmit across packages + cargo check for the desktop shell
 pnpm build               # production web bundle → apps/web/dist
 pnpm desktop:build       # desktop installers → apps/desktop/src-tauri/target/release/bundle/
@@ -39,6 +39,7 @@ database. Use it to check a build without touching dev data.
 
 ```
 apps/web            Vite + React 18 + TypeScript + Tailwind UI, sync layer, agent bridge dispatcher
+  src/locales       UI string catalogs (en, zh-CN); src/i18n has the runtime and Intl helpers
 apps/desktop        Tauri 2 shell: keychain-backed Drive auth, updater, local agent bridge
 packages/core       Domain types, Zustand store, materializer, selectors, Y.Doc actions, agent commands
 packages/db         Y.Doc schema, .dryj codec, IndexedDB persistence
@@ -100,7 +101,15 @@ one-line fixes from the owner go through a PR.
 ### Conventions
 
 - **Language.** Source code, comments, logs and commit messages are in
-  English. UI copy follows the product surface; Chinese UI strings are fine.
+  English.
+- **UI copy goes through the catalogs.** User-facing text lives in
+  `apps/web/src/locales/{en,zh-CN}/<namespace>.json` and is rendered with
+  `useTranslation()` (or `i18n.t()` outside components); add every message
+  in both languages. Format dates and numbers with the `Intl` helpers in
+  `apps/web/src/i18n/format.ts`, never by concatenation. `pnpm test` fails
+  on mismatched keys, invalid ICU syntax, or CJK text left in source; mark
+  a deliberate exception with an `i18n-ignore` comment. `packages/core`
+  returns codes and values, not UI text. See ERD §9.7.
 - **Design docs.** The ERD is bilingual and both versions are
   authoritative: update `docs/ERD.zh-CN.md` and `docs/ERD.en.md` together
   for ERD-level changes. The ERD records decisions as dated history entries

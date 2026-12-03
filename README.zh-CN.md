@@ -28,7 +28,7 @@
 
 </div>
 
-https://github.com/user-attachments/assets/5458dc44-7d5c-49cd-b894-3a61328bab40
+https://github.com/user-attachments/assets/5e6bc5bc-7374-45e6-8c66-2f87fb524bdf
 
 ## 为什么做 DayRail
 
@@ -50,7 +50,7 @@ https://github.com/user-attachments/assets/5458dc44-7d5c-49cd-b894-3a61328bab40
 | **模板与日历** | 用日模板（工作日、周末……）和日历规则决定每一天的安排。改动从你选的日期开始生效，过去的日子保持原样。 |
 | **习惯** | 把习惯绑定到 Rail 上，它会自动出现在对应的日子里。可以分阶段跟训练计划走，节奏条显示最近的执行情况。 |
 | **任务** | 项目、优先级提示和预期时间窗。大任务可以切分成几次分别完成。删除是软删除，可以恢复。 |
-| **复盘** | 按天、周期、月查看节奏，配合每日反思日志。可选的 AI 复盘使用你自己的 OpenAI 兼容服务。 |
+| **复盘** | 按天、周期、月查看节奏，配合每日反思日志。可选的 AI 复盘使用你自己的 OpenAI 兼容服务，回复语言可以单独设置。 |
 | **同步与备份** | 数据保存在你的设备上。可选用你自己的 Google Drive 同步，只使用其中隐藏的应用数据目录。随时可以导出快照。 |
 | **AI Agent** | 本地 CLI 和 skill 让 Claude Code、Codex、Gemini CLI、OpenCode 读取和修改你的计划，打开的应用会实时更新。 |
 
@@ -72,6 +72,8 @@ https://github.com/user-attachments/assets/5458dc44-7d5c-49cd-b894-3a61328bab40
 
 也可以直接使用[网页版](https://dayrail-web-dusky.vercel.app)，并安装为 PWA。日常使用更推荐桌面版：
 桌面版能保持 Google Drive 连接，网页版大约一小时后可能需要重新授权。AI Agent 的 CLI 也需要桌面版。
+
+界面支持简体中文和 English，默认跟随系统语言，随时可以在 **设置 → 外观** 中切换。
 
 ## 配合 AI Agent 使用
 

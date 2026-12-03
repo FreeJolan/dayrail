@@ -28,7 +28,7 @@ Lay down a gentle track for your day. Step off any time. The rail will still be 
 
 </div>
 
-https://github.com/user-attachments/assets/5458dc44-7d5c-49cd-b894-3a61328bab40
+https://github.com/user-attachments/assets/5e6bc5bc-7374-45e6-8c66-2f87fb524bdf
 
 ## Why DayRail
 
@@ -52,7 +52,7 @@ go. Changing lanes, slowing down or skipping is a normal action, not a failure.
 | **Templates & calendar** | Day templates (workday, weekend, ...) and calendar rules decide each date's shape. Changes start on a date you pick, so past days stay as they were. |
 | **Habits** | Bind a habit to a rail and it appears on the right days. Phases follow a training plan, and a rhythm strip shows how it is going. |
 | **Tasks** | Projects, priority hints and expected windows. Split bigger work into several sessions. Deleting is soft and restorable. |
-| **Review** | Day, cycle and month views of your rhythm, plus a reflection journal. An optional AI review uses your own OpenAI-compatible key. |
+| **Review** | Day, cycle and month views of your rhythm, plus a reflection journal. An optional AI review uses your own OpenAI-compatible key and replies in the language you pick. |
 | **Sync & backup** | Your data lives on your device. Optional Google Drive sync uses a hidden app folder in *your* Drive. Export a snapshot whenever you like. |
 | **AI agents** | A local CLI and skill let Claude Code, Codex, Gemini CLI or OpenCode read and update your plan, and the open app updates live. |
 
@@ -77,9 +77,8 @@ You can also use the [web app](https://dayrail-web-dusky.vercel.app) and install
 The desktop app is the better choice for daily use: it keeps Google Drive connected, while the
 browser may ask you to reconnect after about an hour. The AI agent CLI also needs the desktop app.
 
-> [!NOTE]
-> Navigation and many labels are in English, but most of the interface text is still in
-> Simplified Chinese.
+The app is available in English and Simplified Chinese. It follows your system language, and you
+can switch any time in **Settings → Appearance**.
 
 ## Use it with AI agents
 
