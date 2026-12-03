@@ -34,7 +34,7 @@ import {
 import { syncStore } from './lib/sync/syncStore';
 import { startSyncBackgroundLoop } from './lib/sync/syncController';
 import { isTauriRuntime } from './lib/versionUpdateContext';
-import i18n from './i18n';
+import i18n, { settleInitialUiLanguage } from './i18n';
 import { defaultInboxName } from './i18n/lineName';
 
 export async function boot(): Promise<void> {
@@ -134,6 +134,9 @@ export async function boot(): Promise<void> {
   //    nudge (see EmptyTemplatesHint). That's strictly better than
   //    the old "here are some example rails I'll silently replace
   //    when Drive shows up" implicit handoff.
+  // The Inbox exists from the first boot on, so finding it here means
+  // this device already has DayRail data (ERD §9.7 v0.18 note).
+  settleInitialUiLanguage(Boolean(useStore.getState().lines[INBOX_LINE_ID]));
   await ensureInbox();
 
   // Track startup-generated tasks as pending before materializing them.

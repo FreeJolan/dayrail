@@ -21,7 +21,7 @@ import {
 } from '@/components/useReasonToast';
 import { TaskDetailDrawer } from './Tasks';
 import type { RailColor } from '@/data/sample';
-import { dateTimeFormat } from '@/i18n/format';
+import { formatDate } from '@/i18n/format';
 
 // ERD §5.7 — Pending queue. Master list of "awaiting a decision":
 //   - explicit defer (`status === 'deferred'`, any age)
@@ -435,8 +435,6 @@ function groupByDate(rows: PendingRow[], t: TFunction<'pending'>): Group[] {
   }
   const today = toIsoLocalDate(new Date());
   const yesterday = toIsoLocalDate(new Date(Date.now() - MS_PER_DAY));
-  const weekdayFmt = dateTimeFormat({ weekday: 'short' });
-  const dayFmt = dateTimeFormat({ day: '2-digit', month: 'short' });
   return [...map.entries()]
     .sort((a, b) => b[0].localeCompare(a[0]))
     .map(([date, items]) => {
@@ -467,8 +465,8 @@ function groupByDate(rows: PendingRow[], t: TFunction<'pending'>): Group[] {
       return {
         date,
         relative,
-        weekdayShort: weekdayFmt.format(d),
-        dayLabel: dayFmt.format(d),
+        weekdayShort: formatDate(d, { weekday: 'short' }),
+        dayLabel: formatDate(d, { day: '2-digit', month: 'short' }) || date,
         items: sortedItems,
       };
     });

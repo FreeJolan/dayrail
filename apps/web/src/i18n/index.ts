@@ -107,6 +107,21 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
   });
 }
 
+/** True once a UI language preference has been recorded on this device. */
+export function hasUiLanguagePref(): boolean {
+  const raw = safeStorageGet(UI_LANGUAGE_KEY);
+  return raw === 'auto' || isAppLanguage(raw);
+}
+
+/** Called once at boot, before the first render of the app. Installs
+ *  that predate the English UI were running in Chinese — their "first
+ *  launch" picked zh-CN — so keep it until the user changes it. New
+ *  installs record `auto` and follow the OS. */
+export function settleInitialUiLanguage(hadLocalData: boolean): void {
+  if (hasUiLanguagePref()) return;
+  setUiLanguagePref(hadLocalData ? 'zh-CN' : 'auto');
+}
+
 export function setUiLanguagePref(pref: UiLanguagePref): void {
   safeStorageSet(UI_LANGUAGE_KEY, pref);
   const next = resolveUiLanguage(pref);

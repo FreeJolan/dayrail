@@ -2848,7 +2848,12 @@ it differs from the table above:
   like the theme (§7.2.1), stored as `dayrail.uiLanguage` /
   `dayrail.aiLanguage`. `auto` maps any `zh*` system language to zh-CN and
   everything else to English, follows live OS changes, and sets
-  `<html lang>`. Switching is live; no reload.
+  `<html lang>`. Switching is live; no reload. **Existing installs keep
+  Chinese:** on the first boot of v0.18, a device that already has data (its
+  Inbox exists) and no saved preference records `zh-CN`. Those installs
+  "launched first" when Chinese was the only language, and an update should
+  not switch someone's UI and AI reflections without asking. A fresh install
+  records `auto`.
 - **Fallback:** `fallbackLng: 'en'`. Both catalogs must carry identical keys,
   so the fallback is a safety net, not a feature.
 - **Core stays copy-free:** `packages/core` returns codes and structured

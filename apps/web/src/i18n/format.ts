@@ -27,11 +27,18 @@ export function dateTimeFormat(
   return f;
 }
 
+function isValidDate(date: Date | number): boolean {
+  return !Number.isNaN(typeof date === 'number' ? date : date.getTime());
+}
+
+/** Formats a date; an invalid date (malformed stored value) yields ''
+ *  instead of Intl's RangeError, which would blank the whole view. */
 export function formatDate(
   date: Date | number,
   options: Intl.DateTimeFormatOptions,
   locale?: string,
 ): string {
+  if (!isValidDate(date)) return '';
   return dateTimeFormat(options, locale).format(date);
 }
 
@@ -41,12 +48,15 @@ export function isoDateToLocal(iso: string): Date {
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
 }
 
+/** Like formatDate for a `YYYY-MM-DD` string; a malformed value is
+ *  shown as stored. */
 export function formatIsoDate(
   iso: string,
   options: Intl.DateTimeFormatOptions,
   locale?: string,
 ): string {
-  return formatDate(isoDateToLocal(iso), options, locale);
+  const d = isoDateToLocal(iso);
+  return isValidDate(d) ? formatDate(d, options, locale) : iso;
 }
 
 export function formatDateRange(
@@ -55,6 +65,7 @@ export function formatDateRange(
   options: Intl.DateTimeFormatOptions,
   locale?: string,
 ): string {
+  if (!isValidDate(start) || !isValidDate(end)) return '';
   return dateTimeFormat(options, locale).formatRange(start, end);
 }
 

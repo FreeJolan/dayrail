@@ -434,6 +434,14 @@ function WeekdayPicker({
   const { t } = useTranslation('proposals');
   const locale = useIntlLocale();
   const set = new Set(value ?? []);
+  // Narrow names when they're distinct (zh: 日 一 二…); English narrow
+  // names repeat (S M T W T F S), so fall back to short names there.
+  const dayDate = (day: number) => new Date(2026, 0, 4 + day); // 2026-01-04 is a Sunday
+  const narrow = WEEKDAYS.map((d) => formatDate(dayDate(d), { weekday: 'narrow' }, locale));
+  const labels =
+    new Set(narrow).size === narrow.length
+      ? narrow
+      : WEEKDAYS.map((d) => formatDate(dayDate(d), { weekday: 'short' }, locale));
   const toggle = (day: number) => {
     const next = new Set(set);
     if (next.has(day)) next.delete(day);
@@ -454,13 +462,13 @@ function WeekdayPicker({
             onClick={() => toggle(day)}
             title={formatDate(date, { weekday: 'long' }, locale)}
             className={clsx(
-              'h-5 w-5 rounded-sm text-2xs transition',
+              'h-5 min-w-5 rounded-sm px-0.5 text-2xs transition',
               active
                 ? 'bg-cta text-cta-foreground'
                 : 'bg-surface-1 text-ink-tertiary hover:bg-surface-2 hover:text-ink-primary',
             )}
           >
-            {formatDate(date, { weekday: 'narrow' }, locale)}
+            {labels[day]}
           </button>
         );
       })}
