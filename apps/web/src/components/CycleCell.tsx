@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Plus,
   RotateCcw,
+  Trash2,
   X,
 } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
@@ -74,6 +75,7 @@ interface Props {
   onUndoTaskDone?: (taskId: string) => void;
   onArchiveTask?: (taskId: string) => void;
   onUnarchiveTask?: (taskId: string) => void;
+  onDeleteTask?: (taskId: string) => void;
   onOpenTaskDetail?: (taskId: string) => void;
   onOpenTaskProject?: (taskId: string) => void;
   /** Priority is intentionally NOT editable from the cell popover —
@@ -109,6 +111,7 @@ export function CycleCell({
   onUndoTaskDone,
   onArchiveTask,
   onUnarchiveTask,
+  onDeleteTask,
   onOpenTaskDetail,
   onOpenTaskProject,
   onToggleSubItem,
@@ -155,6 +158,9 @@ export function CycleCell({
           })}
           {...(onUnarchiveTask && {
             onUnarchive: () => onUnarchiveTask(t.rowId),
+          })}
+          {...(onDeleteTask && {
+            onDelete: () => onDeleteTask(t.rowId),
           })}
           {...(onOpenTaskDetail && {
             onOpenDetail: () => onOpenTaskDetail(t.rowId),
@@ -207,6 +213,7 @@ function SortableTaskPillRow({
   onUndoDone,
   onArchive,
   onUnarchive,
+  onDelete,
   onOpenDetail,
   onOpenProject,
   onToggleSubItem,
@@ -297,6 +304,7 @@ function SortableTaskPillRow({
           {...(onUndoDone && { onUndoDone })}
           {...(onArchive && { onArchive })}
           {...(onUnarchive && { onUnarchive })}
+          {...(onDelete && { onDelete })}
           {...(onOpenDetail && { onOpenDetail })}
           {...(onOpenProject && { onOpenProject })}
           {...(onToggleSubItem && { onToggleSubItem })}
@@ -332,6 +340,7 @@ interface PillProps {
   onUndoDone?: () => void;
   onArchive?: () => void;
   onUnarchive?: () => void;
+  onDelete?: () => void;
   onOpenDetail?: () => void;
   onOpenProject?: () => void;
   onToggleSubItem?: (subItemId: string) => void;
@@ -348,6 +357,7 @@ function TaskPill(props: PillProps) {
     onUndoDone,
     onArchive,
     onUnarchive,
+    onDelete,
     onOpenDetail,
     onOpenProject,
     onToggleSubItem,
@@ -428,6 +438,12 @@ function TaskPill(props: PillProps) {
             {...(onClear && {
               onClear: () => {
                 onClear();
+                setPopoverOpen(false);
+              },
+            })}
+            {...(onDelete && {
+              onDelete: () => {
+                onDelete();
                 setPopoverOpen(false);
               },
             })}
@@ -813,6 +829,7 @@ function PillPopoverBody({
   onArchive,
   onUnarchive,
   onClear,
+  onDelete,
   onOpenDetail,
   onOpenProject,
   onToggleSubItem,
@@ -824,6 +841,7 @@ function PillPopoverBody({
   onArchive?: () => void;
   onUnarchive?: () => void;
   onClear?: () => void;
+  onDelete?: () => void;
   onOpenDetail?: () => void;
   onOpenProject?: () => void;
   onToggleSubItem?: (subItemId: string) => void;
@@ -925,6 +943,12 @@ function PillPopoverBody({
             {t('cell.unschedule')}
           </PopoverAction>
         )}
+        {onDelete && (
+          <PopoverDeleteAction
+            split={task.occurrenceId != null}
+            onDelete={onDelete}
+          />
+        )}
       </div>
     </div>
   );
@@ -1004,6 +1028,39 @@ function PopoverAction({
     >
       {icon}
       {children}
+    </button>
+  );
+}
+
+/** Delete asks for a second click on the same button: quick enough for
+ *  cleaning up a week, but a stray click aimed at "Unschedule" can't
+ *  throw a task away. The armed state is local, so closing the popover
+ *  (which unmounts this body) disarms it. */
+function PopoverDeleteAction({
+  split,
+  onDelete,
+}: {
+  /** Split pills delete only that split, not the whole task. */
+  split: boolean;
+  onDelete: () => void;
+}) {
+  const { t } = useTranslation('cycle');
+  const [armed, setArmed] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => (armed ? onDelete() : setArmed(true))}
+      onBlur={() => setArmed(false)}
+      title={split ? t('cell.deleteSplitHint') : t('cell.deleteHint')}
+      className={clsx(
+        'ml-auto inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-2xs transition',
+        armed
+          ? 'bg-red-500/10 text-red-500 hover:bg-red-500/15'
+          : 'text-ink-secondary hover:bg-surface-2 hover:text-red-500',
+      )}
+    >
+      <Trash2 className="h-3 w-3" strokeWidth={1.8} />
+      {armed ? t('cell.deleteConfirm') : t('cell.delete')}
     </button>
   );
 }

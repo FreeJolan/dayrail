@@ -22,6 +22,10 @@
   "cell": {
     "lateExpected": "Past expected",
     "unschedule": "Unschedule",
+    "delete": "Delete",
+    "deleteConfirm": "Confirm delete",
+    "deleteHint": "Moves to the Trash — restore it from Tasks → Trash",
+    "deleteSplitHint": "Deletes only this split; the task itself stays",
     "done": "Done",
     "undoDone": "Undo done",
     "archive": "Archive",

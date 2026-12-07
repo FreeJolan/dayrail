@@ -267,7 +267,7 @@ export interface DayRailActions {
   ) => Promise<void>;
   archiveTask: (id: string, sessionId?: string) => Promise<void>;
   restoreTask: (id: string) => Promise<void>;
-  deleteTask: (id: string) => Promise<void>;
+  deleteTask: (id: string, sessionId?: string) => Promise<void>;
   purgeTask: (id: string, sessionId?: string) => Promise<void>;
   scheduleTaskToRail: (
     taskId: string,
@@ -1917,8 +1917,9 @@ export const useStore = create<DayRailStore>()((_set, get) => ({
     }, 'restoreTask');
   },
 
-  // Legacy: store.ts:2065
-  deleteTask: async (id) => {
+  // Legacy: store.ts:2065 — soft delete (Trash). `sessionId` lets the
+  // Cycle View's quick delete join its Edit Session undo batch.
+  deleteTask: async (id, sessionId) => {
     const doc = getYDoc();
     doc.transact(() => {
       const map = getEntityMap(doc, 'tasks');
@@ -1928,7 +1929,7 @@ export const useStore = create<DayRailStore>()((_set, get) => ({
         status: 'deleted',
         deletedAt: new Date().toISOString(),
       });
-    }, 'deleteTask');
+    }, sessionId ?? 'deleteTask');
   },
 
   // Legacy: store.ts:2076 — hard delete from the map. §10.6: cascade

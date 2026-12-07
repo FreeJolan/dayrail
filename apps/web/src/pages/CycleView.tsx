@@ -93,6 +93,7 @@ export function CycleView({
   const createTask = useStore((s) => s.createTask);
   const updateTask = useStore((s) => s.updateTask);
   const archiveTask = useStore((s) => s.archiveTask);
+  const deleteTask = useStore((s) => s.deleteTask);
   const openEditSession = useStore((s) => s.openEditSession);
   const closeEditSession = useStore((s) => s.closeEditSession);
   const undoEditSessionAction = useStore((s) => s.undoEditSession);
@@ -299,6 +300,7 @@ export function CycleView({
   const reopenTaskOccurrence = useStore((s) => s.reopenTaskOccurrence);
   const archiveTaskOccurrence = useStore((s) => s.archiveTaskOccurrence);
   const scheduleTaskOccurrence = useStore((s) => s.scheduleTaskOccurrence);
+  const removeTaskOccurrence = useStore((s) => s.removeTaskOccurrence);
 
   const handleClearSlot = useCallback(
     (rowId: string) => {
@@ -432,6 +434,24 @@ export function CycleView({
       );
     },
     [taskOccurrencesMap, reopenTaskOccurrence, updateTask, sessionId],
+  );
+
+  // Quick delete from the pill popover (the popover itself asks for a
+  // second click). Like every other pill action it targets what the
+  // pill shows: a split pill removes only that split — the parent task
+  // and its other splits stay — while a plain task pill soft-deletes
+  // the task to Trash. Both are session-tagged so ⤺ brings them back.
+  const handleDeleteTask = useCallback(
+    (rowId: string) => {
+      const occ = taskOccurrencesMap[rowId];
+      if (occ) {
+        void removeTaskOccurrence(occ.id, sessionId ?? undefined);
+        return;
+      }
+      void deleteTask(rowId, sessionId ?? undefined);
+      setDetailTaskId((prev) => (prev === rowId ? null : prev));
+    },
+    [taskOccurrencesMap, removeTaskOccurrence, deleteTask, sessionId],
   );
 
   const handleToggleSubItem = useCallback(
@@ -573,6 +593,7 @@ export function CycleView({
                 onUndoTaskDone={handleUndoTaskDone}
                 onArchiveTask={handleArchiveTask}
                 onUnarchiveTask={handleUnarchiveTask}
+                onDeleteTask={handleDeleteTask}
                 onOpenTaskDetail={(rowId) => {
                   // Translate occurrence row → parent Task drawer.
                   const occ = taskOccurrencesMap[rowId];
