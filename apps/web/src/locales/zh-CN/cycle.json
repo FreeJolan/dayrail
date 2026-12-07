@@ -22,6 +22,10 @@
   "cell": {
     "lateExpected": "晚于预期",
     "unschedule": "移除排期",
+    "delete": "删除",
+    "deleteConfirm": "确认删除",
+    "deleteHint": "移到回收站，可在 Tasks → 回收站恢复",
+    "deleteSplitHint": "只删除这一段切分，任务本身保留",
     "done": "完成",
     "undoDone": "撤销完成",
     "archive": "归档",

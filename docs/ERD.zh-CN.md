@@ -414,9 +414,10 @@ sessionId   ──groups ───────▶ 一次规划会话中的 overr
   - 多个 task 垂直堆叠为 pill 列。排序：state rank (`pending < done < deferred < archived`) → priority rank (`P0 < P1 < P2 < 无`) → 稳定插入序。
   - **用户拖拽排序（v0.4.4）**：在 pill 之间出现 2px 高亮**插入线**，drop 即固定位置。落地为 `Task.slotOrder?: number`：slot 中**任一** task 带 `slotOrder` 时，整 slot 按 `slotOrder` asc 排（未填 = +∞ 落底），完全覆盖上面的派生排序——一旦用户排过，就不再二次猜。无 `slotOrder` 的 slot 仍走派生排序，所以老数据零迁移。同 slot 拖拽 → `reorderTaskInSlot`（不写 schedule 事件）；跨 slot drop 到具体位置 → `scheduleTaskToRail` 顺带 reseat 目的 slot。两者都在 Cycle View Edit Session 下，⤺ 一键回退整批。
   - **每个 pill 自己独立点击** 打开自己的 popover。这个 popover 只承载**"该排期此刻的状态"**操作，动作集合随 task 当前状态变化：
-    - `pending` → `[标记完成] · [归档] · [子任务清单（逐项可点击切换）] · [详情] · [打开项目] · [移除排期]`
-    - `done` → `[撤销完成] · [详情] · [打开项目] · [移除排期]`（撤销 = `status` 翻回 pending + 清 `doneAt`，走 Edit Session 的 ⤺ 批量撤销路径）
-    - `deferred` / `archived` → `[详情] · [打开项目] · [移除排期]`
+    - `pending` → `[标记完成] · [归档] · [子任务清单（逐项可点击切换）] · [详情] · [打开项目] · [移除排期] · [删除]`
+    - `done` → `[撤销完成] · [详情] · [打开项目] · [移除排期] · [删除]`（撤销 = `status` 翻回 pending + 清 `doneAt`，走 Edit Session 的 ⤺ 批量撤销路径）
+    - `deferred` / `archived` → `[详情] · [打开项目] · [移除排期] · [删除]`
+    - **`[删除]` = 快速删除**：靠右放，**同一个按钮点第二次**才生效（第一次点变红成「确认删除」，关掉 popover 即复位）—— 清理一周排期不用另开确认弹窗，但瞄「移除排期」时手滑也删不掉东西。删的对象和其他动作一样是 pill 本身：普通 task pill → 软删除进回收站（Tasks → 回收站可恢复）；切分 pill → 只删这一段切分（同详情抽屉里的切分删除），父任务和其他切分保留。两者都带 sessionId，⤺ 撤销本次编辑可整批回滚。
   - **任务配置类编辑（标题 · 优先级 · note · milestone · 子任务增删改名）不在此 popover 出现** —— 它们归共享的 `TaskDetailDrawer`。Popover 只回答"这条排期现在是什么状态"。早期草案曾把优先级 picker 塞进来，后来撤掉：把配置和状态混在一起会让误点成本变高。
   - **Popover 里的子任务**：如果 task 带 sub-items，列表内联带勾选框；点击切换会写一条带 sessionId 的 `task.updated`（新 `subItems` 数组）。对 auto-habit task 的每日分解（拉伸 / 跑 / 放松）勾起来特别顺手，不用开 detail drawer。
   - **Pill 色方案**（另见 §9.6 调色板）：

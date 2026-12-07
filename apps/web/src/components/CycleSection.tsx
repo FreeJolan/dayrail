@@ -99,6 +99,7 @@ interface Props {
   onUndoTaskDone?: (taskId: string) => void;
   onArchiveTask?: (taskId: string) => void;
   onUnarchiveTask?: (taskId: string) => void;
+  onDeleteTask?: (taskId: string) => void;
   onOpenTaskDetail?: (taskId: string) => void;
   onOpenTaskProject?: (taskId: string) => void;
   onSetTaskPriority?: (taskId: string, priority: TaskPriority | null) => void;
@@ -130,6 +131,7 @@ export function CycleSection({
   onUndoTaskDone,
   onArchiveTask,
   onUnarchiveTask,
+  onDeleteTask,
   onOpenTaskDetail,
   onOpenTaskProject,
   onSetTaskPriority,
@@ -318,6 +320,7 @@ export function CycleSection({
                           {...(onUndoTaskDone && { onUndoTaskDone })}
                           {...(onArchiveTask && { onArchiveTask })}
                           {...(onUnarchiveTask && { onUnarchiveTask })}
+                          {...(onDeleteTask && { onDeleteTask })}
                           {...(onOpenTaskDetail && { onOpenTaskDetail })}
                           {...(onOpenTaskProject && { onOpenTaskProject })}
                           {...(onSetTaskPriority && { onSetTaskPriority })}
@@ -400,6 +403,7 @@ export function CycleSection({
                           {...(onUndoTaskDone && { onUndoTaskDone })}
                           {...(onArchiveTask && { onArchiveTask })}
                           {...(onUnarchiveTask && { onUnarchiveTask })}
+                          {...(onDeleteTask && { onDeleteTask })}
                           {...(onOpenTaskDetail && { onOpenTaskDetail })}
                           {...(onOpenTaskProject && { onOpenTaskProject })}
                           {...(onSetTaskPriority && { onSetTaskPriority })}
