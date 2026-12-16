@@ -73,6 +73,9 @@ open = "5"
 # gates code inside tokio itself (no extra crates; reqwest already
 # enables it transitively, this just makes the requirement explicit).
 tokio = { version = "1", features = ["net", "io-util", "macros", "time", "rt"] }
+# ERD §15.16 — decode pages served in legacy charsets (GBK, Shift_JIS, …)
+# when reading a link's title. Already in the tree via the Tauri plugins.
+encoding_rs = "0.8"
 
 # Profile tweaks for release builds — small binary + faster crash
 # reports. v0.9 starts with defaults; we'll tune after PR-B if the

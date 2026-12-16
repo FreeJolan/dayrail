@@ -14,7 +14,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { isOutboundHref } from '@/lib/externalLinks';
 import { useIme, type ImeHandlers } from '@/lib/ime';
-import { ExternalAnchor } from './ExternalAnchor';
+import { isBareLink, useLinkTitle } from '@/lib/linkTitles';
+import { ExternalAnchor, type ExternalAnchorProps } from './ExternalAnchor';
 
 // ------------------------------------------------------------------
 // `MarkdownField` — shared display + edit surface for long-form
@@ -603,17 +604,47 @@ const REMARK_PLUGINS = [remarkGfm];
 // click on it would also bubble into the display button and enter
 // edit mode.
 const MARKDOWN_COMPONENTS: Components = {
-  a: ({ node: _node, href, children, ...rest }) =>
-    isOutboundHref(href) ? (
+  a: ({ node, href, children, ...rest }) => {
+    if (!isOutboundHref(href)) {
+      return (
+        <a {...rest} href={href}>
+          {children}
+        </a>
+      );
+    }
+    const only = node?.children.length === 1 ? node.children[0] : undefined;
+    if (only?.type === 'text' && isBareLink(only.value, href)) {
+      return (
+        <TitledLink {...rest} href={href}>
+          {children}
+        </TitledLink>
+      );
+    }
+    return (
       <ExternalAnchor {...rest} href={href}>
         {children}
       </ExternalAnchor>
-    ) : (
-      <a {...rest} href={href}>
-        {children}
-      </a>
-    ),
+    );
+  },
 };
+
+// A link that is just its URL shows the page's title once known
+// (ERD §15.16). The source text stays the URL; hovering shows it.
+function TitledLink({ href, children, ...rest }: ExternalAnchorProps) {
+  const title = useLinkTitle(href);
+  if (title == null) {
+    return (
+      <ExternalAnchor {...rest} href={href}>
+        {children}
+      </ExternalAnchor>
+    );
+  }
+  return (
+    <ExternalAnchor {...rest} href={href} title={href}>
+      {title}
+    </ExternalAnchor>
+  );
+}
 
 // ------------------------------------------------------------------
 // markdownKeyHandler — shared Markdown-aware key bindings (Tab /

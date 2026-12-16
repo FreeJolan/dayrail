@@ -4570,3 +4570,15 @@ CLI 0.16.1 新增 `dayrail skills install` 和等价的 `skills update`。默认
 - `open_external` 只接受 http / https / mailto / tel，webview 不能借它打开本地文件或任意 URL scheme handler。经 `open::that_detached` 打开，不阻塞主线程。
 
 **前向约束**：新增外链一律用 `ExternalAnchor`，不要再写裸 `<a target="_blank">` 或 `window.open`。
+
+### 15.16 裸链接显示为网页标题
+
+问题：笔记里粘贴的链接原样显示成一长串 URL（例如 `https://artifact-hub.…/web/view/asfh6ycqqwqc?path=…`），读的时候认不出是哪篇文档。
+
+规则：**笔记原文只存用户输入的 URL，只在渲染时把它显示成网页标题。** 不在粘贴时把 URL 改写成 `[标题](url)`：那样会在用户打字时异步改动正文（光标跳动、撤销栈里多一步不是用户做的修改），保存时机早于还是晚于标题返回，存下来的内容就不一样。
+
+- **哪些链接会换**：链接文字就是 URL 本身的链接，即 GFM 自动识别的 `https://…`、`www.…` 和 `<https://…>`。`[文字](url)` 保留用户写的文字。只处理 http / https。
+- **前端**（`lib/linkTitles.ts` + `MarkdownField` 的 `a` 节点）：标题拿到之前显示 URL，拿到后换成标题，悬停显示原 URL。同一个 href 要保持 600 ms 不变才发请求，全屏编辑的实时预览不会为输入中的半截 URL 发请求。标题缓存在本机 localStorage（不进 Y.Doc，不同步：标题是可重新获取的派生数据，而且内网链接在别的设备上可能根本打不开），最多 500 条；超过 24 小时的在后台刷新，失败的 15 分钟内不重试，刷新失败时继续显示旧标题。
+- **桌面端**（`link_title.rs` 的 `resolve_link_title`）：webview 不能跨域读网页，由 Rust 发请求，只把标题返回给前端。优先读 `og:title`，没有再读 `<title>`，只看 `<head>`，最多读 512 KB；按响应头或 `<meta charset>` 解码（GBK 等）。请求不带 cookie 和登录态，需要登录的页面拿不到标题，继续显示 URL。User-Agent 用 Safari 的格式：有的网站（如百度）对不像浏览器的客户端只返回一个脚本跳转页，没有标题。跳过 localhost 和回环地址（包括重定向过去的），渲染笔记不能去访问本机服务。
+- **站点清单**（`link_title_sites.json`）：单页应用的 HTML 只是空壳，`<title>` 永远是应用名（Artifact Hub 永远是「Artifact Hub」），要从同源的 JSON 接口取标题。每条写域名、页面路径模板、接口路径模板和标题字段的 JSON Pointer，字段说明和本地验证命令在 `link_title.rs` 开头。`cargo test` 会校验清单格式，接口只能是同源路径。
+- **网页版 / PWA**：没有跨域读网页的途径，链接保持显示 URL。
