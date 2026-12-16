@@ -521,6 +521,7 @@ name = "dayrail-desktop"
 version = "0.18.1"
 dependencies = [
  "chrono",
+ "encoding_rs",
  "fs2",
  "keyring",
  "oauth2",

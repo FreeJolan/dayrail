@@ -1,0 +1,12 @@
+{
+  "//": "Sites whose HTML never names the page (single-page apps), so the title comes from a JSON endpoint instead. Field reference and how to test an entry: top of link_title.rs. Background: ERD §15.16.",
+  "sites": [
+    {
+      "name": "Artifact Hub",
+      "hosts": ["artifact-hub.bytedance.net"],
+      "page": "/web/view/{id}",
+      "api": "/web/api/view/{id}",
+      "title": "/artifact/title"
+    }
+  ]
+}

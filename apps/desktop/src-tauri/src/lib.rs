@@ -16,6 +16,7 @@ mod agent_bridge;
 mod backup;
 mod drive_auth;
 mod external_links;
+mod link_title;
 mod system_info;
 mod update_cleanup;
 
@@ -256,6 +257,7 @@ pub fn run() {
             drive_auth::drive_disconnect,
             drive_auth::drive_is_connected,
             external_links::open_external,
+            link_title::resolve_link_title,
             system_info::get_system_info,
             backup::backup_save,
             backup::backup_list,

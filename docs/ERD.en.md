@@ -5221,3 +5221,45 @@ system browser by default and never load inside the app webview.** Two layers:
 
 **Forward constraint**: new outbound links use `ExternalAnchor`; no bare
 `<a target="_blank">` or `window.open`.
+
+### 15.16 Bare links show the page title
+
+Problem: a link pasted into a note rendered as the raw URL (for example
+`https://artifact-hub.…/web/view/asfh6ycqqwqc?path=…`), so a reader can't tell
+which document it points to.
+
+Rule: **the note stores only the URL the user typed; the rendered view shows
+the page title instead.** The URL is not rewritten to `[title](url)` on paste:
+that would edit the text asynchronously while the user types (caret jumps, an
+undo step the user didn't make), and what gets saved would depend on whether
+the save beat the title fetch.
+
+- **Which links**: links whose text is the URL itself, i.e. GFM autolinks
+  `https://…`, `www.…` and `<https://…>`. `[text](url)` keeps the user's text.
+  http / https only.
+- **Frontend** (`lib/linkTitles.ts` + the `a` node in `MarkdownField`): shows
+  the URL until a title arrives, then the title, with the URL on hover. A fetch
+  starts only after the href has stayed unchanged for 600 ms, so the
+  fullscreen live preview doesn't fetch half-typed URLs. Titles are cached in
+  localStorage on the device (not in the Y.Doc, not synced: a title is
+  re-fetchable derived data, and an intranet link may not open on another
+  device at all), up to 500 entries. Entries older than 24 hours refresh in the
+  background; a failed URL isn't retried for 15 minutes; a failed refresh
+  keeps the old title.
+- **Desktop** (`resolve_link_title` in `link_title.rs`): the webview can't read
+  other origins, so Rust fetches the page and returns only the title.
+  `og:title` first, then `<title>`, from `<head>` only, reading at most 512 KB;
+  decoded per the response header or `<meta charset>` (GBK and so on).
+  Requests carry no cookies or credentials, so pages behind a login keep
+  showing the URL. The User-Agent is Safari's: some sites (e.g. Baidu) serve
+  clients that don't look like a browser a script-only redirect page with no
+  title. localhost and loopback addresses are skipped, including via
+  redirect, so rendering a note never reaches services on the machine.
+- **Site list** (`link_title_sites.json`): a single-page app's HTML is an empty
+  shell whose `<title>` is always the app's name (Artifact Hub is always
+  "Artifact Hub"), so the title comes from a same-origin JSON endpoint. Each
+  entry gives hosts, a page path template, an endpoint path template and a
+  JSON Pointer to the title; the fields and a command for checking an entry
+  live at the top of `link_title.rs`. `cargo test` validates the list, and
+  endpoints can only be same-origin paths.
+- **Web / PWA**: no way to read other origins, so links keep showing the URL.
