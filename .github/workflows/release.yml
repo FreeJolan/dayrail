@@ -48,7 +48,8 @@ jobs:
           - platform: windows-latest
             args: ''
 
-    runs-on: ${{ matrix.platform }}
+    # Optional hosted fallback during ARM runner shortages. Keep both target triples.
+    runs-on: ${{ matrix.platform == 'macos-latest' && vars.DAYRAIL_USE_INTEL_RUNNER == 'true' && 'macos-15-intel' || matrix.platform }}
     steps:
       - uses: actions/checkout@v4
 
