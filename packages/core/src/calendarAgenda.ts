@@ -1,4 +1,4 @@
-import { isAutoTask, selectAutoTaskCandidates } from './autoTask';
+import { isAutoTask, selectAutoTaskCandidates, selectScheduleTasks } from './autoTask';
 import { railAtDate } from './revisions';
 import { selectOccurrencesForTask, type DayRailState } from './store';
 import { deriveTaskStatus, isOccurrenceManaged } from './types';
@@ -239,7 +239,7 @@ export function selectCalendarAgenda(
     // and `upsertAutoTask`'s id-idempotency meant it could never be
     // re-materialized or dismissed again.
     const materializedKeys = new Set<string>();
-    for (const task of Object.values(state.tasks)) {
+    for (const task of Object.values(selectScheduleTasks(state))) {
       if (!isAutoTask(task) || !task.slot) continue;
       if (!inRange(task.slot.date)) continue;
       const key = habitFactKey(task);

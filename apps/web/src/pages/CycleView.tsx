@@ -1,3 +1,4 @@
+import { useScheduleTasks } from '@/lib/useScheduleTasks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -78,7 +79,7 @@ export function CycleView({
   const rails = useStore((s) => s.rails);
   const railRevisions = useStore((s) => s.railRevisions);
   const railTombstones = useStore((s) => s.railTombstones);
-  const tasks = useStore((s) => s.tasks);
+  const tasks = useScheduleTasks();
   // Hoisted up for `deriveCycleFromStore` (occurrence-aware slot
   // summaries per ERD §10.6 v0.11). Other taskOccurrence-related
   // store subscriptions live near the handlers further below.

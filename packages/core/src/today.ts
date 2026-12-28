@@ -60,7 +60,7 @@ export function selectActiveTemplateKey(
     | 'calendarRules'
     | 'calendarRuleRevisions'
     | 'calendarRuleTombstones'
-  >,
+  > & Pick<DayRailState, 'userProfile' | 'userDayNotes'>,
   date: string = toIsoDate(),
 ): string | null {
   const fallback = (): string | null => {
@@ -357,7 +357,7 @@ export function selectTodayTimeline(
     | 'calendarRuleTombstones'
     | 'railRevisions'
     | 'railTombstones'
-  >,
+  > & Pick<DayRailState, 'userProfile' | 'userDayNotes'>,
   date: string,
 ): TimelineRow[] {
   const activeTemplate = selectActiveTemplateKey(state, date);

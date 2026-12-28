@@ -4705,7 +4705,7 @@ Stored as `userProfile.enabledHolidayRegions: string[]` (in the Y.Doc sync strea
 
 **Templates and existing plans**
 
-With mainland China enabled, the holiday and makeup rules in §5.4 follow the user's priority order. Habit generation in §10.2 uses the resolved template. Updating the calendar does not move scheduled tasks or rewrite check-ins.
+With mainland China enabled, the holiday and makeup rules in §5.4 follow the user's priority order. Habit generation in §10.2 uses the resolved template. Updating the calendar does not move scheduled tasks or rewrite check-ins. Schedule views hide pending auto-generated slots from the ordinary template when a holiday rule replaces it. Stored tasks are unchanged.
 
 **Data update strategy**
 

@@ -1,3 +1,4 @@
+import { useScheduleTasks } from '@/lib/useScheduleTasks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
 import { MoreHorizontal } from 'lucide-react';
@@ -58,7 +59,7 @@ export function TodayTrack() {
   const rails = useStore((s) => s.rails);
   const railRevisions = useStore((s) => s.railRevisions);
   const railTombstones = useStore((s) => s.railTombstones);
-  const tasks = useStore((s) => s.tasks);
+  const tasks = useScheduleTasks();
   const taskOccurrences = useStore((s) => s.taskOccurrences);
   const lines = useStore((s) => s.lines);
   const templates = useStore((s) => s.templates);
@@ -136,6 +137,8 @@ export function TodayTrack() {
           calendarRules,
           calendarRuleRevisions,
           calendarRuleTombstones,
+          userProfile,
+          userDayNotes,
         },
         today,
       ),
@@ -149,6 +152,8 @@ export function TodayTrack() {
       calendarRules,
       calendarRuleRevisions,
       calendarRuleTombstones,
+      userProfile,
+      userDayNotes,
       today,
     ],
   );
