@@ -4051,7 +4051,7 @@ type ExternalEvent = {
 
 | 维度 | A · ICS 订阅 | B · bundle JSON |
 |---|---|---|
-| 数据更新频率 | 节假日数据一年改一次 | 一年改一次（每年 12 月开 PR 加明年的） |
+| 数据更新频率 | 节假日数据一年改一次 | 每周检查上游，随版本发布 |
 | 网络依赖 | 是（需要刷新调度 + 错误恢复） | 否（数据是代码的一部分） |
 | CORS 风险 | 高（公共 ICS 大多没开 CORS，要自建反代） | 无 |
 | 解析复杂度 | 中（需要 ical.js，处理 RRULE / VTIMEZONE） | 无（直接 JSON） |
@@ -4121,22 +4121,18 @@ Settings → 外观 → 节假日（新分组，与"主题 / 字号"同 section�
 - **Today Track** —— 顶栏 `今天 · 2026-05-01 · 周五 · 劳动节` 带上节假日 label；只显示当前 region 集中**首个匹配的**（多 region 撞同一天的概率极低，UI 简洁优先）。
 - **Review** —— Day / Cycle 视图右上角 metadata 行带节假日 label，多 region 用 `·` 分隔；进 AI 复盘 prompt 的 `metadata` 字段（§6.6.2）。
 
-**不影响的路径**
+**模板和已有安排**
 
-- §10.2 auto-task 物化 —— 不读 ExternalEvent
-- §10.3 purge / §10.5 revision —— 节假日不进版本系统
-- §5.4 CalendarRule —— 用户自定义"国庆这周用 restday template"仍然走 CalendarRule，与 ExternalEvent 并存
-- check-in / Pending / completion stats —— 都不感知节假日，纯按 task / habit 的 status 算
+启用中国大陆地区后，§5.4 的节假日和调休规则按用户设定的顺序匹配。§10.2 根据当天模板生成习惯任务。更新假期表不会移动已排期的任务，也不会重写打卡记录。假期规则切换模板后，日程视图会隐藏原模板自动生成的待打卡项，原记录仍保留。
 
 **数据更新策略**
 
-每年 12 月，我（或 contributor）开 PR 加明年的 JSON，版本号小升（例如 0.8.x → 0.8.{x+1}）。运行时不做网络刷新。用户更新 PWA 即拿到新数据。
+GitHub Actions 每周一检查今年和明年的放假安排。数据有变化时，工作流生成仅含假期表的分支，并在 Issue 中提供创建 PR 的链接。维护者核对官方通知后合入并发版。桌面端升级重启或 PWA 加载新版本时读取新表，运行时无需联网获取假期。
 
 **测试**
 
-- `data/holidays/*.json` 的 JSON schema 校验（lint / typecheck 时跑）
-- `selectExternalEventsOn(date)` selector 单测，覆盖 region 选择 / 多 region 聚合 / 空选择路径
-- 不需要为每个节假日数据集写 unit test —— 数据 = 代码，靠 PR review
+- 生成器检查日期、重复记录和关键节日，覆盖跨年、上游空表和历史数据保留。
+- `selectExternalEventsOn(date)` 覆盖地区选择、多地区聚合和空选择。
 
 ### 14.3 v0.8.0 实施 — 用户标注（user-defined day notes）
 

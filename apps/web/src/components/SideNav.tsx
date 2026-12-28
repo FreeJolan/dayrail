@@ -1,3 +1,4 @@
+import { useScheduleTasks } from '@/lib/useScheduleTasks';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -139,7 +140,7 @@ export function SideNav({ onOpenStaging, onToggleBacklog }: SideNavProps) {
   // Subscribe to the raw maps; derive via useMemo so Zustand's
   // reference-equality short-circuit kicks in instead of comparing a
   // freshly-built array every tick.
-  const tasks = useStore((s) => s.tasks);
+  const tasks = useScheduleTasks();
   const taskOccurrences = useStore((s) => s.taskOccurrences);
   const railRevisions = useStore((s) => s.railRevisions);
   const railTombstones = useStore((s) => s.railTombstones);

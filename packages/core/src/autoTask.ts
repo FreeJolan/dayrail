@@ -413,3 +413,37 @@ export async function materializeAutoTasksForCycle(mondayIso: string): Promise<v
     endDate: addDays(mondayIso, 6),
   });
 }
+
+/** A week may already have been materialized before a holiday update.
+ * Hide only untouched pending auto slots from the displaced template.
+ * The underlying tasks remain available if the rule or region changes. */
+export function selectScheduleTasks(
+  state: Pick<DayRailState,
+    'tasks' | 'railRevisions' | 'railTombstones' | 'calendarRules' |
+    'calendarRuleRevisions' | 'calendarRuleTombstones' | 'userDayNotes' | 'userProfile'
+  >,
+): Record<string, Task> {
+  if (!state.userProfile?.enabledHolidayRegions?.length) return state.tasks;
+  const withoutHolidays = {
+    ...state,
+    userProfile: { ...state.userProfile, enabledHolidayRegions: [] },
+  };
+  const displaced = new Map<string, string | null>();
+  let visible = state.tasks;
+  for (const task of Object.values(state.tasks)) {
+    if (task.status !== 'pending' || !task.slot || !isAutoTask(task)) continue;
+    const { date, railId } = task.slot;
+    if (task.id !== autoTaskIdFor(task.lineId, date, railId)) continue;
+    if (!displaced.has(date)) {
+      const active = resolveTemplateForDate(state, date, () => null);
+      const ordinary = resolveTemplateForDate(withoutHolidays, date, () => null);
+      displaced.set(date, active && active !== ordinary ? ordinary : null);
+    }
+    const previous = displaced.get(date);
+    if (previous && railAtDate(state, railId, date)?.templateKey === previous) {
+      if (visible === state.tasks) visible = { ...state.tasks };
+      delete visible[task.id];
+    }
+  }
+  return visible;
+}

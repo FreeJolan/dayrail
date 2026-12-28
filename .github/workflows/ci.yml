@@ -9,7 +9,10 @@ jobs:
   cli:
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os:
+          - ubuntu-latest
+          - ${{ vars.DAYRAIL_USE_INTEL_RUNNER == 'true' && 'macos-15-intel' || 'macos-latest' }}
+          - windows-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +35,7 @@ jobs:
       - run: pnpm test
       - run: pnpm --filter @dayrail/web build
   desktop:
-    runs-on: macos-latest
+    runs-on: ${{ vars.DAYRAIL_USE_INTEL_RUNNER == 'true' && 'macos-15-intel' || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

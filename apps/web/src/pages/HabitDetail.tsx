@@ -1,3 +1,4 @@
+import { useScheduleTasks } from '@/lib/useScheduleTasks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
 import { useNavigate } from 'react-router-dom';
@@ -59,7 +60,7 @@ interface Props {
 export function HabitDetail({ habit }: Props) {
   const rails = useStore((s) => s.rails);
   const templates = useStore((s) => s.templates);
-  const tasks = useStore((s) => s.tasks);
+  const tasks = useScheduleTasks();
   const habitBindings = useStore((s) => s.habitBindings);
   const habitPhases = useStore((s) => s.habitPhases);
   const updateLine = useStore((s) => s.updateLine);

@@ -1,3 +1,4 @@
+import { useScheduleTasks } from '@/lib/useScheduleTasks';
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -84,7 +85,7 @@ export function Pending() {
   const { t } = useTranslation('pending');
   const railRevisions = useStore((s) => s.railRevisions);
   const railTombstones = useStore((s) => s.railTombstones);
-  const tasks = useStore((s) => s.tasks);
+  const tasks = useScheduleTasks();
   const taskOccurrences = useStore((s) => s.taskOccurrences);
   const lines = useStore((s) => s.lines);
   const shifts = useStore((s) => s.shifts);

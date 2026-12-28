@@ -4633,7 +4633,7 @@ We considered two paths: A — user enters an ICS URL, the app fetches / parses 
 
 | Dimension | A · ICS subscription | B · bundled JSON |
 |---|---|---|
-| Data update frequency | Holidays change once a year | Once a year (December PR adds next year's data) |
+| Data update frequency | Holidays change once a year | Check upstream weekly and ship with releases |
 | Network dependency | Yes (refresh schedule + error recovery) | No (data is part of the code) |
 | CORS exposure | High (most public ICS feeds don't open CORS — needs a self-hosted reverse proxy) | None |
 | Parsing complexity | Medium (needs ical.js, RRULE / VTIMEZONE handling) | None (plain JSON) |
@@ -4703,22 +4703,18 @@ Stored as `userProfile.enabledHolidayRegions: string[]` (in the Y.Doc sync strea
 - **Today Track** — the top bar `Today · 2026-05-01 · Friday · Labour Day` includes the holiday label; only the **first match** across enabled regions is shown (multi-region same-day collisions are rare; UI simplicity wins).
 - **Review** — Day / Cycle views show the holiday label in the top-right metadata row, with multiple regions joined by `·`; this also feeds into the AI reflection prompt's `metadata` block (§6.6.2).
 
-**Paths that aren't affected**
+**Templates and existing plans**
 
-- §10.2 auto-task materialization — does not read ExternalEvents.
-- §10.3 purge / §10.5 revisions — holidays don't enter the version system.
-- §5.4 CalendarRule — a user defining "use restday template across National Day week" still goes through CalendarRule; CalendarRule and ExternalEvent coexist orthogonally.
-- check-in / Pending / completion stats — none of these are aware of holidays; everything stays driven by task / habit `status`.
+With mainland China enabled, the holiday and makeup rules in §5.4 follow the user's priority order. Habit generation in §10.2 uses the resolved template. Updating the calendar does not move scheduled tasks or rewrite check-ins. Schedule views hide pending auto-generated slots from the ordinary template when a holiday rule replaces it. Stored tasks are unchanged.
 
 **Data update strategy**
 
-Each December, I (or a contributor) open a PR adding next year's JSON; minor version bump (e.g. 0.8.x → 0.8.{x+1}). No runtime refresh. Users get the new data on their next PWA update.
+Every Monday GitHub Actions checks this year's schedule and next year's. Changes produce a data-only branch and an issue linking to the PR form. A maintainer verifies the official notice, merges the PR and publishes a release. Desktop loads the new table on restart after upgrading. The PWA loads it with the updated bundle. Neither client fetches the feed at runtime.
 
 **Tests**
 
-- JSON-schema validation on `data/holidays/*.json` (runs during lint / typecheck).
-- `selectExternalEventsOn(date)` selector unit tests covering region-selection branches / multi-region aggregation / empty-selection paths.
-- We don't write per-data-set unit tests — data = code, PR review carries the load.
+- The generator checks dates, duplicates and key holidays. Tests cover year rollover, missing feeds and preservation of history.
+- `selectExternalEventsOn(date)` covers region selection, multiple regions and empty selections.
 
 ### 14.3 v0.8.0 Implementation — User Day Notes
 

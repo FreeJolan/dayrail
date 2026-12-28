@@ -29,6 +29,7 @@ import {
   selectCurrentHabitPhase,
   selectExternalEventsOn,
   selectReflection,
+  selectScheduleTasks,
   selectTodayTimeline,
   useStore,
   type AiObservation,
@@ -65,7 +66,7 @@ export function DayReflectionAi({ date }: DayReflectionAiProps) {
 
   const prepareCall = useCallback((): PreparedAiCall => {
     const state = useStore.getState();
-    const timeline = selectTodayTimeline(state, date);
+    const timeline = selectTodayTimeline({ ...state, tasks: selectScheduleTasks(state) }, date);
     const externalEvents = selectExternalEventsOn(date, {
       enabledHolidayRegions:
         state.userProfile?.enabledHolidayRegions ?? [],

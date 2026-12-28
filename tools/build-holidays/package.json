@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsx index.ts",
+    "test": "tsx --test refresh.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

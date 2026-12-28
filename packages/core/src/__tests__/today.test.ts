@@ -1,3 +1,5 @@
+import { autoTaskIdFor, selectScheduleTasks } from '../autoTask';
+import { setHolidayDatasets } from '../externalEvents';
 import { describe, expect, it } from 'vitest';
 import {
   selectCheckinQueue,
@@ -142,10 +144,14 @@ function withRevisions<
   railTombstones: Record<string, never>;
   calendarRuleRevisions: Record<string, CalendarRuleRevision[]>;
   calendarRuleTombstones: Record<string, never>;
+  userProfile: null;
+  userDayNotes: {};
   taskOccurrences: Record<string, never>;
 } {
   return {
     ...state,
+    userProfile: null,
+    userDayNotes: {},
     railRevisions: railRevisionsFor(Object.values(state.rails ?? {})),
     railTombstones: {},
     calendarRuleRevisions: calendarRuleRevisionsFor(
@@ -576,5 +582,52 @@ describe('pending tasks on deleted (tombstoned) rails', () => {
       NOW,
     );
     expect(rows).toEqual([]);
+  });
+});
+
+describe('holiday update after a week was already generated', () => {
+  it.each([
+    ['2027-01-01', 'holiday', 'workday', 'restday'],
+    ['2027-01-31', 'makeup-workday', 'restday', 'workday'],
+  ] as const)('resolves %s and suppresses only pending auto slots on the old template', (date, kind, oldKey, newKey) => {
+    const oldRail = rail({ id: 'old', templateKey: oldKey });
+    const newRail = rail({ id: 'new', templateKey: newKey });
+    const rule: CalendarRule = {
+      id: 'holiday-rule', kind: 'external-event', createdAt: 1,
+      value: { kinds: [kind], templateKey: newKey },
+    };
+    const base = withRevisions({
+      rails: mapById([oldRail, newRail]),
+      templates: byKey([template(oldKey), template(newKey)]),
+      calendarRules: mapById([weekdayRule(oldKey, [0, 5]), rule]),
+    });
+    const auto = (railId: string, lineId: string, status: Task['status'] = 'pending'): Task => ({
+      ...task({ id: autoTaskIdFor(lineId, date, railId), railId, date, status }),
+      lineId, source: 'auto-habit',
+    });
+    const old = auto('old', 'read');
+    const current = auto('new', 'read');
+    const done = auto('old', 'exercise', 'done');
+    const manual = task({ id: 'manual', date, railId: 'old' });
+    const state = {
+      ...base,
+      tasks: mapById([old, current, done, manual]),
+      userProfile: { enabledHolidayRegions: ['zh-CN'], calendarRuleOrder: [rule.id] },
+    };
+    setHolidayDatasets([{ regionCode: 'zh-CN', displayName: {}, events: [{ date, kind, label: {} }] }]);
+    try {
+      const visible = selectScheduleTasks(state);
+      expect(visible).toEqual(mapById([current, done, manual]));
+      expect(state.tasks[old.id]).toBe(old);
+      expect(selectScheduleTasks({ ...state, userProfile: null })).toBe(state.tasks);
+      const rows = selectTodayTimeline({ ...state, tasks: {} }, date);
+      expect(rows.map(row => row.rail.id)).toEqual(['new']);
+      const reversed = { ...state, userProfile: {
+        ...state.userProfile, calendarRuleOrder: [`cr-weekday-${oldKey}`, rule.id],
+      } };
+      expect(selectScheduleTasks(reversed)).toBe(state.tasks);
+    } finally {
+      setHolidayDatasets([]);
+    }
   });
 });
