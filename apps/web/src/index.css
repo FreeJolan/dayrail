@@ -45,16 +45,18 @@
 
 @layer utilities {
   .hatch-unmarked {
+    opacity: 0.65;
     background-image: repeating-linear-gradient(
       -45deg,
-      var(--hatch, theme('colors.rail-4.gray')) 0 1.5px,
+      var(--hatch, var(--rail-slate-4)) 0 1.5px,
       transparent 1.5px 8px
     );
   }
   .hatch-skipped {
+    opacity: 0.45;
     background-image: repeating-linear-gradient(
       -45deg,
-      var(--hatch, theme('colors.rail-6.gray')) 0 2px,
+      var(--hatch, var(--rail-slate-6)) 0 2px,
       transparent 2px 7px
     );
   }
