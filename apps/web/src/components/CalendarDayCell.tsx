@@ -276,7 +276,7 @@ export function CalendarDayCell({
                 heavy filled-button vibe. */}
             <span
               className={clsx(
-                'inline-flex items-center gap-1.5 font-mono text-2xs font-medium uppercase tracking-widest',
+                'inline-flex max-w-full items-center gap-1 text-[11px] font-medium',
                 !inMonth && 'opacity-60',
               )}
               style={{ color: 'rgb(var(--ink-secondary))' }}
@@ -284,11 +284,13 @@ export function CalendarDayCell({
               {templateHex && (
                 <span
                   aria-hidden
-                  className="inline-block h-1.5 w-1.5 rounded-full"
+                  className="inline-block h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{ background: templateHex }}
                 />
               )}
-              {template?.label ?? templateKey ?? '—'}
+              <span className="truncate" title={template?.label ?? templateKey ?? undefined}>
+                {template?.label ?? templateKey ?? '—'}
+              </span>
             </span>
           </div>
         </button>

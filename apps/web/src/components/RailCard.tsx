@@ -1,4 +1,5 @@
 import { Archive, ArrowUpRight, Check, Clock } from 'lucide-react';
+import { formatNumber } from '@/i18n/format';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 import type { RailColor } from '@/data/sample';
@@ -9,22 +10,6 @@ import {
   RAIL_COLOR_STEP_6,
 } from './railColors';
 import { NoteHoverPopover } from './NoteHoverPopover';
-
-// v0.4 per-task-independent layout.
-//
-// Anatomy:
-//  ┌───────────────────────────────────────────────────────────┐
-//  │█│ Rail name            13:00 → 14:00 · 1h · CURRENT RAIL   │
-//  │█│ optional subtitle                                         │
-//  │█│                                                           │
-//  │█│ task row 1  · status glyph + title + badges + actions     │
-//  │█│ task row 2  · ...                                         │
-//  └───────────────────────────────────────────────────────────┘
-//
-// Card chrome is purely time-based (current rail gets terracotta
-// strip + surface-2 bg). Every task row carries its own completion
-// state and its own actions — multiple tasks on the same rail can be
-// in different states at the same time.
 
 export type TimelineTaskState =
   | 'pending'
@@ -92,6 +77,7 @@ export function RailCard({
   onTaskUndo,
   onTaskOpenDetail,
 }: Props) {
+  const { t } = useTranslation('today');
   const duration = computeDurationMinutes(rail.start, rail.end);
   const stripColor = isCurrent ? CTA_HEX : RAIL_COLOR_HEX[rail.color];
 
@@ -99,8 +85,8 @@ export function RailCard({
     <article
       aria-label={rail.name}
       className={clsx(
-        'relative overflow-hidden rounded-md bg-surface-1',
-        isCurrent && 'bg-surface-2',
+        'timeline-card relative overflow-hidden rounded-[8px]',
+        isCurrent ? 'bg-cta-soft/50 ring-1 ring-inset ring-cta/30' : 'bg-surface-1',
       )}
     >
       <span
@@ -112,12 +98,12 @@ export function RailCard({
         style={{ background: stripColor }}
       />
 
-      <div className="relative flex flex-col gap-2 px-5 py-4 pl-6">
+      <div className="relative flex flex-col gap-1.5 px-4 py-3 pl-5">
         <header className="flex items-baseline justify-between gap-4">
-          <div className="flex items-baseline gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3
               className={clsx(
-                'font-mono text-xs uppercase tracking-widest',
+                'break-words text-[13px] font-semibold [overflow-wrap:anywhere]',
                 isCurrent ? 'text-ink-primary' : 'text-ink-secondary',
               )}
             >
@@ -126,18 +112,9 @@ export function RailCard({
             {isCurrent && <CurrentRailChip />}
           </div>
 
-          <time
-            className={clsx(
-              'shrink-0 font-mono text-xs tabular-nums',
-              isCurrent ? 'text-ink-secondary' : 'text-ink-tertiary',
-            )}
-            dateTime={`${rail.start}/${rail.end}`}
-          >
-            {rail.start} <span className="text-ink-tertiary">→</span> {rail.end}
-            <span className="ml-2 text-ink-tertiary">
-              {formatDuration(duration)}
-            </span>
-          </time>
+          <span className="shrink-0 text-xs tabular-nums text-ink-tertiary">
+            {formatDuration(duration)}
+          </span>
         </header>
 
         {rail.subtitle && (
@@ -152,8 +129,8 @@ export function RailCard({
         )}
 
         {tasks.length === 0 ? (
-          <p className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            no task scheduled
+          <p className="text-xs text-ink-tertiary">
+            {t('planning.emptySlot')}
           </p>
         ) : (
           <ul className="flex flex-col">
@@ -214,26 +191,12 @@ function TaskRow({
   return (
     <li
       className={clsx(
-        'group/row relative flex flex-col gap-1.5 py-2',
+        'timeline-entry group/row relative grid items-center gap-x-3 gap-y-1 py-1',
         !isFirst && 'border-t border-hairline/30',
-        onOpenDetail && 'cursor-pointer',
         isDone && 'opacity-70',
         isArchived && 'opacity-60',
       )}
       style={{ ['--hatch' as string]: hatching?.color }}
-      role={onOpenDetail ? 'button' : undefined}
-      tabIndex={onOpenDetail ? 0 : undefined}
-      onClick={onOpenDetail}
-      onKeyDown={
-        onOpenDetail
-          ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onOpenDetail();
-              }
-            }
-          : undefined
-      }
     >
       {hatching && (
         <span
@@ -245,9 +208,10 @@ function TaskRow({
         />
       )}
 
-      <div className="relative flex items-center gap-2">
+      <button type="button" onClick={onOpenDetail} disabled={!onOpenDetail} title={task.title}
+        className="relative flex min-w-0 items-center gap-2 rounded-sm py-1 text-left">
         <StateGlyph state={task.state} color={railColor} />
-        <div className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1">
           {task.parentTitle && (
             <span className="block truncate text-[10px] leading-tight text-ink-tertiary">
               {task.parentTitle}
@@ -266,9 +230,9 @@ function TaskRow({
           >
             {task.title}
           </span>
-        </div>
+        </span>
         <RowStateLabel state={task.state} />
-      </div>
+      </button>
 
       <TaskBadges task={task} />
 
@@ -314,7 +278,7 @@ function TaskBadges({ task }: { task: TimelineTask }) {
     <div className="relative flex flex-wrap items-center gap-1.5 pl-5 text-ink-tertiary">
       {task.isAutoTask && (
         <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-2xs uppercase tracking-widest">
-          habit
+          {t('planning.habit')}
         </span>
       )}
       {task.subItemsTotal > 0 && (
@@ -331,17 +295,17 @@ function TaskBadges({ task }: { task: TimelineTask }) {
             tabIndex={0}
             className="cursor-help rounded-sm font-mono text-2xs uppercase tracking-widest transition hover:text-ink-primary focus:outline-none focus-visible:text-ink-primary"
           >
-            · {t('railCard.note')}
+            {t('railCard.note')}
           </span>
         </NoteHoverPopover>
       ) : task.hasNote ? (
         <span className="font-mono text-2xs uppercase tracking-widest">
-          · {t('railCard.note')}
+          {t('railCard.note')}
         </span>
       ) : null}
       {task.milestonePercent != null && (
         <span className="font-mono text-2xs tabular-nums">
-          · {task.milestonePercent}%
+          {formatNumber(task.milestonePercent / 100, { style: 'percent' })}
         </span>
       )}
     </div>
@@ -401,13 +365,10 @@ function StateGlyph({
 }
 
 function RowStateLabel({ state }: { state: TimelineTaskState }) {
+  const { t } = useTranslation('today');
   if (state === 'pending' || state === 'done') return null;
-  const label =
-    state === 'deferred'
-      ? 'Later'
-      : state === 'archived'
-      ? 'Archived'
-      : 'Unmarked';
+  const label = t(state === 'deferred' ? 'planning.deferred'
+    : state === 'archived' ? 'planning.archived' : 'planning.unmarked');
   return (
     <span className="shrink-0 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
       {label}
@@ -420,16 +381,11 @@ function RowStateLabel({ state }: { state: TimelineTaskState }) {
 // ------------------------------------------------------------------
 
 function CurrentRailChip() {
+  const { t } = useTranslation('today');
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-sm bg-cta px-1.5 py-0.5 font-mono text-2xs uppercase tracking-widest text-cta-foreground"
-      style={{ letterSpacing: '0.14em' }}
-    >
-      <span className="relative inline-flex h-1.5 w-1.5 items-center justify-center">
-        <span className="absolute h-full w-full animate-ping rounded-full bg-cta-soft opacity-80" />
-        <span className="relative inline-block h-1.5 w-1.5 rounded-full bg-cta-soft" />
-      </span>
-      Current Rail
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-cta">
+      <span className="size-1.5 rounded-full bg-cta" />
+      {t('planning.current')}
     </span>
   );
 }
@@ -445,10 +401,10 @@ function ActionRow({
   return (
     <div
       className={clsx(
-        'relative flex items-center gap-2 pl-5 transition duration-200',
+        'entry-actions relative flex flex-wrap items-center gap-1 transition duration-150',
         alwaysVisible
           ? 'opacity-100'
-          : 'opacity-0 translate-y-1 group-hover/row:translate-y-0 group-hover/row:opacity-100',
+          : 'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100',
       )}
     >
       <ActionButton
@@ -482,7 +438,7 @@ function ActionRow({
 
 function UndoRow({ label, onClick }: { label: string; onClick?: () => void }) {
   return (
-    <div className="relative flex items-center gap-2 pl-5 opacity-0 transition group-hover/row:opacity-100">
+    <div className="entry-actions relative flex items-center gap-2 opacity-0 transition group-hover/row:opacity-100 group-focus-within/row:opacity-100">
       <button
         type="button"
         onClick={(e) => {
@@ -535,15 +491,12 @@ function ActionButton({
 function computeDurationMinutes(start: string, end: string) {
   const [sh, sm] = start.split(':').map(Number);
   const [eh, em] = end.split(':').map(Number);
-  return (eh! - sh!) * 60 + (em! - sm!);
+  const delta = (eh! - sh!) * 60 + (em! - sm!);
+  return delta <= 0 ? delta + 1440 : delta;
 }
 
 function formatDuration(mins: number) {
-  if (mins < 60) return `${mins}m`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  if (m === 0) return `${h}h`;
-  return `${h}h${m}`;
+  return formatNumber(mins, { style: 'unit', unit: 'minute', unitDisplay: 'short' });
 }
 
 function rowHatching(

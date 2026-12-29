@@ -27,6 +27,7 @@ const cta = {
   hover: rgbVar('cta-hover'),
   active: rgbVar('cta-active'),
   foreground: rgbVar('cta-foreground'),
+  ink: rgbVar('cta-foreground'),
   soft: rgbVar('cta-soft'),
 };
 

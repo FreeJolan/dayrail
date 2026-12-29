@@ -1,9 +1,13 @@
+import * as Dialog from '@radix-ui/react-dialog';
+import { SchedulePopover } from './SchedulePopover';
+import { formatNumber } from '@/i18n/format';
 import { clsx } from 'clsx';
 import {
   ArrowRight,
   ArrowUpRight,
   AlertTriangle,
   CalendarClock,
+  CalendarPlus,
   Check,
   ChevronDown,
   ChevronRight,
@@ -50,8 +54,7 @@ import type { PlanningCycleContext } from '@/lib/planningContext';
 import { formatExpectedWindow } from '@/i18n/expectedWindow';
 import { lineDisplayName } from '@/i18n/lineName';
 
-// ERD §5.3 D8 — split drawer docked on the right. Items are un-
-// scheduled Tasks waiting to be dragged onto a Cycle slot.
+// ERD §5.3 D8: persistent drag sources for Cycle and Today.
 //
 // Chunk 2 of the Cycle-View wire-up: reads live tasks from the store
 // via `selectBacklogTasks` (open-status tasks with no slot + no
@@ -370,24 +373,22 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
 
   return (
     <aside
-      aria-label="Backlog drawer"
-      className={clsx(
-        // mr-6 keeps the drawer from pressing flush against the viewport
-        // edge regardless of open / collapsed state.
-        'sticky top-0 mr-6 flex h-screen shrink-0 flex-col rounded-l-md bg-surface-1 transition-[width] duration-200',
-        open ? 'w-[320px]' : 'w-[48px]',
-      )}
+      aria-label={t('planning.title')}
+      data-open={open}
+      className="planning-canvas planning-backlog flex shrink-0 flex-col overflow-hidden"
     >
       <div
         className={clsx(
-          'flex h-[52px] items-center',
-          open ? 'gap-2 px-4' : 'justify-center',
+          'flex h-14 shrink-0 items-center',
+          open ? 'gap-1.5 px-3' : 'justify-center',
         )}
       >
         <button
           type="button"
           onClick={onToggle}
-          aria-label={open ? 'Collapse backlog' : 'Expand backlog'}
+          aria-label={t(open ? 'planning.close' : 'planning.open')}
+          title={t(open ? 'planning.close' : 'planning.open')}
+          aria-expanded={open}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           {open ? (
@@ -398,14 +399,12 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
         </button>
         {open && (
           <>
-            <span className="font-mono text-2xs uppercase tracking-widest text-ink-primary">
-              Backlog
-            </span>
-            <span className="font-mono text-2xs tabular-nums text-ink-tertiary">
-              {items.length}
+            <h2 className="shrink-0 text-[15px] font-semibold">{t('planning.title')}</h2>
+            <span className="rounded-sm bg-surface-1 px-1.5 text-xs tabular-nums text-ink-secondary">
+              {formatNumber(items.length)}
             </span>
             {currentCycleCount > 0 && (
-              <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-[9px] text-ink-secondary">
+              <span className="truncate text-[11px] text-ink-tertiary" title={t('header.currentCycle', { count: currentCycleCount })}>
                 {t('header.currentCycle', { count: currentCycleCount })}
               </span>
             )}
@@ -416,10 +415,10 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
               aria-label={t('header.newTask')}
               title={t('header.newTaskHint')}
               className={clsx(
-                'inline-flex h-7 w-7 items-center justify-center rounded-md transition',
+                'inline-flex size-7 shrink-0 items-center justify-center rounded-[8px] transition',
                 adding
                   ? 'bg-surface-2 text-ink-primary'
-                  : 'text-ink-tertiary hover:bg-surface-2 hover:text-ink-primary',
+                  : 'bg-cta-soft text-cta hover:bg-cta hover:text-cta-foreground',
               )}
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -440,8 +439,8 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
             </div>
           )}
 
-          <div className="px-4 pb-2">
-            <label className="flex items-center gap-2 rounded-md bg-surface-2 px-2.5 py-1.5">
+          <div className="px-3 pb-2.5">
+            <label className="flex items-center gap-2 rounded-[8px] bg-surface-1 px-2.5 py-2 ring-1 ring-inset ring-hairline/30 focus-within:ring-cta">
               <Search
                 className="h-3.5 w-3.5 text-ink-tertiary"
                 strokeWidth={1.6}
@@ -451,20 +450,14 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('search.placeholder')}
-                className="flex-1 bg-transparent text-sm outline-none placeholder:text-ink-tertiary"
+                aria-label={t('search.placeholder')}
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-tertiary focus-visible:ring-0 focus-visible:ring-offset-0"
               />
             </label>
           </div>
 
-          {/* Wraps so longer labels (English) drop the switch onto its
-              own line instead of clipping at the drawer's fixed width. */}
-          <div className="relative flex flex-wrap items-center gap-x-1.5 gap-y-1.5 pb-3 pl-4 pr-10">
-            <span className="shrink-0 whitespace-nowrap font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              {t('groupBy.label')}
-            </span>
-            <div className="min-w-0">
-              <GroupBySwitch value={groupBy} onChange={setGroupBy} />
-            </div>
+          <div className="flex items-center gap-1 px-3 pb-3">
+            <GroupBySwitch value={groupBy} onChange={setGroupBy} />
             {groupBy !== 'none' && groups.length > 0 && (() => {
               const allCollapsed = groups.every((g) => collapsed.has(g.key));
               return (
@@ -479,7 +472,7 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
                   }}
                   aria-label={allCollapsed ? t('groupBy.expandAll') : t('groupBy.collapseAll')}
                   title={allCollapsed ? t('groupBy.expandAll') : t('groupBy.collapseAll')}
-                  className="absolute right-4 top-0 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
+                  className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded-sm text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
                 >
                   {allCollapsed ? (
                     <ChevronsDownUp
@@ -494,245 +487,220 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
             })()}
           </div>
 
-          {attentionIssues.length > 0 && (
-            <div className="mx-4 mb-3 rounded-md bg-amber-50 px-3 py-2 text-amber-950 ring-1 ring-inset ring-amber-200/80">
-              <div className="flex items-center gap-1.5">
-                <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.8} />
-                <span className="font-mono text-2xs uppercase tracking-widest">
-                  {t('attention.title', { count: attentionIssues.length })}
-                </span>
+          <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+            {attentionIssues.length > 0 && (
+              <div className="mx-4 mb-3 rounded-md bg-cta-soft px-3 py-2 text-ink-primary">
+                <div className="flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  <span className="font-mono text-2xs uppercase tracking-widest">
+                    {t('attention.title', { count: attentionIssues.length })}
+                  </span>
+                </div>
+                <ul className="mt-1.5 flex flex-col gap-1">
+                  {attentionIssues.slice(0, 4).map((issue) => {
+                    const subjectLabel =
+                      issue.subjectType === 'project'
+                        ? projectNameOf(issue.subjectId)
+                        : tasksMap[issue.subjectId]?.title;
+                    return (
+                      <li key={`${issue.subjectType}-${issue.subjectId}`}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (issue.subjectType === 'project') {
+                              navigate(`/tasks/line/${issue.subjectId}`);
+                            } else {
+                              openDetail(issue.subjectId);
+                            }
+                          }}
+                          className="flex w-full items-baseline gap-2 rounded-sm px-1 py-0.5 text-left transition hover:bg-surface-0/70"
+                        >
+                          <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                            {subjectLabel ?? t('attention.untitled')}
+                          </span>
+                          <span className="shrink-0 font-mono text-[9px] tabular-nums">
+                            {issue.overdueDays
+                              ? t('attention.overdue', { count: issue.overdueDays })
+                              : t('attention.lateSchedules', {
+                                  count: issue.lateSchedules.length,
+                                })}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-              <ul className="mt-1.5 flex flex-col gap-1">
-                {attentionIssues.slice(0, 4).map((issue) => {
-                  const subjectLabel =
-                    issue.subjectType === 'project'
-                      ? projectNameOf(issue.subjectId)
-                      : tasksMap[issue.subjectId]?.title;
-                  return (
-                    <li key={`${issue.subjectType}-${issue.subjectId}`}>
+            )}
+
+            {unstructuredProjectCues.length > 0 && (
+              <div className="mx-4 mb-3 rounded-md bg-surface-2/70 px-3 py-2">
+                <div className="flex items-center gap-1.5 text-ink-secondary">
+                  <CalendarClock className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  <span className="font-mono text-2xs uppercase tracking-widest">
+                    {t('splitCue.title')}
+                  </span>
+                </div>
+                <ul className="mt-1.5 flex flex-col gap-1">
+                  {unstructuredProjectCues.map((project) => (
+                    <li key={project.id}>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (issue.subjectType === 'project') {
-                            navigate(`/tasks/line/${issue.subjectId}`);
-                          } else {
-                            openDetail(issue.subjectId);
-                          }
-                        }}
-                        className="flex w-full items-baseline gap-2 rounded-sm px-1 py-0.5 text-left transition hover:bg-amber-100"
+                        onClick={() => navigate(`/tasks/line/${project.id}`)}
+                        className="flex w-full items-baseline gap-2 rounded-sm px-1 py-0.5 text-left transition hover:bg-surface-3"
                       >
-                        <span className="min-w-0 flex-1 truncate text-xs font-medium">
-                          {subjectLabel ?? t('attention.untitled')}
+                        <span className="min-w-0 flex-1 truncate text-xs text-ink-primary">
+                          {lineDisplayName(project)}
                         </span>
-                        <span className="shrink-0 font-mono text-[9px] tabular-nums">
-                          {issue.overdueDays
-                            ? t('attention.overdue', { count: issue.overdueDays })
-                            : t('attention.lateSchedules', {
-                                count: issue.lateSchedules.length,
-                              })}
+                        <span className="shrink-0 font-mono text-[9px] text-ink-tertiary">
+                          {formatExpectedWindow(projectExpectedWindow(project)!)}
                         </span>
                       </button>
                     </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-          {unstructuredProjectCues.length > 0 && (
-            <div className="mx-4 mb-3 rounded-md bg-surface-2/70 px-3 py-2">
-              <div className="flex items-center gap-1.5 text-ink-secondary">
-                <CalendarClock className="h-3.5 w-3.5" strokeWidth={1.8} />
-                <span className="font-mono text-2xs uppercase tracking-widest">
-                  {t('splitCue.title')}
-                </span>
+                  ))}
+                </ul>
               </div>
-              <ul className="mt-1.5 flex flex-col gap-1">
-                {unstructuredProjectCues.map((project) => (
-                  <li key={project.id}>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/tasks/line/${project.id}`)}
-                      className="flex w-full items-baseline gap-2 rounded-sm px-1 py-0.5 text-left transition hover:bg-surface-3"
-                    >
-                      <span className="min-w-0 flex-1 truncate text-xs text-ink-primary">
-                        {lineDisplayName(project)}
-                      </span>
-                      <span className="shrink-0 font-mono text-[9px] text-ink-tertiary">
-                        {formatExpectedWindow(projectExpectedWindow(project)!)}
-                      </span>
-                    </button>
+            )}
+
+            {filtered.length === 0 &&
+            (attentionIssues.length > 0 || unstructuredProjectCues.length > 0) ? (
+              <div className="flex-1" />
+            ) : filtered.length === 0 ? (
+              <div className="px-5 py-6 text-sm text-ink-tertiary">
+                {query.trim() ? t('empty.noMatch') : t('empty.allScheduled')}
+              </div>
+            ) : groupBy === 'none' ? (
+              <ul className="px-1">
+                {visuallyGroup(filtered).map((g) => (
+                  <li
+                    key={
+                      g.kind === 'single-task'
+                        ? backlogItemId(g.item)
+                        : `split-${g.task.id}`
+                    }
+                    className="px-2 py-1"
+                  >
+                    {g.kind === 'single-task' ? (
+                      <BacklogCard
+                        item={g.item}
+                        projectName={projectNameOf(g.task.lineId)}
+                        projectColor={linesMap[g.task.lineId]?.color}
+                        onOpen={() => openDetail(g.task.id)}
+                        onDelete={() => handleDeleteTask(g.task)}
+                        expected={effectiveExpectedWindow(g.task, linesMap)}
+                      />
+                    ) : (
+                      <BacklogTaskGroupCard
+                        task={g.task}
+                        occurrences={g.occurrences}
+                        projectName={projectNameOf(g.task.lineId)}
+                        projectColor={linesMap[g.task.lineId]?.color}
+                        onOpen={() => openDetail(g.task.id)}
+                        onOpenOccurrence={(occurrenceId) =>
+                          openDetail(g.task.id, occurrenceId)
+                        }
+                        onDelete={() => handleDeleteTask(g.task)}
+                        expected={effectiveExpectedWindow(g.task, linesMap)}
+                      />
+                    )}
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
-
-          {filtered.length === 0 &&
-          (attentionIssues.length > 0 || unstructuredProjectCues.length > 0) ? (
-            <div className="flex-1" />
-          ) : filtered.length === 0 ? (
-            <div className="px-5 py-6 text-sm text-ink-tertiary">
-              {query.trim() ? t('empty.noMatch') : t('empty.allScheduled')}
-            </div>
-          ) : groupBy === 'none' ? (
-            <ul className="flex-1 overflow-y-auto px-2">
-              {visuallyGroup(filtered).map((g) => (
-                <li
-                  key={
-                    g.kind === 'single-task'
-                      ? backlogItemId(g.item)
-                      : `split-${g.task.id}`
-                  }
-                  className="px-2 py-1"
-                >
-                  {g.kind === 'single-task' ? (
-                    <BacklogCard
-                      item={g.item}
-                      projectName={projectNameOf(g.task.lineId)}
-                      projectColor={linesMap[g.task.lineId]?.color}
-                      onOpen={() => openDetail(g.task.id)}
-                      onDelete={() => handleDeleteTask(g.task)}
-                      expected={effectiveExpectedWindow(g.task, linesMap)}
-                    />
-                  ) : (
-                    <BacklogTaskGroupCard
-                      task={g.task}
-                      occurrences={g.occurrences}
-                      projectName={projectNameOf(g.task.lineId)}
-                      projectColor={linesMap[g.task.lineId]?.color}
-                      onOpen={() => openDetail(g.task.id)}
-                      onOpenOccurrence={(occurrenceId) =>
-                        openDetail(g.task.id, occurrenceId)
-                      }
-                      onDelete={() => handleDeleteTask(g.task)}
-                      expected={effectiveExpectedWindow(g.task, linesMap)}
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="flex-1 overflow-y-auto px-2">
-              {groups.map((g) => {
-                const isCollapsed = collapsed.has(g.key);
-                return (
-                  <section key={g.key} className="pb-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCollapsed((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(g.key)) next.delete(g.key);
-                          else next.add(g.key);
-                          return next;
-                        });
-                      }}
-                      aria-expanded={!isCollapsed}
-                      className="flex w-full items-baseline gap-2 rounded-sm px-2 pb-1 pt-1 text-left transition hover:bg-surface-2"
-                    >
-                      {isCollapsed ? (
-                        <ChevronRight
-                          aria-hidden
-                          className="h-3 w-3 self-center text-ink-tertiary"
-                          strokeWidth={1.8}
-                        />
-                      ) : (
-                        <ChevronDown
-                          aria-hidden
-                          className="h-3 w-3 self-center text-ink-tertiary"
-                          strokeWidth={1.8}
-                        />
-                      )}
-                      <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-                        {g.label}
-                      </span>
-                      <span className="font-mono text-2xs tabular-nums text-ink-tertiary/70">
-                        {g.items.length}
-                      </span>
-                    </button>
-                    {!isCollapsed && (
-                      <ul className="flex flex-col">
-                        {visuallyGroup(g.items).map((vg) => (
-                          <li
-                            key={
-                              vg.kind === 'single-task'
-                                ? backlogItemId(vg.item)
-                                : `split-${vg.task.id}`
-                            }
-                            className="px-2 py-1"
-                          >
-                            {vg.kind === 'single-task' ? (
-                              <BacklogCard
-                                item={vg.item}
-                                projectName={projectNameOf(vg.task.lineId)}
-                                projectColor={linesMap[vg.task.lineId]?.color}
-                                onOpen={() => openDetail(vg.task.id)}
-                                onDelete={() => handleDeleteTask(vg.task)}
-                                expected={effectiveExpectedWindow(vg.task, linesMap)}
-                              />
-                            ) : (
-                              <BacklogTaskGroupCard
-                                task={vg.task}
-                                occurrences={vg.occurrences}
-                                projectName={projectNameOf(vg.task.lineId)}
-                                projectColor={linesMap[vg.task.lineId]?.color}
-                                onOpen={() => openDetail(vg.task.id)}
-                                onOpenOccurrence={(occurrenceId) =>
-                                  openDetail(vg.task.id, occurrenceId)
-                                }
-                                onDelete={() => handleDeleteTask(vg.task)}
-                                expected={effectiveExpectedWindow(vg.task, linesMap)}
-                              />
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="hairline-t px-4 py-3">
-            {onCyclePage ? (
-              <>
-                <p className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-                  Drag → day cell
-                </p>
-                <p className="mt-1 text-xs text-ink-tertiary">
-                  {t('footer.dragHint')}
-                </p>
-              </>
             ) : (
-              <>
-                <p className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-                  Drag only on Cycle
-                </p>
-                <p className="mt-1 text-xs text-ink-tertiary">
-                  {t('footer.noDropTarget')}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => navigate('/cycle')}
-                  className="mt-2 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 font-mono text-2xs uppercase tracking-widest text-ink-secondary transition hover:text-ink-primary"
-                >
-                  {t('footer.goCycle')}
-                  <ArrowRight className="h-3 w-3" strokeWidth={1.8} />
-                </button>
-              </>
+              <div className="px-1">
+                {groups.map((g) => {
+                  const isCollapsed = collapsed.has(g.key);
+                  return (
+                    <section key={g.key} className="pb-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCollapsed((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(g.key)) next.delete(g.key);
+                            else next.add(g.key);
+                            return next;
+                          });
+                        }}
+                        aria-expanded={!isCollapsed}
+                        className="flex w-full items-baseline gap-2 rounded-sm px-2 pb-1 pt-1 text-left transition hover:bg-surface-2"
+                      >
+                        {isCollapsed ? (
+                          <ChevronRight
+                            aria-hidden
+                            className="h-3 w-3 self-center text-ink-tertiary"
+                            strokeWidth={1.8}
+                          />
+                        ) : (
+                          <ChevronDown
+                            aria-hidden
+                            className="h-3 w-3 self-center text-ink-tertiary"
+                            strokeWidth={1.8}
+                          />
+                        )}
+                        <span className="max-w-full truncate text-[11px] text-ink-secondary">
+                          {g.label}
+                        </span>
+                        <span className="text-[11px] tabular-nums text-ink-tertiary">
+                          {formatNumber(g.items.length)}
+                        </span>
+                      </button>
+                      {!isCollapsed && (
+                        <ul className="flex flex-col">
+                          {visuallyGroup(g.items).map((vg) => (
+                            <li
+                              key={
+                                vg.kind === 'single-task'
+                                  ? backlogItemId(vg.item)
+                                  : `split-${vg.task.id}`
+                              }
+                              className="px-2 py-1"
+                            >
+                              {vg.kind === 'single-task' ? (
+                                <BacklogCard
+                                  item={vg.item}
+                                  projectName={projectNameOf(vg.task.lineId)}
+                                  projectColor={linesMap[vg.task.lineId]?.color}
+                                  onOpen={() => openDetail(vg.task.id)}
+                                  onDelete={() => handleDeleteTask(vg.task)}
+                                  expected={effectiveExpectedWindow(vg.task, linesMap)}
+                                />
+                              ) : (
+                                <BacklogTaskGroupCard
+                                  task={vg.task}
+                                  occurrences={vg.occurrences}
+                                  projectName={projectNameOf(vg.task.lineId)}
+                                  projectColor={linesMap[vg.task.lineId]?.color}
+                                  onOpen={() => openDetail(vg.task.id)}
+                                  onOpenOccurrence={(occurrenceId) =>
+                                    openDetail(vg.task.id, occurrenceId)
+                                  }
+                                  onDelete={() => handleDeleteTask(vg.task)}
+                                  expected={effectiveExpectedWindow(vg.task, linesMap)}
+                                />
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <div className="border-t border-hairline/35 px-4 py-3 text-xs text-ink-secondary">
+            {onCyclePage ? t('footer.dragHint') : location.pathname === '/' ? t('planning.todayHint') : (
+              <button type="button" onClick={() => navigate('/cycle')}
+                className="inline-flex items-center gap-1 rounded-sm hover:text-cta">
+                {t('footer.goCycle')}
+                <ArrowRight size={14} />
+              </button>
             )}
           </div>
         </>
       )}
 
-      {/* Portal the detail drawer out to document.body. The aside is
-          `position: sticky top-0` which creates a stacking context;
-          rendering TaskDetailDrawer as a descendant traps its
-          `fixed / z-50` backdrop + panel inside that local layer
-          (invisible/un-clickable). Portal resolves against the
-          document root so the drawer lands where it should. */}
       {detailTarget &&
         tasksMap[detailTarget.taskId] &&
         createPortal(
@@ -745,15 +713,13 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
           />,
           document.body,
         )}
-      {deleteCandidate &&
-        createPortal(
-          <BacklogDeleteConfirm
-            task={deleteCandidate}
-            onCancel={() => setDeleteCandidate(null)}
-            onConfirm={confirmDeleteTask}
-          />,
-          document.body,
-        )}
+      {deleteCandidate && (
+        <BacklogDeleteConfirm
+          task={deleteCandidate}
+          onCancel={() => setDeleteCandidate(null)}
+          onConfirm={confirmDeleteTask}
+        />
+      )}
     </aside>
   );
 }
@@ -768,55 +734,29 @@ function BacklogDeleteConfirm({
   onConfirm: () => void;
 }) {
   const { t } = useTranslation(['backlog', 'common']);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onCancel]);
-
   return (
-    <div
-      role="dialog"
-      aria-modal
-      aria-label={t('deleteConfirm.ariaLabel', { title: task.title })}
-      className="fixed inset-0 z-[260] flex items-center justify-center bg-ink-primary/35 px-6 backdrop-blur-sm"
-    >
-      <div className="w-full max-w-sm rounded-md bg-surface-0 shadow-xl">
-        <div className="flex flex-col gap-4 px-5 py-5">
-          <div className="flex flex-col gap-2">
-            <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              Backlog
-            </span>
-            <p className="text-base text-ink-primary">
-              {t('deleteConfirm.title', {
-                title: task.title || t('common:untitledTask'),
-              })}
-            </p>
-            <p className="text-xs leading-relaxed text-ink-secondary">
-              {t('deleteConfirm.body')}
-            </p>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={onCancel}
-              className="rounded-md px-3 py-2 text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
-            >
+    <Dialog.Root open onOpenChange={(next) => { if (!next) onCancel(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[260] bg-black/30" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[261] w-[min(384px,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-lg bg-surface-0 p-5 shadow-xl">
+          <Dialog.Title className="max-h-[35vh] overflow-y-auto break-words text-base font-semibold">
+            {t('deleteConfirm.title', { title: task.title || t('common:untitledTask') })}
+          </Dialog.Title>
+          <Dialog.Description className="mt-2 text-sm leading-relaxed text-ink-secondary">
+            {t('deleteConfirm.body')}
+          </Dialog.Description>
+          <div className="mt-5 flex justify-end gap-2">
+            <Dialog.Close className="rounded-md px-3 py-2 text-sm text-ink-secondary hover:bg-surface-2">
               {t('deleteConfirm.cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={onConfirm}
-              className="rounded-md bg-ink-primary px-3 py-2 text-sm font-medium text-surface-0 transition hover:bg-red-500"
-            >
+            </Dialog.Close>
+            <button type="button" onClick={onConfirm}
+              className="rounded-md bg-red-700 px-3 py-2 text-sm font-medium text-white hover:bg-red-800">
               {t('deleteConfirm.confirm')}
             </button>
           </div>
-        </div>
-      </div>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -835,19 +775,19 @@ function GroupBySwitch({
     { key: 'project', label: t('groupBy.project') },
   ];
   return (
-    <div className="inline-flex items-stretch overflow-hidden rounded-sm border border-hairline/60">
-      {opts.map((o, i) => {
+    <div role="group" aria-label={t('groupBy.label')} className="flex flex-1 rounded-[8px] bg-surface-1 p-0.5">
+      {opts.map((o) => {
         const active = o.key === value;
         return (
           <button
             key={o.key}
             type="button"
+            aria-pressed={active}
             onClick={() => onChange(o.key)}
             className={clsx(
-              'whitespace-nowrap px-1.5 py-0.5 font-mono text-2xs tabular-nums transition',
-              i > 0 && 'border-l border-hairline/60',
+              'flex-1 whitespace-nowrap rounded-sm px-1 py-1 text-[11px] transition',
               active
-                ? 'bg-surface-2 text-ink-primary'
+                ? 'bg-surface-0 font-medium text-ink-primary shadow-sm'
                 : 'text-ink-tertiary hover:bg-surface-2/70 hover:text-ink-primary',
             )}
           >
@@ -925,7 +865,7 @@ function QuickCreateInput({
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="inline-flex items-center gap-1 self-start rounded-sm px-1.5 py-0.5 font-mono text-2xs uppercase tracking-widest text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
+            className="inline-flex items-center gap-1 self-start rounded-sm px-1.5 py-0.5 max-w-full truncate text-[11px] text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
           >
             → {currentLine ? lineDisplayName(currentLine) : 'Inbox'}
             <ChevronDown className="h-3 w-3" strokeWidth={1.8} />
@@ -1060,107 +1000,102 @@ function BacklogCard({
     data: { type: 'task', source: 'backlog', summary },
   });
   return (
-    <div
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      onClick={onOpen}
-      onKeyDown={
-        onOpen
-          ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onOpen();
-              }
-            }
-          : undefined
-      }
-      title={isDeferred ? t('card.deferredHint') : t('card.dragHint')}
-      className={clsx(
-        'group flex cursor-grab items-start gap-2 rounded-md bg-surface-1 px-2 py-2 transition hover:bg-surface-2 active:cursor-grabbing',
-        isDragging && 'opacity-60',
-      )}
-    >
-      {accent && (
-        <span
-          aria-hidden
-          className="mt-0.5 h-3.5 w-[3px] shrink-0 rounded-sm"
-          style={{ background: accent }}
-        />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex items-center gap-1.5">
-          {isDeferred && (
-            <ArrowUpRight
-              aria-hidden
-              className="h-3 w-3 shrink-0 text-ink-tertiary"
-              strokeWidth={1.8}
-            />
-          )}
-          <span className="text-sm leading-snug text-ink-primary">{title}</span>
-        </div>
-        {showParentTaskLine && (
-          <span className="truncate text-2xs text-ink-tertiary">
-            {task.title}
-          </span>
+    <div className="group flex items-start rounded-[8px] bg-surface-1 p-2 hover:bg-surface-2">
+      <button
+        type="button"
+        ref={setNodeRef}
+        {...attributes}
+        {...listeners}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') listeners?.onKeyDown?.(event);
+        }}
+        onClick={onOpen}
+        title={isDeferred ? t('card.deferredHint') : t('card.dragHint')}
+        className={clsx(
+          'flex min-w-0 flex-1 cursor-grab items-start gap-2 text-left active:cursor-grabbing',
+          isDragging && 'opacity-60',
         )}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {task.priority && (
-            <span
-              className={clsx(
-                'inline-flex h-3.5 min-w-[1.25rem] items-center justify-center rounded-sm px-1 font-mono text-[9px] font-medium uppercase tracking-wider text-white',
-                task.priority === 'P0' && 'bg-red-500/90',
-                task.priority === 'P1' && 'bg-amber-500/90',
-                task.priority === 'P2' && 'bg-slate-400/80',
-              )}
-            >
-              {task.priority}
+      >
+        {accent && (
+          <span
+            aria-hidden
+            className="mt-0.5 h-3.5 w-[3px] shrink-0 rounded-sm"
+            style={{ background: accent }}
+          />
+        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-center gap-1.5">
+            {isDeferred && (
+              <ArrowUpRight
+                aria-hidden
+                className="h-3 w-3 shrink-0 text-ink-tertiary"
+                strokeWidth={1.8}
+              />
+            )}
+            <span title={title} className="line-clamp-3 text-sm leading-snug text-ink-primary [overflow-wrap:anywhere]">{title}</span>
+          </span>
+          {showParentTaskLine && (
+            <span className="truncate text-2xs text-ink-tertiary">
+              {task.title}
             </span>
           )}
-          {item.kind === 'occurrence' && item.occurrence.percent != null && (
-            <span className="font-mono text-2xs tabular-nums text-ink-secondary">
-              {item.occurrence.percent}%
-            </span>
-          )}
-          {projectName && (
-            <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-              {projectName}
-            </span>
-          )}
-          {expected && (
-            <span className={clsx(
-              'inline-flex items-center gap-1 font-mono text-[9px] tabular-nums text-ink-tertiary',
-              expected.inherited && 'opacity-80',
-            )}>
-              <CalendarClock className="h-2.5 w-2.5" strokeWidth={1.8} />
-              {formatExpectedWindow(expected.window)}
-              {expected.inherited && ` · ${t('card.inheritedFromProject')}`}
-            </span>
-          )}
-          {item.kind === 'occurrence' && (
-            <span className="rounded-sm bg-surface-2 px-1 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-tertiary">
-              {t('card.split')}
-            </span>
-          )}
-          {isDeferred && (
-            <span className="rounded-sm bg-surface-2 px-1 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-tertiary">
-              {t('card.later')}
-            </span>
-          )}
-        </div>
-      </div>
+          <span className="flex flex-wrap items-center gap-1.5">
+            {task.priority && (
+              <span
+                className={clsx(
+                  'inline-flex h-3.5 min-w-[1.25rem] items-center justify-center rounded-sm px-1 font-mono text-[10px] font-medium',
+                  task.priority === 'P0' && 'bg-red-100 text-red-800',
+                  task.priority === 'P1' && 'bg-amber-100 text-amber-900',
+                  task.priority === 'P2' && 'bg-slate-200 text-slate-700',
+                )}
+              >
+                {task.priority}
+              </span>
+            )}
+            {item.kind === 'occurrence' && item.occurrence.percent != null && (
+              <span className="font-mono text-2xs tabular-nums text-ink-secondary">
+                {item.occurrence.percent}%
+              </span>
+            )}
+            {projectName && (
+              <span className="max-w-full truncate text-[11px] text-ink-secondary">
+                {projectName}
+              </span>
+            )}
+            {expected && (
+              <span className={clsx(
+                'inline-flex items-center gap-1 font-mono text-[9px] tabular-nums text-ink-tertiary',
+                expected.inherited && 'opacity-80',
+              )}>
+                <CalendarClock className="h-2.5 w-2.5" strokeWidth={1.8} />
+                {formatExpectedWindow(expected.window)}
+                {expected.inherited && ` · ${t('card.inheritedFromProject')}`}
+              </span>
+            )}
+            {item.kind === 'occurrence' && (
+              <span className="rounded-sm bg-surface-2 px-1 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-tertiary">
+                {t('card.split')}
+              </span>
+            )}
+            {isDeferred && (
+              <span className="rounded-sm bg-surface-2 px-1 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-tertiary">
+                {t('card.later')}
+              </span>
+            )}
+          </span>
+        </span>
+      </button>
+      <ScheduleButton task={task} {...(item.kind === 'occurrence' && { occurrence: item.occurrence })} />
       {onDelete && (
         <button
           type="button"
-          onPointerDown={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation();
             onDelete();
           }}
           aria-label={t('card.delete')}
           title={t('card.moveToTrash')}
-          className="shrink-0 rounded-sm p-1 text-ink-tertiary opacity-0 transition hover:bg-surface-3 hover:text-red-500 group-hover:opacity-100 focus-visible:opacity-100"
+          className="shrink-0 rounded-sm p-1 text-ink-tertiary opacity-0 transition hover:bg-surface-3 hover:text-red-500 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
         </button>
@@ -1223,17 +1158,17 @@ function BacklogTaskGroupCard({
               {task.priority && (
                 <span
                   className={clsx(
-                    'inline-flex h-3.5 min-w-[1.25rem] items-center justify-center rounded-sm px-1 font-mono text-[9px] font-medium uppercase tracking-wider text-white',
-                    task.priority === 'P0' && 'bg-red-500/90',
-                    task.priority === 'P1' && 'bg-amber-500/90',
-                    task.priority === 'P2' && 'bg-slate-400/80',
+                    'inline-flex h-3.5 min-w-[1.25rem] items-center justify-center rounded-sm px-1 font-mono text-[10px] font-medium',
+                    task.priority === 'P0' && 'bg-red-100 text-red-800',
+                    task.priority === 'P1' && 'bg-amber-100 text-amber-900',
+                    task.priority === 'P2' && 'bg-slate-200 text-slate-700',
                   )}
                 >
                   {task.priority}
                 </span>
               )}
               {projectName && (
-                <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
+                <span className="max-w-full truncate text-[11px] text-ink-secondary">
                   {projectName}
                 </span>
               )}
@@ -1259,7 +1194,7 @@ function BacklogTaskGroupCard({
             }}
             aria-label={t('card.delete')}
             title={t('card.moveToTrash')}
-            className="shrink-0 rounded-sm p-1 text-ink-tertiary opacity-0 transition hover:bg-surface-3 hover:text-red-500 group-hover/header:opacity-100 focus-visible:opacity-100"
+            className="shrink-0 rounded-sm p-1 text-ink-tertiary opacity-0 transition hover:bg-surface-3 hover:text-red-500 group-hover/header:opacity-100 group-focus-within/header:opacity-100 focus-visible:opacity-100"
           >
             <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
           </button>
@@ -1312,29 +1247,50 @@ function BacklogOccurrenceSubRow({
     data: { type: 'task', source: 'backlog', summary },
   });
   return (
-    <div
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      onClick={onOpen}
-      title={t('card.occurrenceHint')}
-      className={clsx(
-        'group flex cursor-grab items-center gap-2 px-3 py-1.5 transition hover:bg-surface-2 active:cursor-grabbing',
-        isDragging && 'opacity-60',
-      )}
-    >
-      <span
-        aria-hidden
-        className="ml-1 h-3 w-[2px] shrink-0 rounded-sm bg-hairline/70"
-      />
-      <span className="min-w-0 flex-1 truncate text-xs leading-snug text-ink-primary">
-        {title}
-      </span>
-      {occurrence.percent != null && (
-        <span className="shrink-0 font-mono text-2xs tabular-nums text-ink-tertiary">
-          {occurrence.percent}%
+    <div className="group flex items-center gap-1 px-2 hover:bg-surface-2">
+      <button
+        type="button"
+        ref={setNodeRef}
+        {...attributes}
+        {...listeners}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') listeners?.onKeyDown?.(event);
+        }}
+        onClick={onOpen}
+        title={t('card.occurrenceHint')}
+        className={clsx(
+          'flex min-w-0 flex-1 cursor-grab items-center gap-2 py-1.5 text-left active:cursor-grabbing',
+          isDragging && 'opacity-60',
+        )}
+      >
+        <span
+          aria-hidden
+          className="ml-1 h-3 w-[2px] shrink-0 rounded-sm bg-hairline/70"
+        />
+        <span className="min-w-0 flex-1 truncate text-xs leading-snug text-ink-primary">
+          {title}
         </span>
-      )}
+        {occurrence.percent != null && (
+          <span className="shrink-0 font-mono text-2xs tabular-nums text-ink-tertiary">
+            {occurrence.percent}%
+          </span>
+        )}
+      </button>
+      <ScheduleButton task={task} occurrence={occurrence} />
     </div>
+  );
+}
+
+
+function ScheduleButton({ task, occurrence }: { task: Task; occurrence?: TaskOccurrence }) {
+  const { t } = useTranslation('backlog');
+  const label = t('planning.schedule', { title: occurrence?.label || task.title });
+  return (
+    <SchedulePopover side="left" task={task} {...(occurrence && { occurrence })}>
+      <button type="button" aria-label={label} title={label}
+        className="shrink-0 rounded-sm p-1 text-ink-tertiary hover:bg-surface-0 hover:text-cta">
+        <CalendarPlus size={14} strokeWidth={1.8} />
+      </button>
+    </SchedulePopover>
   );
 }

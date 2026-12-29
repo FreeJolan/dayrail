@@ -38,7 +38,7 @@
     "quickCreatePlaceholder": "任务标题 · Enter 添加"
   },
   "summary": {
-    "empty": "还没有排期；把 Backlog 里的任务拖进去就会出现在这里。",
+    "empty": "拖入待排任务后，这里会显示本周的项目进度。",
     "viewInTasks": "在 Tasks 中查看 {name}"
   },
   "editSession": {
@@ -46,5 +46,16 @@
     "changes": "<num>{count}</num> 处改动",
     "undoHint": "撤销本次编辑（15 min 无动作后本会话自动归档）",
     "undo": "撤销本次编辑"
+  },
+  "grid": {
+    "projects": "项目进度",
+    "title": "周排期",
+    "previousDay": "前一天",
+    "nextDay": "后一天",
+    "previousWeek": "上一周",
+    "nextWeek": "下一周",
+    "today": "今天",
+    "add": "添加",
+    "addAt": "在 {date} 的「{rail}」添加任务"
   }
 }

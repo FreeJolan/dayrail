@@ -10,11 +10,11 @@
     "showAllHint": "Click · Show all Rails (including ones without tasks)",
     "onlyWithTasksHint": "Click · Show only Rails with tasks",
     "onlyWithTasks": "Tasks only",
-    "emptyFiltered": "No Rails with tasks today · Turn off “Tasks only” to see all.",
+    "emptyFiltered": "No slots match these filters.",
     "empty": "No Rails to show today."
   },
   "checkIn": {
-    "title": "{count, plural, one {ended Rail to mark} other {ended Rails to mark}}"
+    "title": "{count, plural, one {task in a past slot} other {tasks in past slots}}"
   },
   "actions": {
     "done": "Done",
@@ -58,5 +58,26 @@
     "skipTagReschedule": "Just rescheduling",
     "skipTag": "No reason",
     "close": "Close"
+  },
+  "planning": {
+    "title": "Today",
+    "menu": "Today actions",
+    "current": "Now",
+    "elapsed": "Day elapsed",
+    "hidePast": "Hide past slots",
+    "showPast": "Show past slots",
+    "emptySlot": "No tasks yet",
+    "checkIn": "Check-in",
+    "deferred": "Later",
+    "archived": "Archived",
+    "unmarked": "Unmarked",
+    "habit": "Habit"
+  },
+  "drop": {
+    "scheduled": "Scheduled in {name}",
+    "invalid": "The task or time slot has changed. Check its schedule.",
+    "failed": "Could not schedule this task. Try again.",
+    "past": "Slot ended. Drop to schedule anyway.",
+    "append": "Drop to append"
   }
 }

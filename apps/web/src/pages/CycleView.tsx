@@ -7,7 +7,6 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
-  MoreHorizontal,
 } from 'lucide-react';
 import {
   INBOX_LINE_ID,
@@ -109,21 +108,22 @@ export function CycleView({
   // --- session bookkeeping (ERD §5.3.1) ---
   const [sessionId, setSessionId] = useState<string | null>(null);
   useEffect(() => {
+    // Each replacement session gets the same cleanup as the initial one.
+    if (sessionId) {
+      return () => { void closeEditSession(sessionId); };
+    }
     let cancelled = false;
-    let openedId: string | null = null;
     openEditSession('cycle-planner').then((s: EditSession) => {
       if (cancelled) {
         void closeEditSession(s.id);
         return;
       }
-      openedId = s.id;
       setSessionId(s.id);
     });
     return () => {
       cancelled = true;
-      if (openedId) void closeEditSession(openedId);
     };
-  }, [openEditSession, closeEditSession]);
+  }, [openEditSession, closeEditSession, sessionId]);
   // Surface sessionId to App-level drag-end handler (dnd-kit migration).
   // Drag drop in CycleView dispatches from App.tsx (because BacklogDrawer
   // pills also live there and must share the same DndContext); this ref
@@ -538,39 +538,35 @@ export function CycleView({
   const handleUndoSession = useCallback(async () => {
     if (!sessionId) return;
     await undoEditSessionAction(sessionId);
-    // `undoEditSession` closes the session inside the store. Open a
-    // fresh one so any further edits this page-visit get grouped
-    // together rather than leaking into "no session".
-    const next = await openEditSession('cycle-planner');
-    setSessionId(next.id);
-  }, [sessionId, undoEditSessionAction, openEditSession]);
+    setSessionId((current) => current === sessionId ? null : current);
+  }, [sessionId, undoEditSessionAction]);
 
   return (
-    <div className="flex min-h-screen w-full flex-col px-10 xl:px-14">
+    <div className="flex min-h-full w-full flex-col px-[18px] min-[1120px]:px-7">
       <TopBar
-          anchorDate={anchorDate}
-          onPrev={() => shiftWeek(-7)}
-          onNext={() => shiftWeek(7)}
-          onToday={() => setAnchorDate(new Date())}
-          onPickCycle={(monday) => setAnchorDate(monday)}
-          changeCount={changeCount}
-          onUndoSession={handleUndoSession}
-          cycles={storedCycles}
-          onUpsertCycle={async (startDate, label) => {
-            await upsertCycle({ startDate, label });
-          }}
-          onRemoveCycle={async (id) => {
-            await removeCycle(id);
-          }}
-        />
+        anchorDate={anchorDate}
+        onPrev={() => shiftWeek(-7)}
+        onNext={() => shiftWeek(7)}
+        onToday={() => setAnchorDate(new Date())}
+        onPickCycle={(monday) => setAnchorDate(monday)}
+        changeCount={changeCount}
+        onUndoSession={handleUndoSession}
+        cycles={storedCycles}
+        onUpsertCycle={async (startDate, label) => {
+          await upsertCycle({ startDate, label });
+        }}
+        onRemoveCycle={async (id) => {
+          await removeCycle(id);
+        }}
+      />
 
-        <CycleSummaryStrip cycle={cycle} />
+      <CycleSummaryStrip cycle={cycle} />
 
-        {Object.keys(templates).length === 0 ? (
-          <div className="pt-6 pb-16">
-            <EmptyTemplatesHint />
-          </div>
-        ) : (
+      {Object.keys(templates).length === 0 ? (
+        <div className="pt-6 pb-16">
+          <EmptyTemplatesHint />
+        </div>
+      ) : (
         <div className="flex flex-col gap-5 pt-6 pb-16">
           {groups.map(({ key, templateKey, days }) => {
             const tmpl = templateChoices.find((t) => t.key === templateKey);
@@ -614,10 +610,8 @@ export function CycleView({
               />
             );
           })}
-
-        <CycleFooter cycle={cycle} groupCount={groups.length} />
-      </div>
-        )}
+        </div>
+      )}
 
       <ReasonToast
         state={toast}
@@ -667,18 +661,19 @@ function TopBar({
   const todayMondayIso = toIsoDate(startOfWeekMonday(new Date()));
   const isCurrentCycle = toIsoDate(monday) === todayMondayIso;
   const anchorIso = toIsoDate(monday);
+  const { t } = useTranslation('cycle');
   const storedForAnchor = cycles[`cycle-${anchorIso}`];
   return (
-    <header className="sticky top-0 z-40 -mx-10 flex h-[52px] items-center justify-between gap-4 bg-surface-0 px-10 xl:-mx-14 xl:px-14">
+    <header className="sticky top-0 z-40 flex min-h-16 flex-wrap items-center justify-between gap-2 bg-surface-0 py-3">
       <div className="flex items-center gap-2">
-        <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          Cycle
+        <span className="mr-1 text-lg font-semibold tracking-tight text-ink-primary">
+          {t('grid.title')}
         </span>
         <div className="inline-flex items-center gap-1 rounded-md bg-surface-1 px-2 py-1">
           <button
             type="button"
             onClick={onPrev}
-            aria-label="Previous cycle"
+            aria-label={t('grid.previousWeek')}
             className="rounded-sm p-1 text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
           >
             <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -699,7 +694,7 @@ function TopBar({
           <button
             type="button"
             onClick={onNext}
-            aria-label="Next cycle"
+            aria-label={t('grid.nextWeek')}
             className="rounded-sm p-1 text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
           >
             <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -708,9 +703,9 @@ function TopBar({
         <button
           type="button"
           onClick={onToday}
-          className="rounded-sm px-2 py-1 font-mono text-2xs uppercase tracking-widest text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
+          className="rounded-sm px-2 py-1 text-xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
-          Today
+          {t('grid.today')}
         </button>
       </div>
 
@@ -719,13 +714,6 @@ function TopBar({
           changeCount={changeCount}
           onUndo={onUndoSession}
         />
-        <button
-          type="button"
-          aria-label="Cycle menu"
-          className="rounded-sm p-1 text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
-        >
-          <MoreHorizontal className="h-4 w-4" strokeWidth={1.8} />
-        </button>
       </div>
     </header>
   );
@@ -791,13 +779,13 @@ function CyclePickerTrigger({
       <PopoverTrigger asChild>
         <button
           type="button"
-          // ERD §5.3 — fixed min-width so the prev / next chevrons +
+          // ERD §5.3 — fixed width so the prev / next chevrons +
           // the outer Today button stay put when the user clicks <
           // or > rapidly. The label text width varies by ~50px
           // (`6月` vs `Sep` vs `考研冲刺周`) and the "当前" badge
           // appears/disappears as the user navigates around today —
           // both shifts caused mis-clicks on Today previously.
-          className="inline-flex min-w-[260px] items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-left transition hover:bg-surface-2"
+          className="inline-flex w-[254px] max-w-[42vw] items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-left transition hover:bg-surface-2"
         >
           <Calendar
             className="h-3.5 w-3.5 shrink-0 text-ink-tertiary"
@@ -806,8 +794,8 @@ function CyclePickerTrigger({
           <span className="truncate font-mono text-sm tabular-nums text-ink-primary">
             {labelText}
           </span>
-          <span className="font-mono text-2xs tabular-nums text-ink-tertiary">
-            · {rangeText}
+          <span className="shrink-0 text-xs tabular-nums text-ink-secondary">
+            {rangeText}
           </span>
           {/* `当前` badge always reserves its slot: rendered visible
               when isCurrentCycle, and as an invisible placeholder of
@@ -832,7 +820,7 @@ function CyclePickerTrigger({
       >
         <div className="flex items-center justify-between px-3 pb-1 pt-1.5">
           <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            Cycles
+            {t('grid.title')}
           </span>
           <button
             type="button"
@@ -962,22 +950,5 @@ function CyclePickerTrigger({
         ))}
       </PopoverContent>
     </Popover>
-  );
-}
-
-function CycleFooter({
-  cycle,
-  groupCount,
-}: {
-  cycle: { days: CycleDay[]; slots: CycleSlot[] };
-  groupCount: number;
-}) {
-  return (
-    <footer className="flex items-center justify-between pt-3 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-      <span>
-        {cycle.days.length} days · {groupCount} sections · {cycle.slots.length} scheduled
-      </span>
-      <span>ERD §5.3 · live</span>
-    </footer>
   );
 }

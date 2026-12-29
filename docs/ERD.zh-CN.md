@@ -253,20 +253,15 @@ sessionId   ──groups ───────▶ 一次规划会话中的 overr
 
 ### 5.0 应用外壳（App Shell）
 
-所有视图共用一层固定的外壳：左侧导航（桌面）/ 底部 Tab（移动）+ 顶部标题栏。外壳本身不承载业务逻辑，只是"app 常在之物"的载体。
+桌面窗口分成左侧导航、主视图和右侧待排任务栏。左右栏可分别收起。主视图与待排列表独立滚动，所以翻到周五再找一个任务时，排期表还停在原处。
 
-**桌面端 · 左侧固定导航**（约 64–72px 宽）：
+导航展开宽 184 px，收起宽 56 px。窗口窄于 1120 px 时自动收起，临时展开会覆盖在主视图上，选中页面或按 Esc 后收回。拉宽窗口后恢复原先的选择。
 
-- **顶部**：自绘 inline SVG `<DayRailMark />` + 副标题 `STAY ON THE RAIL`（全大写、不随 locale 翻译，详见 §9.6 Logo 与标识）。
-- **中部**（垂直列表，icon + 短标）：`Now` / `Today` / `Cycle` / `Projects` / `Review` / `Calendar` / `Settings`。当前视图左侧贴一条 2px primary 色条。
-- **底部**：**同步状态徽章**（见下）。**刻意不展示头像 / 姓名 / 套餐** —— DayRail 没有账号，展示这些只会制造"我有账号吗？"的误解。
-- 外壳没有全局 `Save` / `New…` CTA —— 每个视图自己决定要不要露主动作按钮。
+- 上半部放今天、周排期、日历、任务、待处理和复盘。按 `g a` 打开排期提案，按 `g b` 展开或收起待排任务。
+- 下半部放时段模板、回收站和设置。底部显示同步状态，并可切换浅色和深色。设置页使用同一份主题偏好。
+- 每个页面保留自己的标题和操作。桌面窗口边缘和两块内容之间各留 8 px，窄窗缩到 4 px。
 
-**移动端**：底部 Tab 保留 5 个常用入口（`Now` / `Today` / `Cycle` / `Projects` / `Review`）；`Calendar` 与 `Settings` 收到顶部右上的 `⋯` 菜单。Logo 不出现在移动端主屏（让位给内容）。
-
-**顶部标题栏**：左侧是当前视图标题，具体格式由各视图自行约定（Today / Cycle 走 `今天 · 4月 C1 · 周四` 的单行 context 模式；Now View 走 `Now` 主标 + Mono 副标时间的"此刻"模式，详见 §5.1）；右侧是与视图相关的次级操作（Cycle View 的 `下个 Cycle ▶`、Today 的 `重置为模板`、Template Editor 的 `⋯` 菜单…）。
-
-**同步状态徽章**（左栏底部 / 移动端 `⋯` 菜单内第一项）：
+**同步状态徽章**
 
 | 状态              | 视觉                                        | 含义                                                          |
 | --------------- | ----------------------------------------- | ----------------------------------------------------------- |
@@ -312,25 +307,17 @@ sessionId   ──groups ───────▶ 一次规划会话中的 overr
 
 ### 5.2 Today Track
 
-垂直时间轴展示当天所有 Rail 实例。**单条 Rail 的视觉规则**：
+页首显示当前时间、日期和一天的时间刻度。需要确认的任务单独放在时间轴上方。时间轴按开始时间列出时段，左侧对齐起止时间，右侧按内容高度显示时段名、时长和任务。当前时段有文字标识。
 
-- **行高按时长比例**给出（1h 与 2h 不一样高），一眼能感知节奏密度。
-- **左侧 4px 色条**取该 Rail 的 Radix step 9 颜色（若 RailInstance 有 override，按 override 色）。
-- **五态着色**（四态 status + 一个纯派生的 current）：
-  - `pending` · 未来 —— 正常底（surface-1）+ step 11 文字 + step 9 色条。
-  - `pending` · **current**（墙钟落在 plannedStart / End 之间）—— primary step 3 底 + step 12 文字 + 左色条加粗到 6px（详见下文"Current Rail 的特殊形态"）。
-  - `pending` · **过期未标记** —— 进 §5.6 check-in 条，不在主时间线单独渲染。
-  - `done` —— 色条 fade 到 step 6 + title line-through + 内容 `opacity-70` + 小号 check 圆点。
-  - `deferred` —— 色条保留 step 9 + Rail step 6 的 2px 对角斜线 hatching + 右上 `以后再说` pill（Mono 2xs）；**仍在时间线上可见**，这样用户能一眼看到"当天本来该做但被推走的事"。
-  - `archived` —— 色条 fade 到 step 7 + Rail step 7 的 2px 对角斜线 hatching + title line-through + `opacity-60` + 右上 `已归档` pill。**刻意不使用 tertiary terracotta** —— 按 §9.6，三等色只给 current rail 和主动作按钮；archived 用"纹理 + 降饱和"传达，避免"标红 = 失败"的审判感。
-- **Shift 痕迹**：若该实例今天做过一次 Shift（defer / archive），行底部贴一条 inline 小字 `· <首个 tag>`（例：`· 天气` / `· 会议冲突`）；点击**就地展开**该 Shift 的 tag 集合 + 可选 reason，**不弹 modal**。
+同一个时段里，待办和进行中的任务排在前面，后面依次是已完成、已推迟和已归档的任务。同一状态组内按已有的 `slotOrder` 排列，没排过序的条目保留原来的相对顺序。拆分项用自己的状态和顺序。已完成项带勾和删除线，已推迟、已归档和逾时待确认的条目保留纹理和文字提示。
 
-**Current Rail 的特殊形态**：
+**从待排任务拖入今天**
 
-- 底色、文字、色条按 current 态放大一档（primary step 3 / step 12 / 6px 色条）；右上角一枚 Mono `CURRENT RAIL` 小 pill（pulse 一个 cta-soft 小圆点）。
-- **主 CTA = `✓ 完成`**，tonal 样式：`bg-ink-primary` + `text-surface-0`，**不使用 gradient**。gradient 按 §9.6 仅保留给更稀有的庆祝态（例："今日全部 Rail 完成"），而不是日常按钮。
-- **次按钮**并排 = `以后再说` / `归档` 两个。悬停行或键盘 focus 时露出，与非 current 行的 hover 动作栏一致。
-- **"提前完成"不是新概念**：点 `✓ 完成` = `RailInstance.status → 'done'` + `actualEnd = now()`；若 `actualEnd < plannedEnd` 说明提前结束。Review 直接按差值聚合，**无需新增 `earlyFinish` 字段**。
+把一项任务或一个拆分项拖到今天生效的时段，松手后它排在该时段待办的最后。原来的顺序值不变，只有缺少序号的待办和新拖入的条目需要写入顺序。要跨天移动或重排已有任务，打开周排期。也可以点待排行的日历按钮直接选日期和时段。
+
+“只看有任务”保存在本机。“收起已过时段”只影响当前页面。开始拖动时，暂时显示筛选隐藏的可用时段，结束后恢复筛选。已结束的时段会提前提示，仍可排入。
+
+松手时重新核对本地日期、任务和有效模板。跨过午夜、目标失效、松在时段外或按 Esc，排期都保持原样。排入成功后，6 秒内可以撤销最近一次拖入，恢复之前的排期、顺序和相关改期记录。如果这项任务随后被完成、移走或删除，撤销会保留后来的操作。
 
 **三动作交互（check-in 条与时间线 hover 动作栏共用）**：
 
@@ -377,32 +364,25 @@ sessionId   ──groups ───────▶ 一次规划会话中的 overr
 
 用于**提前规划**和**整体考察**。以 **Cycle** 为单位 —— 默认一个 Cycle 是 7 天，但在长节假日等场景可以延长（下一个 Cycle 自动从次日起算、默认延展到下一个 Sunday）。
 
-**顶栏布局（从左到右）**：
+**周排期顶栏**
 
-- 应用标题 `Cycle View`（Inter bold，与其它视图一致）。
-- **Cycle picker（pager 形态）**：`< 4月 C1 · 04/07–04/13 · 当前 >`。`<` / `>` 独立按钮翻页；中间 Inter 月份 + Mono 日期段 + 包含今天的 Cycle 右侧挂一枚 `当前` pill（Mono 9px）。**`C` 而非 `W`**，刻意避开 ISO 周号歧义（见 §9.7 Cycle 记号规则）。点击中间标签 → popover：按月分组的 Cycle 列表（可滚）+ 起止日期编辑器（直接输入 YYYY-MM-DD，保存后按"次日 → 下一 Sunday"规则级联重算未来 Cycles）+ `回到当前 Cycle` 按钮。
-- 右端：settings / account 图标（与其它视图顶栏一致）。
+左右箭头切换整周，点击中间的日期范围可以选周。“今天”回到本周。右侧显示本次改动数，撤销会回退本次编辑会话内的改动。继续编辑时另开会话，离开页面时关闭当前会话。
 
 （**v0.3 起 Cycle View 走 §5.3.1 Edit Session**：进入页面时开启隐式会话，本次页面浏览内的所有规划 mutation（CycleDay 模板切换、Slot 拖拽排 / 撤排期、空格 quick-create task、slot popover 标记完成、orphan 守护的批量 unschedule）都挂同一 `sessionId`；顶栏右侧常驻"⤺ 撤销本次编辑 · N"按钮，点一下回滚全部；15 min idle 或离开视图自动关会话。单条撤销（Slot popover 的"移除排期" / CycleDay 的"恢复默认"）继续存在，作为更细粒度的回退入口。）
 
-**顶栏下方 summary strip（约 16px 高，`surface-container-low` 底，左右 6px padding）**：
+顶栏下方最多显示三个项目的完成数和计划数。点项目名称或进度条，直接进入该项目的任务列表。
 
-- 左端：`本 Cycle: N 项目`（Inter 小字 + 数字 Mono）。
-- 中段：**Top 3 Project inline 进度条**（8px rounded-full bar，每条左端 Project 色条 + Project 名小字 + 右端 Mono `12/20` 或百分比；选"最多 task 已排"的前 3）；超过 3 个收到 `+N 更多` → 点击弹 popover 列出全部 Project + 进度。
-- 右端：`backlog N →` 按钮，N = 未排入 Slot 的 Task 总数；点击唤起下文的 Backlog 侧栏。
+**周排期表**
 
-**主体：按 Template 分段的堆叠 mini-grid**（每段一个 Template）：
+按日期顺序分段，连续使用同一模板的日期放在一起。比如周三单独换成休息日，周一到周五就分成工作日、休息日、工作日三段。
 
-核心原则：**一个 Cycle 里用了几个模板，就显示几段**。例：5 天 workday + 2 天 restday → 堆叠两个 section；纯 workday 周 → 只显示一段；三模板 Cycle（workday / restday / travel-day）→ 三段。单段结构如下：
+表格按滚动区域的实际可用宽度计算列数。左侧时段列固定在原处，宽 136 到 156 px。日期列宽 142 到 216 px，表头与内容共用列宽。放不下的日期可以横向滚动查看，表头箭头一次移动一天。待排任务展开时，960 px 窗口通常能看到 3 天，1280 px 能看到 4 天，收起左栏后能看到 5 天。1440 px 下两栏都展开仍能看到 5 天。
 
-- **Section 左侧 8px 标签条**：纵向贯穿整段；标签文字 `workday · sand`（Template 名 + Radix scale 名），Mono 9px 大写 letter-spacing 宽；底色 = Template step 2、文字 = Template step 11。
-- **Section mini-day-header**（24px 高）：
-  - 左端一格 `[色条] TEMPLATE · N days`（Template 名 + 天数）。
-  - 右侧每一"当前 Template 命中的天"各占一格，显示星期缩写 + 日期数字（`Mon 12` / `Tue 13` / …）；今天那一格底色 primary step 2 + 顶部 2px primary step 9 标识条；被覆盖的天（`calendar-rule.upserted`）在日期右侧挂一枚小点。**一个 Cycle 里用了几个模板就堆几段，每段只画自己命中的天**；不命中的天属于另一段，不在本 section 重复。
+- 每段左上方显示模板名和颜色。日期表头显示星期与日期，今天有底色标识。
   - 这一排**就是** CycleDay 模板切换入口（唯一入口 —— 顶部不再单独挂 DAYS 区块）：点任意日期格 → popover 列出所有已创建模板，每项 `radio + Template 色条 + 名称`，末尾 `+ 新建模板`。选中 → 写 `calendar-rule.upserted`（`kind: 'single-date'`、id 按 `cr-single-{date}` 去重，同一日反复切换就是 `update`）；当前已有覆盖时 popover 末尾多一条 `恢复默认` → 写 `calendar-rule.removed`，回到 §5.4 CalendarRule 的 weekday 启发。切换后各 section 的 mini-header / cell 立即重绘（旧 section 该列消失、新 section 多出该列）。
   - **每个日期格右侧贴一枚 reflection chip**（v0.4.3+，§4.1 DailyReflection 入口）：`NotebookPen` 小图标，**该日已写复盘** → 实色 ink-secondary；**未写** → 描线 ink-tertiary。点击 → `navigate('/review/day/<date>')`，由 Review · Day 卡承担读写（Cycle View 不内嵌编辑器，避免"同一份内容三处可写"的真值污染）。chip 与日期格按钮**并排**（不嵌套），不抢模板切换的 popover 触发区。
   - **周末不再特别着色** —— 是不是 restday 完全由用户给那一天选的 Template 决定；Stitch 的 Sat/Sun tertiary 染色明确废弃。
-- **Section 主体 grid**：行 = 该 Template 的每条 Rail；列 = section mini-header 上已经定下来的"本 Template 命中的那几天"。左栏独立列（≈ 160px 宽）：`[4px Rail 自色条] Mono 时段 08:00–12:00 + 小号 Rail 名`。Cell 对齐该 Rail 在该日的 Slot 内容。
+- 每一行对应一个时段，左侧用色条标识时段，名称下方列出起止时间。每个日期格显示该日该时段的任务。
 - **切换模板时处理 orphan task**：如果当天的旧模板下已有 N 个 task 被排到具体 Rail 上（`task.slot.date === 该日`），而新模板里没有这些 Rail，直接切会让它们"隐身"（slot 还指着旧 Rail，但 cell 不再渲染）。所以切换前拦一层：N = 0 时直接切；N > 0 时弹一个小 confirm —— `切换到 restday 会把这一天的 N 个已排任务移出，可以随时从 Backlog 拖回来 · 继续 / 取消`。Continue 后一次性把这 N 个 task 走 `task.unscheduled`（slot → undefined），它们自动回到 Backlog drawer；然后才写 `calendar-rule.upserted`。"恢复默认"同理——如果当前 override 下的 template 里有已排 task 而默认启发的 template 没有对应 rail，也走这个确认流程。
 
 **单元格（Slot）可编辑性**：
@@ -441,14 +421,13 @@ sessionId   ──groups ───────▶ 一次规划会话中的 overr
 - 批量操作：跨天复制 Task 分配、拖拽改期、整段跳过某 Rail。
 - 从 Line 直接"撒"到未来若干天（AI 可给拆解建议）。
 
-**Backlog 侧栏（split drawer 形态）**：
+**待排任务**
 
-- **默认折叠**：点 summary strip 的 `backlog N →` 唤出右侧抽屉（320px 宽，从右滑入覆盖主 grid 的最右一两列）；ESC / 点蒙层 / 再点按钮关闭。
-- **钉住（pin）**：抽屉内右上角一枚 📌 按钮 → 切换为**常驻侧栏**（主 grid 自动让出 320px，不再被覆盖）；再点一次 📌 解除。钉住状态持久化到本地 UI 设置（**不参与同步** —— 是设备个人偏好，不是规划数据）。
-- **响应式降级**：lg 及以下屏幕强制走抽屉形态、忽略钉住标记；xl 以上尊重用户钉住状态。
-- **抽屉内容**：Project / Task 列表（按 Project 分组、Task 可拖到 Slot），与 §5.5 的 Projects 独立视图互为补充（tab + 侧栏双入口）。
-- **行内操作**：hover / focus 单个 Task 或切分组 header 时露出回收站按钮，二次确认后走现有 `deleteTask` 软删除语义（移入 Tasks → 回收站，可恢复）。切分子行本身仍是拖拽源；点击子行打开父 Task 详情，并滚动 / 短暂高亮对应切分，方便直接编辑 label、进度、备注或排期。
-- **分组开关**（搜索框旁）：三档 segmented `None / Priority / Project`。`None` = 扁平列表（deferred 优先 · priority rank · order）。`Priority` = 分段为 `P0 / P1 / P2 / 未设`，空分段自动隐藏。`Project` = 按 Line 分段，Inbox 固定置顶，其余按名字。状态设备本地、不参与同步。加这个开关是为了让 §5.5 的 Task.priority hint 真正派上用场 —— 没有它，priority 就只是一个视觉 chip，不会影响用户的视线落点。
+右栏初次使用时收起，保留 40 px 的入口。展开后占 280 px，窗口窄于 1120 px 时占 264 px。宽度不超过 780 px 时浮在主视图上。开合偏好只保存在当前设备。
+
+搜索框下方默认按预期时间分组，也可选择不分组、按优先级或按项目分组。每组可以单独收起。拖动任务或拆分项可排入周排期或今天，行内日历按钮提供同样的选期入口。点击拆分项会打开父任务详情，滚动到对应位置并短暂高亮。
+
+删除入口在任务行或拆分组标题上。应用内再次确认时，默认焦点在“取消”。确认后整项任务移入回收站，恢复后保留拆分、完成记录和原有排期。
 
 #### 5.3.1 编辑会话（Edit Session）：通用的批量撤销机制
 
@@ -2576,22 +2555,17 @@ boot 时：
 - Radix 提供键盘导航、ARIA、焦点管理等可访问性能力，这对长期使用的陪伴型工具很重要。
 - 避免使用 MUI / Chakra / Mantine 等强风格库，它们的"产品后台感"与 DayRail 气质不合。
 
-#### Logo 与标识
+#### 标识与配色
 
-- **主标识**：inline SVG 组件 `<DayRailMark />`（位于 `packages/ui/logo.tsx`）。两条等距弯曲铁轨线条 + 地平线。**刻意不使用位图或第三方字体 logo** —— 自绘保证任何缩放、任何 locale、任何主题下都清晰，也不引入版权 / 字体包袱。
-- **副标题**：`STAY ON THE RAIL`，全大写、letter-spacing 宽、JetBrains Mono。**不随 UI locale 翻译**（中英文档都保留英文原文）。理由：副标题是视觉符号而非功能文字，翻译会削弱品牌辨识；"stay on the rail" 是铁轨隐喻的核心，任何翻译都会变味。
-- **出现位置**：桌面侧栏顶部、登陆页 / onboarding / About。**移动端主屏不出现 logo**（让位给内容，仅在 Settings 的"关于"里露脸）。
+导航展开时，顶部显示 DayRail 桥形标识和名称。底部有足够空间时显示桥景插画，窗口变矮或导航折叠时隐藏插画，操作入口优先。
 
-#### 色板
-
-| 角色                 | Radix token（浅 / 暗一致同阶） | 用法                                                                 |
-| ------------------ | ---------------------- | ------------------------------------------------------------------ |
-| Surface 0 / 1 / 2 / 3 | `sand` / `sandDark` 的 step 1–4 | 页面底 → 卡片 → 嵌套 / hover → drop-target，四档 surface 层级，详见下方"Surface 层级" |
-| 主要前景               | `slate-12` / `slateDark-12` | 标题、正文                                                              |
-| 次要前景               | `slate-11` / `slateDark-11` | 副标题、图标、time pill Mono 字                                            |
-| 辅助文字               | `slate-10` / `slateDark-10` | 注释、placeholder、hairline 色                                          |
-| 强调色 Terracotta       | `orange-9` / `orangeDark-9` | **仅**用于 Current Rail 标识、主行动按钮。三档状态详见下方"Terracotta CTA"  |
-| 中性警示               | `amber-9` / `amberDark-9` | 未标记 / 待决定（不用红）                                                     |
+| 用途 | 浅色 | 深色 |
+| --- | --- | --- |
+| 窗口底色 | `#ebe9e2` | `#171715` |
+| 正文 | `#252523` | `#f2f0ea` |
+| 次要文字 | `#615d57` | `#c5c1b7` |
+| 辅助文字 | `#736e66` | `#aaa69b` |
+| 提醒 | `amber-9` | `amberDark-9` |
 
 **关键约束**：
 
@@ -2617,46 +2591,25 @@ boot 时：
 - **Template 色** —— `Template.color`（可选字段，见 §10）复用上述 10 色 Rail 色板的同一个 token 名。同一色板在 UI 里的出现位包括：Template Editor tab 下方 2px 色条、Cycle View 每日列头 tint（step 2 底 + step 11 文字）、Calendar 日期格子底色、模板切换时的动画着色。`workday` 默认 `slate`，`restday` 默认 `sage` —— 两色在 Radix 自然系下相邻而不相撞。Rail 与 Template 共用同一色板，因为它们的视觉语义同源（都是"当前这段是什么性质的时间"），不应分裂成两套 token。
 - **对比度**达到 WCAG AA。
 
-#### Surface 层级（Tonal Layering）
+#### 内容层次
 
-四档 surface token，全部基于 Radix `sand` / `sandDark` 同 scale，暗色零手工派生：
+| 变量 | 浅色 | 深色 | 用途 |
+| --- | --- | --- | --- |
+| `--surface-0` | `#fdfcfb` | `#222220` | 主视图与待排任务栏 |
+| `--surface-1` | `#f7f6f3` | `#2d2d2a` | 时段和任务行 |
+| `--surface-2` | `#efece6` | `#383733` | 表头、控件与悬停区域 |
+| `--surface-3` | `#e6e2da` | `#46443f` | 选中或按下状态 |
 
-| token         | 浅色         | 暗色              | 用途                                                                     |
-| ------------- | ---------- | --------------- | ---------------------------------------------------------------------- |
-| `--surface-0` | `sand-1`   | `sandDark-1`    | 页面底色（Today Track / Cycle View / Review / Settings / Calendar / Template Editor 的 page bg） |
-| `--surface-1` | `sand-2`   | `sandDark-2`    | 默认卡片（Rail 卡、Line 卡、Cycle 单元格、popover / drawer 内部块）                      |
-| `--surface-2` | `sand-3`   | `sandDark-3`    | Sticky strip 底（Template Editor summary strip、Cycle View 顶栏）、hover cell、Review 节奏热力图的 hover tip |
-| `--surface-3` | `sand-4`   | `sandDark-4`    | 拖拽 drop-target 高亮、按钮 active 态底、当前选中 nav 项底                              |
+主视图和待排任务栏使用 12 px 圆角和浅阴影。列表靠留白和底色分组，表头、同一任务下的拆分项和紧邻的操作区域可以用细线分隔。拖放目标、键盘焦点和时段色条各自保留可辨认的标识。
 
-**规则**：卡片 / 容器不用 `border: 1px` 表达层级，**靠 surface-0 → 1 → 2 → 3 的 tonal 对比代替**（见下方"No-Line Rule"）。四层足以覆盖所有场景；超过四层的嵌套不存在于 DayRail 的视图结构里，真出现了先考虑拆视图。
+#### 操作强调色
 
-#### No-Line Rule（无分隔线原则）
-
-DayRail 优先用**留白 + Surface 层级**表达层级，不用 `border` / `divider-y` 做结构分隔。
-
-**白名单（允许的线条）**：
-
-- **装饰色条**：Rail 卡左侧 4px 色条、Template Editor tab 下方 2px `Template.color` 色条、Cycle View 每日列头 tint —— 它们承载色彩语义，**不是**结构分隔。
-- **Sticky 层与滚动内容之间的 0.5 px hairline**：`slate-10` 色，用于 sticky 栏（Template Editor summary strip 下缘、Cycle View 顶栏底缘）与下方滚动内容的立体界面。
-- **Focus / active ring**：无障碍必需，不受此规则约束。
-
-**禁止**：
-
-- 列表行之间、卡片之间、section 之间的 `divider` 实线。
-- 卡片整体 `border: 1px`（用 surface-1 vs surface-0 的 tonal 对比即可）。
-- 任何纯装饰性的 horizontal rule。
-
-#### Terracotta CTA 的状态规则
-
-强调色 Terracotta 的三档状态（**纯色、无渐变**）：
-
-| 状态    | 浅色            | 暗色                  |
-| ----- | ------------- | ------------------- |
-| 默认    | `orange-9`    | `orangeDark-9`      |
-| hover | `orange-10`   | `orangeDark-10`     |
-| active | `orange-11`   | `orangeDark-11`     |
-
-**为什么不用渐变**：渐变是"我很重要请看我"的 SaaS 营销语法，DayRail 是"安静的工具"——不喊话。纯色 step 9/10/11 三段反馈已经够清晰，且与 Rail / Template 色块的 step 9 纯色上色哲学一致。
+| 状态 | 浅色 | 深色 |
+| --- | --- | --- |
+| 默认 | `#9a4c2e` | `#f1af86` |
+| 悬停 | `#873f25` | `#ffc39e` |
+| 按下 | `#75371f` | `#ffd6bd` |
+| 实色按钮文字 | `#ffffff` | `#302119` |
 
 #### 圆角 token
 

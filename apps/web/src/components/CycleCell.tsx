@@ -1196,6 +1196,7 @@ function EmptyCell({
   railName: string;
   onQuickCreate?: (date: string, railId: string, title: string) => void;
 }) {
+  const { t } = useTranslation('cycle');
   const [open, setOpen] = useState(false);
   // Shared with the body so Radix's document-capture Escape listener
   // can be suppressed while an IME composition is active (otherwise
@@ -1210,7 +1211,7 @@ function EmptyCell({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Add task on ${date} to ${railName}`}
+          aria-label={t('grid.addAt', { date: formatSlotDate(date), rail: railName })}
           className="block w-full max-w-full min-w-0 text-left"
         >
           <PlannedEmptyPlaceholder />
@@ -1249,6 +1250,7 @@ function CellAddBar({
   railName: string;
   onQuickCreate: (date: string, railId: string, title: string) => void;
 }) {
+  const { t } = useTranslation('cycle');
   const [open, setOpen] = useState(false);
   // See EmptyCell — shared IME guard for both the input handler and
   // Radix's own Escape dismissal.
@@ -1258,7 +1260,7 @@ function CellAddBar({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Add another task on ${date} to ${railName}`}
+          aria-label={t('grid.addAt', { date: formatSlotDate(date), rail: railName })}
           className={clsx(
             'flex h-5 w-full items-center justify-center gap-1 rounded-sm border border-dashed border-ink-tertiary/30 text-2xs text-ink-tertiary/70 transition',
             'max-w-full min-w-0',
@@ -1268,7 +1270,7 @@ function CellAddBar({
           )}
         >
           <Plus className="h-3 w-3" strokeWidth={1.8} />
-          <span className="font-mono uppercase tracking-widest">add</span>
+          <span className="text-xs">{t('grid.add')}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent

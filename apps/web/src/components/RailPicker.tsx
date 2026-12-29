@@ -149,7 +149,8 @@ export function RailPicker({
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="max-h-[360px] w-[340px] overflow-y-auto p-1"
+        collisionPadding={8}
+        className="max-h-[min(360px,var(--radix-popover-content-available-height))] w-[340px] max-w-[calc(100vw-16px)] overflow-y-auto p-1"
       >
         {rails.length === 0 && (
           <p className="px-3 py-2 text-xs text-ink-tertiary">

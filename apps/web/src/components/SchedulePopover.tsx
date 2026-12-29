@@ -41,15 +41,22 @@ interface Props {
   /** §10.6 — set when the trigger row represents a TaskOccurrence.
    *  Confirm / clear then write the occurrence's slot, never Task.slot. */
   occurrence?: TaskOccurrence;
+  side?: 'bottom' | 'left';
   children: React.ReactNode; // the trigger (an icon button)
 }
 
-export function SchedulePopover({ task, occurrence, children }: Props) {
+export function SchedulePopover({ task, occurrence, children, side = 'bottom' }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent align="end" sideOffset={6} className="w-[340px] p-0">
+      <PopoverContent
+        side={side}
+        align={side === 'left' ? 'center' : 'end'}
+        sideOffset={8}
+        collisionPadding={12}
+        className="max-h-[var(--radix-popover-content-available-height)] w-[340px] max-w-[var(--radix-popover-content-available-width)] overflow-y-auto p-0 max-[460px]:!p-0"
+      >
         {open && (
           <Body
             task={task}
@@ -139,7 +146,7 @@ function Body({
 
   const canConfirm =
     mode === 'rail'
-      ? Boolean(railId) && Boolean(date)
+      ? Boolean(date) && railsInScope.some((rail) => rail.id === railId)
       : Boolean(date) && endMin > startMin;
 
   const handleConfirm = async () => {
@@ -195,7 +202,7 @@ function Body({
     >
       <header className="flex flex-col gap-0.5 border-b border-hairline/40 px-4 py-3">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          Schedule
+          {t('schedulePopover.title')}
         </span>
         <span className="truncate text-sm text-ink-primary">{headerTitle}</span>
         {isOccurrence && headerTitle !== task.title && (
@@ -211,7 +218,7 @@ function Body({
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full rounded-md border border-hairline/60 bg-surface-0 px-2 py-1.5 text-sm text-ink-primary outline-none transition focus:border-ink-secondary"
+            className="w-full min-w-0 rounded-md border border-hairline/60 bg-surface-0 px-2 py-1.5 text-sm text-ink-primary outline-none transition focus:border-ink-secondary"
           />
         </Field>
 
@@ -261,26 +268,26 @@ function Body({
               )}
             </div>
           ) : (
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 max-[390px]:grid-cols-1">
               <input
                 type="time"
                 value={minutesToHHMM(startMin)}
                 onChange={(e) => setStartMin(hhmmToMinutes(e.target.value))}
-                className="w-1/2 rounded-md border border-hairline/60 bg-surface-0 px-2 py-1.5 text-sm text-ink-primary outline-none transition focus:border-ink-secondary"
+                className="w-full min-w-0 rounded-md border border-hairline/60 bg-surface-0 px-2 py-1.5 text-sm text-ink-primary outline-none transition focus:border-ink-secondary"
               />
-              <span className="shrink-0 text-ink-tertiary">→</span>
+              <span className="justify-self-center text-ink-tertiary max-[390px]:rotate-90">→</span>
               <input
                 type="time"
                 value={minutesToHHMM(endMin)}
                 onChange={(e) => setEndMin(hhmmToMinutes(e.target.value))}
-                className="w-1/2 rounded-md border border-hairline/60 bg-surface-0 px-2 py-1.5 text-sm text-ink-primary outline-none transition focus:border-ink-secondary"
+                className="w-full min-w-0 rounded-md border border-hairline/60 bg-surface-0 px-2 py-1.5 text-sm text-ink-primary outline-none transition focus:border-ink-secondary"
               />
             </div>
           )}
         </Field>
       </div>
 
-      <footer className="flex items-center justify-between gap-2 border-t border-hairline/40 px-4 py-3">
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline/40 px-4 py-3">
         {isScheduled ? (
           <button
             type="button"
@@ -292,7 +299,7 @@ function Body({
         ) : (
           <span />
         )}
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
             onClick={onDone}
@@ -324,6 +331,7 @@ function Field({
   children,
 }: {
   label: string;
+  side?: 'bottom' | 'left';
   children: React.ReactNode;
 }) {
   return (
@@ -349,7 +357,7 @@ function ModePicker({
     { key: 'free', label: t('schedulePopover.modeFree') },
   ];
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-2 max-[360px]:flex-col">
       {opts.map((o) => {
         const selected = value === o.key;
         return (
@@ -358,7 +366,7 @@ function ModePicker({
             type="button"
             onClick={() => onChange(o.key)}
             className={clsx(
-              'flex flex-1 items-center gap-2 rounded-md border px-3 py-2 text-left transition',
+              'flex min-w-0 flex-1 items-center gap-2 rounded-md border px-3 py-2 text-left transition max-[460px]:gap-1 max-[460px]:px-1.5',
               selected
                 ? 'border-ink-primary bg-surface-2'
                 : 'border-hairline/60 bg-surface-0 hover:border-hairline',

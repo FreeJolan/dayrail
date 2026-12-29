@@ -124,5 +124,13 @@
       "nameOptional": "名字（可选）",
       "namePlaceholder": "例：节假日休息"
     }
+  },
+  "header": {
+    "title": "日历",
+    "today": "今天",
+    "prev": "上个月",
+    "next": "下个月",
+    "tasks": "任务",
+    "habits": "习惯"
   }
 }

@@ -1,7 +1,6 @@
 // Dark-mode token plumbing (ERD §9.6). We generate the CSS variable
 // blocks for `:root` (light) and `.dark` (dark) at module-init time
-// from Radix Colors imports — single source of truth, no hand-written
-// duplicate hex tables to drift.
+// from warm neutral pairs and Radix rail colors.
 //
 // Tokens split into two groups:
 //   1. "Base" tokens used by Tailwind utilities (surface / ink / cta /
@@ -20,8 +19,6 @@ import {
   slateDark,
   brown,
   brownDark,
-  bronze,
-  bronzeDark,
   amber,
   amberDark,
   teal,
@@ -46,24 +43,24 @@ function hexRgb(hex: string): string {
 }
 
 function baseTokens(scope: 'light' | 'dark'): string {
-  const s = scope === 'dark' ? sandDark : sand;
-  const sl = scope === 'dark' ? slateDark : slate;
-  const br = scope === 'dark' ? bronzeDark : bronze;
-  const am = scope === 'dark' ? amberDark : amber;
+  const dark = scope === 'dark';
+  const am = dark ? amberDark : amber;
+  const rgb = (light: string, night: string) => hexRgb(dark ? night : light);
   return [
-    `--surface-0: ${hexRgb(s.sand1)};`,
-    `--surface-1: ${hexRgb(s.sand2)};`,
-    `--surface-2: ${hexRgb(s.sand3)};`,
-    `--surface-3: ${hexRgb(s.sand4)};`,
-    `--ink-primary: ${hexRgb(sl.slate12)};`,
-    `--ink-secondary: ${hexRgb(sl.slate11)};`,
-    `--ink-tertiary: ${hexRgb(sl.slate10)};`,
-    `--cta: ${hexRgb(br.bronze9)};`,
-    `--cta-hover: ${hexRgb(br.bronze10)};`,
-    `--cta-active: ${hexRgb(br.bronze11)};`,
-    `--cta-foreground: ${hexRgb(sl.slate12)};`,
-    `--cta-soft: ${hexRgb(br.bronze3)};`,
-    `--hairline: ${hexRgb(sl.slate10)};`,
+    `--frame: ${dark ? '#171715' : '#ebe9e2'};`,
+    `--surface-0: ${rgb('#fdfcfb', '#222220')};`,
+    `--surface-1: ${rgb('#f7f6f3', '#2d2d2a')};`,
+    `--surface-2: ${rgb('#efece6', '#383733')};`,
+    `--surface-3: ${rgb('#e6e2da', '#46443f')};`,
+    `--ink-primary: ${rgb('#252523', '#f2f0ea')};`,
+    `--ink-secondary: ${rgb('#615d57', '#c5c1b7')};`,
+    `--ink-tertiary: ${rgb('#736e66', '#aaa69b')};`,
+    `--cta: ${rgb('#9a4c2e', '#f1af86')};`,
+    `--cta-hover: ${rgb('#873f25', '#ffc39e')};`,
+    `--cta-active: ${rgb('#75371f', '#ffd6bd')};`,
+    `--cta-foreground: ${rgb('#ffffff', '#302119')};`,
+    `--cta-soft: ${rgb('#fae9df', '#4a3328')};`,
+    `--hairline: ${rgb('#beb8ad', '#67645c')};`,
     `--warn: ${hexRgb(am.amber9)};`,
     `--warn-soft: ${hexRgb(am.amber4)};`,
   ].join(' ');

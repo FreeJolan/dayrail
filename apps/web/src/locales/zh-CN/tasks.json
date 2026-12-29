@@ -159,17 +159,18 @@
     "save": "保存"
   },
   "schedulePopover": {
-    "splitOf": "{title} · 切分",
+    "splitOf": "「{title}」的拆分项",
     "date": "排到某天",
     "slot": "时段",
-    "templateByDate": "模板 <name/> · 由日期决定",
-    "noRailsInTemplate": "这个模板下还没有 Rail。去 Template Editor 建一条，或改成\"直接指定时间\"。",
-    "noRails": "还没有 Rail。去 Template Editor 建一条，或改成\"直接指定时间\"。",
+    "templateByDate": "当天模板为 <name/>",
+    "noRailsInTemplate": "当天的模板没有时段，请换个日期或先在模板里添加时段。",
+    "noRails": "请先在模板里添加时段。",
     "unschedule": "取消排期",
     "cancel": "取消",
     "confirm": "确认排期",
-    "modeRail": "排到某条 Rail",
-    "modeFree": "直接指定时间"
+    "modeRail": "选择时段",
+    "modeFree": "直接指定时间",
+    "title": "安排时间"
   },
   "rowMenu": {
     "properties": "属性",
