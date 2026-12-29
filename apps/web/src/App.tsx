@@ -1,3 +1,4 @@
+import { safeStorageGet, safeStorageSet } from '@/lib/safeStorage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {
@@ -540,11 +541,11 @@ function useBacklogDrawerState(): { open: boolean; toggle: () => void } {
   const [open, setOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     // Keep the collapsed edge visible on first use.
-    return window.localStorage.getItem(BACKLOG_OPEN_KEY) === '1';
+    return safeStorageGet(BACKLOG_OPEN_KEY) === '1';
   });
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    window.localStorage.setItem(BACKLOG_OPEN_KEY, open ? '1' : '0');
+    safeStorageSet(BACKLOG_OPEN_KEY, open ? '1' : '0');
   }, [open]);
   return { open, toggle: () => setOpen((v) => !v) };
 }

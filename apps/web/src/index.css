@@ -238,10 +238,8 @@
   width: 40px;
   margin-left: var(--gutter);
 }
-.planning-backlog[data-open=true] { width: 280px; }
 @media (max-width: 1119px) {
   .planning-shell { --gutter: 4px; }
-  .planning-backlog[data-open=true] { width: 264px; }
 }
 @media (max-width: 780px) {
   .planning-backlog[data-open=true] {
@@ -250,6 +248,40 @@
     inset: var(--gutter) var(--gutter) var(--gutter) auto;
     box-shadow: 0 0 0 1px rgb(var(--hairline) / .4), -8px 0 20px rgb(0 0 0 / .15);
   }
+}
+
+/* Put the hit area in the gutter without covering the canvas scrollbar. */
+.sidebar-divider {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  z-index: 2;
+  width: 10px;
+  display: grid;
+  place-items: center;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sidebar-divider[data-side=left] { right: -2px; }
+.sidebar-divider[data-side=right] { left: calc(-1 * var(--gutter)); }
+.sidebar-divider::before {
+  content: '';
+  width: 3px;
+  height: 28px;
+  border-radius: 3px;
+  background: rgb(var(--ink-tertiary) / .4);
+  transition: height 120ms ease, background-color 120ms ease;
+}
+.sidebar-divider:is(:hover, :focus-visible, [data-dragging=true])::before {
+  height: 56px;
+  background: rgb(var(--cta));
+}
+.sidebar-divider:focus-visible { box-shadow: none; }
+.sidebar-divider[data-dragging=true]::before { height: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-divider::before { transition: none; }
 }
 
 .nav-landscape {
