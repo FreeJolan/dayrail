@@ -73,7 +73,10 @@ next open (sometimes after one manual refresh).
 3. `.github/workflows/release.yml` builds macOS (arm64 and x86_64, signed
    and notarized), Windows and Linux installers, signs the updater bundles
    and creates a **draft** GitHub Release with `latest.json`.
-4. Review the draft and publish it. Installed apps see the update on their
+4. Wait for both disk images to be notarized. To retry only that step,
+   run the Release workflow on `main` with the draft tag as `dmg_tag`.
+   It checks the draft and signatures before replacing the two DMGs.
+5. Review the draft and publish it. Installed apps see the update on their
    next check.
 
 Signing keys, Apple credentials and Google client secrets are GitHub
