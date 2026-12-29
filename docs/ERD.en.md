@@ -317,7 +317,7 @@ Drop a task or a single split onto a Rail in today's active template to append i
 
 The device remembers the tasks-only filter. Hiding elapsed Rails lasts for the current visit. Dragging reveals eligible Rails temporarily, including past Rails. A hint appears before dropping onto an elapsed Rail. Both filters resume when the drag ends.
 
-On release, DayRail rechecks the local date, Backlog membership and active template. Crossing midnight, losing the target, dropping outside a Rail or pressing Escape leaves the schedule unchanged. For six seconds, Undo restores the last drop's previous slot, order and rescheduling history. A later completion, move or deletion takes precedence.
+On release, DayRail checks that the drag began on the current date and that the target still belongs to today. It rechecks Backlog membership and the active template. Items moved out of the slot during the drag keep their new order. Crossing midnight, losing the target, dropping outside a Rail or pressing Escape leaves the schedule unchanged. For six seconds, Undo restores the last drop's previous slot, order and rescheduling history. A later completion, move or deletion takes precedence.
 
 **Three actions (shared by check-in strip and timeline hover bar)**:
 
@@ -425,7 +425,7 @@ Cells don't have a single popover for the whole `(date, rail)` tuple. Each task 
 
 The right panel starts folded to a 40 px strip. Expanded, it takes 280 px, or 264 px below a window width of 1120 px. At 780 px and below it overlays the main view. The device remembers the open state.
 
-The list initially groups tasks by expected window. Controls below search also offer an ungrouped list, priority groups and project groups. Groups fold independently. Drag a task or split to Cycle or Today, or use its calendar button to pick a date and Rail. Selecting a split opens its parent task, scrolls to the chosen split and highlights it briefly.
+The list initially groups tasks by expected window. Controls below search also offer an ungrouped list, priority groups and project groups. Groups fold independently. Drag a task or split to Cycle or Today, or use its calendar button to pick a date and Rail. The picker lists the template and Rails in effect on that date and checks the selection again on confirmation. Selecting a split opens its parent task, scrolls to the chosen split and highlights it briefly.
 
 The delete action sits on the task row or split group heading. An in-app confirmation focuses Cancel first. Confirming moves the whole task to Trash. Restoring it preserves its splits, completion records and schedule.
 

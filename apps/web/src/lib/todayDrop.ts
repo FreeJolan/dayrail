@@ -10,7 +10,14 @@ import { backlogItemId, selectBacklogItems } from '../pages/cycleFromStore';
 
 // A drop owns a short-lived undo session. The store tracks writes by origin,
 // including slot order, deferred state, free-time backing and shift records.
-export async function appendToToday(rowId: string, date: string, railId: string) {
+export async function appendToToday(
+  rowId: string,
+  date: string,
+  railId: string,
+  startedOn: string | null = date,
+) {
+  // The timeline can re-render for the next day before the pointer is released.
+  if (startedOn !== date) return null;
   const store = useStore.getState();
   const session = await store.openEditSession('today-drop');
   const close = () => store.closeEditSession(session.id);

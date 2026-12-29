@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { toIsoDate } from '@dayrail/core';
 import { useDndMonitor } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
 import { Undo2, X } from 'lucide-react';
@@ -8,6 +9,7 @@ export function TodayDropFeedback() {
   const { t } = useTranslation('today');
   const [notice, setNotice] = useState<TodayDrop | 'invalid' | 'failed' | null>(null);
   const mounted = useRef(false);
+  const dragDate = useRef<string | null>(null);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
@@ -22,10 +24,18 @@ export function TodayDropFeedback() {
   }, [notice]);
 
   useDndMonitor({
+    onDragStart({ active }) {
+      dragDate.current = active.data.current?.source === 'backlog' ? toIsoDate() : null;
+    },
+    onDragCancel() {
+      dragDate.current = null;
+    },
     onDragEnd({ active, over }) {
+      const startedOn = dragDate.current;
+      dragDate.current = null;
       const target = over?.data.current;
       if (active.data.current?.source !== 'backlog' || target?.type !== 'today') return;
-      void appendToToday(String(active.id), target.date, target.railId).then((move) => {
+      void appendToToday(String(active.id), target.date, target.railId, startedOn).then((move) => {
         if (!mounted.current) void move?.close();
         else setNotice(move ?? 'invalid');
       }).catch(() => setNotice('failed'));
