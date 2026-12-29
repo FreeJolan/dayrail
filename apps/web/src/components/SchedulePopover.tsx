@@ -41,15 +41,22 @@ interface Props {
   /** §10.6 — set when the trigger row represents a TaskOccurrence.
    *  Confirm / clear then write the occurrence's slot, never Task.slot. */
   occurrence?: TaskOccurrence;
+  side?: 'bottom' | 'left';
   children: React.ReactNode; // the trigger (an icon button)
 }
 
-export function SchedulePopover({ task, occurrence, children }: Props) {
+export function SchedulePopover({ task, occurrence, children, side = 'bottom' }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent align="end" sideOffset={6} className="w-[340px] p-0">
+      <PopoverContent
+        side={side}
+        align={side === 'left' ? 'center' : 'end'}
+        sideOffset={8}
+        collisionPadding={12}
+        className="max-h-[var(--radix-popover-content-available-height)] w-[340px] max-w-[calc(100vw-24px)] overflow-y-auto p-0"
+      >
         {open && (
           <Body
             task={task}
@@ -139,7 +146,7 @@ function Body({
 
   const canConfirm =
     mode === 'rail'
-      ? Boolean(railId) && Boolean(date)
+      ? Boolean(date) && railsInScope.some((rail) => rail.id === railId)
       : Boolean(date) && endMin > startMin;
 
   const handleConfirm = async () => {
@@ -195,7 +202,7 @@ function Body({
     >
       <header className="flex flex-col gap-0.5 border-b border-hairline/40 px-4 py-3">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          Schedule
+          {t('schedulePopover.title')}
         </span>
         <span className="truncate text-sm text-ink-primary">{headerTitle}</span>
         {isOccurrence && headerTitle !== task.title && (
@@ -324,6 +331,7 @@ function Field({
   children,
 }: {
   label: string;
+  side?: 'bottom' | 'left';
   children: React.ReactNode;
 }) {
   return (

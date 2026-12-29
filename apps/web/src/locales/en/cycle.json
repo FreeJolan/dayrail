@@ -46,5 +46,16 @@
     "changes": "{count, plural, one {<num>#</num> change} other {<num>#</num> changes}}",
     "undoHint": "Undo this session’s edits (the session closes on its own after 15 min of inactivity)",
     "undo": "Undo this session"
+  },
+  "grid": {
+    "projects": "Progress",
+    "title": "Cycle",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "previousWeek": "Previous cycle",
+    "nextWeek": "Next cycle",
+    "today": "Today",
+    "add": "Add",
+    "addAt": "Add a task to {rail} on {date}"
   }
 }

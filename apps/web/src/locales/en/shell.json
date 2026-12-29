@@ -44,5 +44,23 @@
     "stateFileUndecodableQuarantined": "The local data file (.dryj) couldn't be decoded: {reason} — the original file was kept as-is as {file} and has not been overwritten.",
     "stateFileUndecodableNotQuarantined": "The local data file (.dryj) couldn't be decoded: {reason} — and the original file couldn't be renamed aside. Autosave is off, so the original bytes won't be overwritten.",
     "adhocDeleteTaskBacked": "An ad-hoc event bound to a task can't be deleted directly — go to Tasks and take the task off its free-time slot."
+  },
+  "nav": {
+    "today": "Today",
+    "cycle": "Cycle",
+    "calendar": "Calendar",
+    "tasks": "Tasks",
+    "pending": "Unresolved",
+    "review": "Review",
+    "template": "Templates",
+    "trash": "Trash",
+    "settings": "Settings",
+    "backlog": "Backlog",
+    "proposals": "Proposals",
+    "expand": "Expand navigation",
+    "collapse": "Collapse navigation",
+    "local": "Local only",
+    "dark": "Switch to dark mode",
+    "light": "Switch to light mode"
   }
 }

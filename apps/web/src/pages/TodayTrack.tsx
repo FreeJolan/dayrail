@@ -2,11 +2,14 @@ import { useHolidayDataset } from '@/lib/holidayUpdates';
 import { useScheduleTasks } from '@/lib/useScheduleTasks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
+import { useDndContext, useDroppable } from '@dnd-kit/core';
+import { TodayDropFeedback } from '@/components/TodayDropFeedback';
 import { MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   railAtDate,
   resolveEnabledHolidayRegions,
+  selectActiveTemplateKey,
   selectCheckinQueue,
   selectExternalEventsOn,
   selectTodayTimeline,
@@ -41,7 +44,7 @@ import {
 } from '@/components/primitives/DropdownMenu';
 import type { RailColor } from '@/data/sample';
 import { currentLanguage, useIntlLocale } from '@/i18n';
-import { formatDate } from '@/i18n/format';
+import { formatDate, formatNumber } from '@/i18n/format';
 
 // Page layout — ERD A/B/C decisions:
 //   • left sidebar nav (provided by App.tsx)
@@ -126,6 +129,9 @@ export function TodayTrack() {
     [fire],
   );
 
+  const activeTemplate = selectActiveTemplateKey({
+    templates, calendarRules, calendarRuleRevisions, calendarRuleTombstones, userProfile, userDayNotes,
+  }, today);
   const timelineRows = useMemo<TimelineRow[]>(
     () =>
       selectTodayTimeline(
@@ -170,6 +176,8 @@ export function TodayTrack() {
     () =>
       timelineRows.map((row) => ({
         rail: row.rail,
+        isPast: Date.parse(row.plannedEnd) < now.asDate.getTime(),
+        acceptsDrop: row.rail.templateKey === activeTemplate,
         isCurrent: isCurrentWindow(
           row.plannedStart,
           row.plannedEnd,
@@ -181,7 +189,7 @@ export function TodayTrack() {
           entryToTimelineTask(e, row, now.asDate, shifts),
         ),
       })),
-    [timelineRows, now.asDate, shifts],
+    [timelineRows, activeTemplate, now.asDate, shifts],
   );
 
   const reopenTaskOccurrence = useStore((s) => s.reopenTaskOccurrence);
@@ -316,7 +324,7 @@ export function TodayTrack() {
   const noTemplates = Object.keys(templates).length === 0;
 
   return (
-    <div className="flex w-full max-w-[780px] flex-col gap-8 py-10 pl-10 pr-10 lg:pl-14 xl:pl-20">
+    <div className="mx-auto flex w-full max-w-[940px] flex-col gap-6 px-5 pb-12 pt-7 min-[1120px]:px-9 min-[1440px]:px-12">
       <PageHeader
         now={now}
         externalEvents={externalEvents}
@@ -328,6 +336,7 @@ export function TodayTrack() {
         <>
           <CheckInStrip queue={checkinQueue} onAction={handleCheckin} />
           <Timeline
+            date={today}
             cards={timelineCards}
             onlyWithTasks={onlyWithTasks}
             onToggleOnlyWithTasks={() => setOnlyWithTasks((v) => !v)}
@@ -344,7 +353,7 @@ export function TodayTrack() {
         </>
       )}
       <ReflectionCard date={today} />
-      <Footnote />
+      <TodayDropFeedback />
       <ReasonToast
         state={toast}
         onAddTag={handleAddTag}
@@ -514,22 +523,16 @@ function PageHeader({
   onResetDay: () => void;
 }) {
   const locale = useIntlLocale();
-  const time = `${pad(now.hh)}:${pad(now.mm)}`;
-  const dateStr = formatDate(now.asDate, { day: '2-digit', month: 'short', year: 'numeric' }, locale);
-  const weekday = formatDate(now.asDate, { weekday: 'short' }, locale);
+  const time = formatDate(now.asDate, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, locale);
+  const dateStr = formatDate(now.asDate, { weekday: 'long', month: 'long', day: 'numeric' }, locale);
   return (
-    <header className="flex items-end justify-between gap-6 pt-2">
-      <div className="flex flex-col gap-2">
-        <span className="font-mono text-xs uppercase tracking-widest text-ink-tertiary">
-          Now
-        </span>
-        <div className="flex items-baseline gap-4">
-          <h1 className="font-mono text-3xl text-ink-primary tabular-nums">
+    <header className="flex items-center justify-between gap-4">
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          <h1 className="text-[34px] font-semibold leading-tight tracking-tight tabular-nums">
             {time}
           </h1>
-          <span className="font-mono text-sm text-ink-secondary tabular-nums">
-            {weekday} · {dateStr}
-          </span>
+          <span className="text-sm text-ink-secondary">{dateStr}</span>
         </div>
         {/* ERD §14 — today's external events (holidays + user notes).
             Renders below the date so the day's "what's special"
@@ -546,7 +549,7 @@ function PageHeader({
           </div>
         )}
       </div>
-      <div className="flex items-end gap-3">
+      <div className="flex items-center gap-4">
         <DayProgressBar hh={now.hh} mm={now.mm} />
         <TodayMenu onResetDay={onResetDay} />
       </div>
@@ -561,7 +564,7 @@ function TodayMenu({ onResetDay }: { onResetDay: () => void }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label="Today actions"
+          aria-label={t('planning.menu')}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           <MoreHorizontal className="h-4 w-4" strokeWidth={1.8} />
@@ -576,31 +579,23 @@ function TodayMenu({ onResetDay }: { onResetDay: () => void }) {
   );
 }
 
-/** A slim Mono-labelled progress slice — the day as a ruler.
- *  Treat this as a navigation echo, not a task-completion bar. */
+/** Half-hour ticks with a marker for the local time. */
 function DayProgressBar({ hh, mm }: { hh: number; mm: number }) {
-  const dayStartMin = 6 * 60;
-  const dayEndMin = 24 * 60;
-  const nowMin = hh * 60 + mm;
-  const pct = Math.max(
-    0,
-    Math.min(100, ((nowMin - dayStartMin) / (dayEndMin - dayStartMin)) * 100),
-  );
+  const { t } = useTranslation('today');
+  const elapsed = hh * 60 + mm;
+  const position = (elapsed / 1440) * 100 + '%';
   return (
-    <div className="flex flex-col items-end gap-1">
-      <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-        Day · 06 → 24
-      </span>
-      <div className="relative h-[3px] w-[180px] overflow-hidden bg-surface-2">
-        <div
-          className="absolute inset-y-0 left-0 bg-ink-secondary/70 transition-[width] duration-500"
-          style={{ width: `${pct}%` }}
-        />
-        <div
-          className="absolute -top-[3px] h-[9px] w-[1.5px] bg-cta transition-[left] duration-500"
-          style={{ left: `calc(${pct}% - 0.75px)` }}
-        />
+    <div role="progressbar" aria-label={t('planning.elapsed')} aria-valuenow={elapsed} aria-valuemax={1440}
+      className="relative hidden h-6 w-[160px] items-center min-[940px]:flex min-[1280px]:w-[200px]">
+      <div className="flex w-full items-center justify-between">
+        {Array.from({ length: 49 }, (_, i) => (
+          <span key={i} className={clsx('w-px', i % 6 === 0 ? 'h-4' : 'h-2',
+            i * 30 <= elapsed ? 'bg-cta/65' : 'bg-hairline/60')} />
+        ))}
       </div>
+      <span className="absolute h-5 w-[2px] bg-cta" style={{ left: position }}>
+        <span className="absolute -left-0.5 -top-0.5 size-1.5 rounded-full bg-cta" />
+      </span>
     </div>
   );
 }
@@ -608,12 +603,15 @@ function DayProgressBar({ hh, mm }: { hh: number; mm: number }) {
 interface TimelineCard {
   rail: TimelineRow['rail'];
   isCurrent: boolean;
+  isPast: boolean;
+  acceptsDrop: boolean;
   start: string;
   end: string;
   tasks: TimelineTask[];
 }
 
 function Timeline({
+  date,
   cards,
   onlyWithTasks,
   onToggleOnlyWithTasks,
@@ -621,6 +619,7 @@ function Timeline({
   onTaskUndo,
   onTaskOpenDetail,
 }: {
+  date: string;
   cards: TimelineCard[];
   onlyWithTasks: boolean;
   onToggleOnlyWithTasks: () => void;
@@ -629,22 +628,27 @@ function Timeline({
   onTaskOpenDetail: (taskId: string) => void;
 }) {
   const { t } = useTranslation('today');
-  const visibleCards = onlyWithTasks
-    ? cards.filter((c) => c.tasks.length > 0)
-    : cards;
-  // Count label adapts when filtering: "M / N rails" makes it clear
-  // some rails are hidden, vs the flat "N rails" when filter is off.
-  const countLabel =
-    onlyWithTasks && visibleCards.length !== cards.length
-      ? `${visibleCards.length} / ${cards.length} rails`
-      : `${cards.length} rails`;
+  const [hidePast, setHidePast] = useState(false);
+  const dragging = useDndContext().active?.data.current?.source === 'backlog';
+  const visibleCards = cards.filter((c) =>
+    (dragging && c.acceptsDrop) || ((!onlyWithTasks || c.tasks.length) && (!hidePast || !c.isPast)),
+  );
   return (
-    <section className="flex flex-col gap-2.5">
-      <div className="flex items-baseline justify-between">
-        <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          Today
-        </span>
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-baseline gap-2 text-lg font-semibold">
+          {t('planning.title')}
+          <span className="text-xs font-normal tabular-nums text-ink-tertiary">
+            {formatNumber(visibleCards.length)} / {formatNumber(cards.length)}
+          </span>
+        </h2>
         <div className="flex items-center gap-2">
+          {cards.some((card) => card.isPast) && (
+            <button type="button" aria-pressed={hidePast} onClick={() => setHidePast(!hidePast)}
+              className="rounded-sm px-2 py-1 text-xs text-ink-secondary hover:bg-surface-1">
+              {t(hidePast ? 'planning.showPast' : 'planning.hidePast')}
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggleOnlyWithTasks}
@@ -655,29 +659,24 @@ function Timeline({
                 : t('timeline.onlyWithTasksHint')
             }
             className={clsx(
-              'rounded-sm px-2 py-0.5 font-mono text-2xs uppercase tracking-widest transition',
+              'rounded-sm px-2.5 py-1 text-xs transition',
               onlyWithTasks
-                ? 'bg-cta text-cta-foreground'
+                ? 'bg-cta-soft font-medium text-cta'
                 : 'bg-surface-1 text-ink-tertiary hover:bg-surface-2 hover:text-ink-secondary',
             )}
           >
             {t('timeline.onlyWithTasks')}
           </button>
-          <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-            {countLabel}
-          </span>
         </div>
       </div>
       {visibleCards.length === 0 ? (
         <p className="text-sm text-ink-tertiary">
-          {onlyWithTasks && cards.length > 0
-            ? t('timeline.emptyFiltered')
-            : t('timeline.empty')}
+          {cards.length ? t('timeline.emptyFiltered') : t('timeline.empty')}
         </p>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {visibleCards.map((c) => (
-            <li key={c.rail.id}>
+            <TimeSlot key={c.rail.id} card={c} date={date} dragging={dragging}>
               <RailCard
                 rail={{
                   id: c.rail.id,
@@ -693,7 +692,7 @@ function Timeline({
                 onTaskUndo={onTaskUndo}
                 onTaskOpenDetail={onTaskOpenDetail}
               />
-            </li>
+            </TimeSlot>
           ))}
         </ul>
       )}
@@ -701,14 +700,35 @@ function Timeline({
   );
 }
 
-function Footnote() {
+function TimeSlot({ card, date, dragging, children }: {
+  card: TimelineCard;
+  date: string;
+  dragging: boolean;
+  children: React.ReactNode;
+}) {
+  const { t } = useTranslation('today');
+  const { setNodeRef, isOver } = useDroppable({
+    id: 'today:' + date + ':' + card.rail.id,
+    data: { type: 'today', date, railId: card.rail.id },
+    disabled: !card.acceptsDrop,
+  });
   return (
-    <footer className="mt-4 flex justify-between font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-      <span>DayRail · v0.2</span>
-    </footer>
+    <li ref={setNodeRef} className="flex gap-3">
+      <div className={clsx('flex w-12 shrink-0 flex-col items-end gap-0.5 pt-3 font-mono text-xs tabular-nums',
+        card.isCurrent ? 'font-semibold text-cta' : 'text-ink-secondary')}>
+        <time>{card.start}</time>
+        <time className="text-[11px] font-normal text-ink-tertiary">{card.end}</time>
+      </div>
+      <div className={clsx('relative min-w-0 flex-1 rounded-[8px]',
+        dragging && !card.acceptsDrop && 'opacity-50',
+        isOver && 'ring-2 ring-cta ring-offset-2 ring-offset-surface-0')}>
+        {children}
+        {isOver && (
+          <span className="pointer-events-none absolute right-2 top-2 rounded-sm bg-cta px-2 py-1 text-xs text-cta-foreground">
+            {t(card.isPast ? 'drop.past' : 'drop.append')}
+          </span>
+        )}
+      </div>
+    </li>
   );
-}
-
-function pad(n: number) {
-  return n.toString().padStart(2, '0');
 }

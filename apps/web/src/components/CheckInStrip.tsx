@@ -44,16 +44,17 @@ export function CheckInStrip({ queue, onAction }: Props) {
 
   return (
     <section
-      aria-label="Unmarked Rails waiting to be decided"
-      className="rounded-md border-0 bg-surface-2"
+      aria-label={t('planning.checkIn')}
+      className="rounded-md bg-cta-soft/70"
     >
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-3 px-4 py-3 text-left"
       >
-        <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-          Check-in
+        <span className="text-sm font-medium text-cta">
+          {t('planning.checkIn')}
         </span>
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-surface-1 font-mono text-xs tabular-nums text-ink-secondary">
           {queue.length}

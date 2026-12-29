@@ -41,14 +41,13 @@
     "allScheduled": "Every task is scheduled or archived. Try adding a few in Tasks."
   },
   "footer": {
-    "dragHint": "Drag a task onto a Rail cell on the left to schedule it.",
-    "noDropTarget": "Nothing to drop onto on this page. Switch to the Cycle view to drag and schedule.",
-    "goCycle": "Go to Cycle"
+    "dragHint": "Drag to a day and time slot.",
+    "goCycle": "Plan in Cycle"
   },
   "deleteConfirm": {
     "ariaLabel": "Delete task · {title}",
     "title": "Delete “{title}”?",
-    "body": "It moves to the Trash. You can restore it from Tasks → Trash.",
+    "body": "The entire task, including all splits, moves to Trash. You can restore it later.",
     "cancel": "Cancel",
     "confirm": "Move to Trash"
   },
@@ -65,6 +64,13 @@
     "moveToTrash": "Move to Trash",
     "openDetails": "Click to open task details",
     "splitCount": "{count, plural, one {# split} other {# splits}}",
-    "occurrenceHint": "Drag onto a Cycle cell to schedule, click to open this split"
+    "occurrenceHint": "Drag to schedule or click to open this split"
+  },
+  "planning": {
+    "title": "Backlog",
+    "open": "Open backlog",
+    "close": "Close backlog",
+    "schedule": "Schedule {title}",
+    "todayHint": "Drag to a time slot on the left."
   }
 }

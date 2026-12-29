@@ -200,7 +200,7 @@ export function Tasks() {
   );
 
   return (
-    <div className="flex min-h-screen w-full">
+    <div className="flex min-h-full w-full">
       <NavTree
         selection={selection}
         onSelect={setSelection}
@@ -243,7 +243,7 @@ function NavTree({
 }) {
   const { t } = useTranslation('tasks');
   return (
-    <aside className="sticky top-0 flex h-screen w-[256px] shrink-0 flex-col border-r border-hairline/40 bg-surface-0 px-3 py-6">
+    <aside className="sticky top-0 flex h-[var(--canvas-height)] w-[210px] xl:w-[232px] shrink-0 flex-col border-r border-hairline/40 bg-surface-0 px-3 py-6">
       <header className="px-3 pb-4">
         <span className="font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
           Tasks

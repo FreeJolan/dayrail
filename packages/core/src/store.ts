@@ -278,6 +278,7 @@ export interface DayRailActions {
     slot: { cycleId: string; date: string; railId: string },
     orderedTaskIds: string[],
     sessionId?: string,
+    startAt?: number,
   ) => Promise<void>;
   scheduleTaskFreeTime: (
     taskId: string,
@@ -2623,7 +2624,8 @@ export const useStore = create<DayRailStore>()((_set, get) => ({
   },
 
   // Legacy: store.ts:2161. Caller-supplied visual order; assigns
-  // slotOrder = 0..N-1, skipping rows already at their target index.
+  // slotOrder = startAt + index, skipping rows already at their target index.
+  // Today appends only unordered pending rows, leaving prior ranks intact.
   //
   // §10.6 v0.13 — a slot's pills are keyed by rowId: a Task id for
   // legacy single-pill tasks, an occurrence id for 切分 (occurrence)
@@ -2631,7 +2633,7 @@ export const useStore = create<DayRailStore>()((_set, get) => ({
   // there, so mixed slots (some tasks + some occurrences) and
   // pure-occurrence slots both persist drag-reorder. (`orderedTaskIds`
   // keeps its legacy name but carries rowIds.)
-  setSlotTaskOrder: async (slot, orderedTaskIds, sessionId) => {
+  setSlotTaskOrder: async (slot, orderedTaskIds, sessionId, startAt = 0) => {
     void slot;
     const doc = getYDoc();
     doc.transact(() => {
@@ -2639,20 +2641,21 @@ export const useStore = create<DayRailStore>()((_set, get) => ({
       const occMap = getEntityMap(doc, 'taskOccurrences');
       for (let i = 0; i < orderedTaskIds.length; i++) {
         const id = orderedTaskIds[i]!;
+        const rank = startAt + i;
         const taskYMap = tasksMap.get(id);
         if (taskYMap instanceof Y.Map) {
           const t = taskYMap as YMap<unknown>;
           if (t.get('status') === 'deleted') continue;
-          if (t.get('slotOrder') === i) continue;
-          t.set('slotOrder', i);
+          if (t.get('slotOrder') === rank) continue;
+          t.set('slotOrder', rank);
           continue;
         }
         const occYMap = occMap.get(id);
         if (occYMap instanceof Y.Map) {
           const o = occYMap as YMap<unknown>;
           if (o.get('status') === 'archived') continue;
-          if (o.get('slotOrder') === i) continue;
-          o.set('slotOrder', i);
+          if (o.get('slotOrder') === rank) continue;
+          o.set('slotOrder', rank);
         }
       }
     }, sessionId ?? 'setSlotTaskOrder');

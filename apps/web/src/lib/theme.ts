@@ -38,6 +38,12 @@ function setHtmlClass(mode: 'light' | 'dark'): void {
 
 let systemListenerBound = false;
 let currentPref: ThemePref = 'system';
+const listeners = new Set<() => void>();
+
+export function subscribeTheme(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
 
 /** Apply a theme preference: writes to localStorage, updates the
  *  `.dark` class on `<html>`, and rebinds the system-preference
@@ -46,6 +52,7 @@ export function applyTheme(pref: ThemePref): void {
   currentPref = pref;
   safeStorageSet(STORAGE_KEY, pref);
   setHtmlClass(effectiveTheme(pref));
+  listeners.forEach((listener) => listener());
 
   if (typeof window !== 'undefined' && !systemListenerBound) {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');

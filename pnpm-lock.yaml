@@ -51,6 +51,7 @@ importers:
       typescript: 5.6.3
       vite: 5.4.11
       vite-plugin-pwa: ^1.2.0
+      vitest: '2'
       workbox-window: ^7.4.0
       yjs: ^13.6.0
       zustand: 5.0.2
@@ -96,6 +97,7 @@ importers:
       typescript: 5.6.3
       vite: 5.4.11_@types+node@20.16.14
       vite-plugin-pwa: 1.2.0_2oiyahtgffgjy4quf6gadc646y
+      vitest: 2.1.9
       workbox-window: 7.4.0
 
   packages/core:

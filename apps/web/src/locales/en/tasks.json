@@ -169,7 +169,8 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "modeRail": "On a Rail",
-    "modeFree": "Set a time"
+    "modeFree": "Set a time",
+    "title": "Schedule"
   },
   "rowMenu": {
     "properties": "Properties",

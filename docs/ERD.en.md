@@ -253,20 +253,15 @@ Any `pending → *` transition emits a Shift record (optional tags + optional re
 
 ### 5.0 App Shell
 
-Every view shares a fixed shell: left nav (desktop) / bottom tab bar (mobile) + top title bar. The shell carries no business logic — it's just the "always-there" scaffolding of the app.
+The desktop window has a left navigation bar, a main view and a Backlog on the right. Both sidebars collapse independently. Scrolling through the Backlog leaves the week at the date and time the user was viewing.
 
-**Desktop · left fixed nav** (~64–72px wide):
+Navigation takes 184 px when expanded and 56 px when folded. Below 1120 px it folds automatically. Opening it temporarily overlays the page. Selecting a view or pressing Escape closes the overlay. Returning to a wider window restores the saved preference.
 
-- **Top**: inline-SVG `<DayRailMark />` + sub-title `STAY ON THE RAIL` (all-caps, **not** translated with UI locale; see §9.6 Logo & mark).
-- **Middle** (vertical list, icon + short label): `Now` / `Today` / `Cycle` / `Projects` / `Review` / `Calendar` / `Settings`. The current view gets a 2px primary-color bar down its left edge.
-- **Bottom**: the **sync-status badge** (see below). **No avatar / name / plan tier** — DayRail has no account, and showing one would just invite the question "do I have an account?".
-- There is no global `Save` / `New…` CTA in the shell — each view decides for itself whether to expose a primary action.
+- The main links are Today, Cycle, Calendar, Tasks, Pending and Review. Press `g a` for scheduling proposals and `g b` to toggle the Backlog.
+- Templates, Trash and Settings sit below the planning links. Sync status and the theme switch share the footer. Settings reflects the same theme choice.
+- Each page owns its heading and actions. The canvases use 8 px gutters, reduced to 4 px on narrow windows.
 
-**Mobile**: bottom tab keeps five frequent entry points (`Now` / `Today` / `Cycle` / `Projects` / `Review`); `Calendar` and `Settings` live under the top-right `⋯` menu. The logo doesn't render on the mobile home (content gets the space).
-
-**Top title bar**: left = current view title; the exact format varies per view (Today / Cycle use the single-line context form `Today · Apr C1 · Thu`; Now View uses a `Now` primary + Mono subtitle "present-moment" form — see §5.1). Right = view-scoped secondary actions (Cycle View's `Next Cycle ▶`, Today's `Reset to template`, Template Editor's `⋯` menu, …).
-
-**Sync-status badge** (bottom of left nav / first item inside mobile `⋯`):
+**Sync status**
 
 | State                | Visual                                                      | Meaning                                                                                                        |
 | -------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -312,25 +307,17 @@ On first launch, the user lands in a **preset default weekday template** they ca
 
 ### 5.2 Today Track
 
-Vertical timeline of every RailInstance for today. **Per-Rail visual rules**:
+The header shows the current time, date and a time scale. The check-in strip sits above the timeline. Rails appear in start-time order, with their start and end times on the left. Each row grows to fit the Rail name, duration and tasks. A label marks the current Rail.
 
-- **Row height proportional to duration** (1h and 2h Rails are not the same height) — rhythm density visible at a glance.
-- **4px color bar on the left edge**, drawn from the Rail's Radix step-9 color (or, if the RailInstance has an override, the overridden color).
-- **Five-state tint** (four statuses plus a purely derived "current"):
-  - `pending` · future — normal bg (surface-1) + step 11 text + step 9 color bar.
-  - `pending` · **current** (wall-clock between plannedStart/End) — primary step 3 bg + step 12 text, bar bolded to 6px (see "Current Rail special form" below).
-  - `pending` · **past-unmarked** — surfaces in the §5.6 check-in strip; not rendered as a standalone row in the main timeline.
-  - `done` — bar fades to step 6 + line-through title + content `opacity-70` + small check glyph.
-  - `deferred` — bar stays step 9 + 2px diagonal hatching at Rail step 6 + a top-right `Later` pill (Mono 2xs). **Still visible on the timeline** so the user sees at a glance "what today was meant to be, now pushed aside."
-  - `archived` — bar fades to step 7 + 2px diagonal hatching at Rail step 7 + line-through title + `opacity-60` + top-right `Archived` pill. **Tertiary terracotta is deliberately not used** — per §9.6 tertiary belongs to current rail and primary CTA only; archived speaks through *texture + desaturation*, avoiding the "red = failure" judgment feeling.
-- **Shift traces**: if the instance has a Shift (defer / archive) recorded today, a short inline caption at the row bottom shows `· <first tag>` (e.g. `· weather` / `· meeting conflict`); click to expand the Shift's tag set + optional reason **inline, no modal**.
+Pending and in-progress items come first, followed by done, deferred and archived items. Each group honors existing `slotOrder` values and retains the relative order of unranked items. Splits use their own status and rank. Completed rows show a check and a struck-through title. Text and hatching distinguish deferred, archived and overdue items awaiting check-in.
 
-**Current Rail special form**:
+**Scheduling from the Backlog**
 
-- Background, text, and bar go up one tier to "current" (primary step 3 / step 12 / 6px bar); a small Mono `CURRENT RAIL` pill sits at top-right (pulsing a cta-soft dot).
-- **Primary CTA = `✓ Done`**, tonal style: `bg-ink-primary` + `text-surface-0`, **not gradient**. Per §9.6 gradient is reserved for rarer celebratory states (e.g. "all Rails done today"), never for everyday buttons.
-- **Secondary actions** sit inline = `Later` / `Archive` buttons. They reveal on hover or keyboard focus, matching the action bar on non-current rows.
-- **"Finish early" is not a new concept**: pressing `✓ Done` sets `RailInstance.status → 'done'` + `actualEnd = now()`. If `actualEnd < plannedEnd`, the Rail finished early. Review aggregates on the delta directly — **no new `earlyFinish` field**.
+Drop a task or a single split onto a Rail in today's active template to append it to the pending group. Existing ranks are preserved. Only pending items without a rank and the incoming item need new ranks. Use Cycle to reorder scheduled items or move them across days. The calendar button on each Backlog row also lets users choose a date and Rail.
+
+The device remembers the tasks-only filter. Hiding elapsed Rails lasts for the current visit. Dragging reveals eligible Rails temporarily, including past Rails. A hint appears before dropping onto an elapsed Rail. Both filters resume when the drag ends.
+
+On release, DayRail rechecks the local date, Backlog membership and active template. Crossing midnight, losing the target, dropping outside a Rail or pressing Escape leaves the schedule unchanged. For six seconds, Undo restores the last drop's previous slot, order and rescheduling history. A later completion, move or deletion takes precedence.
 
 **Three actions (shared by check-in strip and timeline hover bar)**:
 
@@ -377,32 +364,25 @@ Keyboard: `1` / `2` / `3` select the corresponding chip; `u` = undo; `Esc` = clo
 
 For **forward planning** and **overview**. Organized around the **Cycle** — by default 7 days, but **extendable for long-holiday scenarios** (the next Cycle defaults to running from the day after through the next Sunday).
 
-**Top-bar layout (left to right)**:
+**Cycle toolbar**
 
-- App title `Cycle View` (Inter bold, consistent with other views).
-- **Cycle picker (pager form)**: `< Apr C1 · 04/07–04/13 · current >`. `<` / `>` are discrete pager buttons; the middle label mixes Inter month + Mono date range, with a `current` pill (Mono 9px) appended on the Cycle that contains today. **`C` not `W`**, deliberately avoiding ISO week-number collisions (see §9.7 Cycle-notation rule). Clicking the middle label opens a popover: Cycle list grouped by month (scrollable) + start/end date editors (type `YYYY-MM-DD` directly; saving cascades future Cycles via the "next day → next Sunday" rule) + a `Back to current Cycle` button.
-- Right end: settings / account icons (same as other views' top bars).
+The arrows step through weeks. Select the date range to pick a week, or choose Today to return to the current week. The change counter on the right offers a single undo for the current editing session. Editing continues in a fresh session after undo. Leaving the page closes the active session.
 
 (**v0.3 onward: Cycle View enters the §5.3.1 Edit Session.** Opening the page opens an implicit session; every planning mutation made during that visit — CycleDay template switches, Slot drag-drop scheduling / unscheduling, slot-popover "Remove" and "Mark done", quick-create tasks, orphan-guard batch unscheduling — is tagged with the same `sessionId`. The top bar carries a persistent "⤺ Undo this edit · N" button that rolls back the full batch in one click; leaving the view or 15 min of idle closes the session. Per-action rollbacks (slot popover "Remove", CycleDay popover "Restore default") continue to exist as finer-grained alternatives.)
 
-**Summary strip below the top bar** (≈ 16px tall, `surface-container-low` background, 6px horizontal padding):
+Up to three projects appear below the toolbar with completed and planned counts. Each progress bar links to that project's task list.
 
-- Left end: `This Cycle: N projects` (Inter small type + numeric Mono).
-- Middle: **top-3 Project inline progress bars** (8px rounded-full bars, each with a Project color swatch at the left + small Project name + Mono `12/20` or percent at the right; ranked by "most Tasks already slotted"); any extras collapse behind `+N more` → click opens a popover listing every Project + progress.
-- Right end: `backlog N →` button, N = total Tasks not yet assigned to any Slot; click opens the Backlog drawer (see below).
+**Weekly grid**
 
-**Main body: stacked mini-grids, one per Template**:
+Each contiguous run of dates with the same template gets its own section in chronological order. Switching Wednesday to a rest template splits the working week into three sections, even though Monday and Thursday still use the same template.
 
-Core rule: **however many Templates this Cycle actually uses, that's how many sections are drawn**. Example: 5 workdays + 2 restdays → two stacked sections; a pure-workday week → one section; a three-template Cycle (workday / restday / travel-day) → three sections. A single section's internals:
+The grid measures the available scroll area. The pinned Rail column uses 136 to 156 px. Dates share a width of 142 to 216 px across the header and body. Scroll horizontally or use the header arrows to move one day at a time. With the Backlog open, a 960 px window typically shows three days. At 1280 px it shows four days, or five with navigation folded. A 1440 px window fits five with both sidebars open.
 
-- **Section left 8px label strip**: runs vertically the full height of the section; text reads `workday · sand` (template name + Radix scale name) in Mono 9px, uppercase, wide letter-spacing; background = Template step 2, text = Template step 11.
-- **Section mini-day-header** (24px tall):
-  - Leftmost cell is a `[color strip] TEMPLATE · N days` label (template name + day count).
-  - Each remaining cell is one day this Template is active on, showing weekday abbreviation + day number (`Mon 12` / `Tue 13` / …). Today's cell gets a primary step 2 background + 2px primary step 9 top strip; overridden days (`calendar-rule.upserted`) get a small dot to the right of the date. **One stacked section per Template the Cycle actually uses**; days belonging to other Templates live in those sections, never duplicated here.
+- The first header cell shows the template name and color. Each date shows its weekday and day of month, with a highlight on today.
   - This row **is** the sole CycleDay template-switch entry (there is no separate top-level DAYS block anymore). Clicking a date cell opens a popover listing every template the user has created, each row as `radio + Template color bar + name`, with `+ New template` at the bottom. Selecting one emits `calendar-rule.upserted` (`kind: 'single-date'`, id deduplicated via `cr-single-{date}` so flipping the same day repeatedly updates in place); if the day is currently overridden, the popover grows a `Restore default` footer that emits `calendar-rule.removed` and falls back to §5.4's weekday heuristic. Switching makes every section's mini-header and cells redraw immediately (the day disappears from the old section and appears in the new one).
   - **A reflection chip sits next to each date cell** (v0.4.3+, §4.1 DailyReflection deep-link entry): `NotebookPen` icon, **filled ink-secondary** when the date already has a reflection, **outlined ink-tertiary** otherwise. Click → `navigate('/review/day/<date>')` so the Review · Day card owns the actual read/write. Cycle View intentionally does NOT embed an editor — keeping the editor surfaces to two (Today Track + Review · Day) prevents a "same content writable from three places" truth pollution. The chip is a **sibling** of the date-cell button, not nested, so it never steals the template-switch popover trigger.
   - **Weekends are no longer specially tinted** — whether a day is a restday is entirely determined by the Template the user chose for it. Stitch's Sat/Sun tertiary tinting is explicitly rejected.
-- **Section body grid**: rows = each Rail in this Template; columns = the days this Template is active on (already fixed by the section mini-header above). Left column (≈ 160px wide) shows `[4px Rail own-color bar] Mono time range 08:00–12:00 + small Rail name`. Each cell aligns with that Rail's Slot for that day.
+- Each row represents a Rail. Its color strip, name and time range stay on the left. Each cell lists the tasks scheduled for that date and Rail.
 - **Orphan-task guard on template switch**: if N tasks are already bound to this day's Rails under the old template (`task.slot.date === this day`) and the new template has no Rails with matching ids, flipping would silently orphan them — `task.slot` still points at a Rail that no longer renders on this day, so they reappear only if the user flips back. So the switch is gated: N = 0 → flip silently; N > 0 → small confirm `Switching to restday will remove the N tasks already scheduled on this day; you can drag them back from Backlog later · Continue / Cancel`. Continue issues `task.unscheduled` for all N tasks (slot → undefined) — they fall back into the Backlog drawer — before `calendar-rule.upserted` is written. "Restore default" honors the same guard when the heuristic-picked template lacks the Rails currently holding tasks.
 
 **Cell (Slot) editability**:
@@ -441,14 +421,13 @@ Cells don't have a single popover for the whole `(date, rail)` tuple. Each task 
 - Bulk operations: copy Task assignments across days, drag to reschedule, bulk-skip a Rail across the Cycle.
 - "Scatter" a Line across future days (AI can suggest a distribution).
 
-**Backlog drawer (split-drawer form)**:
+**Backlog**
 
-- **Collapsed by default**: clicking `backlog N →` on the summary strip slides a 320px drawer in from the right, covering the right-most column or two of the main grid; ESC / clicking the scrim / clicking the button again closes it.
-- **Pin**: a 📌 button at the top-right of the drawer converts it into a **permanent sidebar** (the main grid auto-reflows to leave 320px of right padding; the drawer stops being an overlay). Clicking 📌 again unpins. Pinned state persists in local UI settings (**not synced** — it's a device-level preference, not planning data).
-- **Responsive collapse**: lg and below force the drawer form regardless of pin state; xl and above honor the user's pin.
-- **Contents**: Project / Task list grouped by Project, with Tasks draggable into Slots. Complements the standalone Projects view in §5.5 (tab + drawer — two entry points for the same data).
-- **Inline actions**: hovering / focusing a single Task row or split-task header reveals a Trash action; after a confirmation, it uses the existing `deleteTask` soft-delete semantics (moves to Tasks → Trash, restorable). Split sub-rows remain drag sources; clicking one opens the parent Task detail drawer and scrolls / briefly highlights the matching occurrence so the user can edit its label, percent, note, or schedule in place.
-- **Group-by switch** (above the list, next to search): three-way segmented `None / Priority / Project`. `None` = flat list sorted by (deferred first · priority rank · order). `Priority` = section per `P0 / P1 / P2 / 未设`, empty priorities hidden. `Project` = section per Line, Inbox pinned first, then alphabetical. Ephemeral state (device-local, not synced). The switch exists so the §5.5 Task.priority hint actually pays off — without it, priority was a visual chip that didn't affect where the user looked.
+The right panel starts folded to a 40 px strip. Expanded, it takes 280 px, or 264 px below a window width of 1120 px. At 780 px and below it overlays the main view. The device remembers the open state.
+
+The list initially groups tasks by expected window. Controls below search also offer an ungrouped list, priority groups and project groups. Groups fold independently. Drag a task or split to Cycle or Today, or use its calendar button to pick a date and Rail. Selecting a split opens its parent task, scrolls to the chosen split and highlights it briefly.
+
+The delete action sits on the task row or split group heading. An in-app confirmation focuses Cancel first. Confirming moves the whole task to Trash. Restoring it preserves its splits, completion records and schedule.
 
 #### 5.3.1 Edit Sessions: a general batch-undo mechanism
 
@@ -2648,22 +2627,17 @@ Each phase is an independent PR · each PR runs existing 244+ tests + new unit t
 - Radix provides keyboard nav, ARIA, focus management — essential accessibility for a long-term companion tool.
 - Avoid MUI / Chakra / Mantine — their "admin dashboard" aesthetic conflicts with DayRail's tone.
 
-#### Logo & mark
+#### Mark and palette
 
-- **Primary mark**: inline SVG component `<DayRailMark />` (lives in `packages/ui/logo.tsx`). Two equidistant curving rails + a horizon. **Deliberately no raster or third-party-font logo** — a self-drawn mark stays crisp at every scale, in every locale, under every theme, and skirts licensing / font-bundling baggage.
-- **Sub-title**: `STAY ON THE RAIL`, all-caps, wide letter-spacing, JetBrains Mono. **Not translated with UI locale** (both the zh-CN and en docs keep the English form). Reason: the sub-title is a visual mark, not functional copy; translating it weakens brand recognition, and "stay on the rail" is the core rail metaphor — any translation flattens it.
-- **Where it appears**: top of the desktop sidebar, landing page, onboarding, About. **Does not render on the mobile home** (content gets the space; the logo appears only in Settings → About).
+Expanded navigation shows the DayRail bridge mark and name. A bridge illustration fills spare space above the lower links. It disappears when navigation folds or the links need the space.
 
-#### Palette
-
-| Role                    | Radix token (same step, light / dark paired) | Use                                                                 |
-| ----------------------- | ------------------------------------------- | ------------------------------------------------------------------- |
-| Surface 0 / 1 / 2 / 3    | `sand` / `sandDark` step 1–4                 | Page bg → card → nested / hover → drop-target, four tonal tiers; see "Surface tiers" below |
-| Primary foreground       | `slate-12` / `slateDark-12`                  | Headings, body text                                                 |
-| Secondary foreground     | `slate-11` / `slateDark-11`                  | Subtitles, icons, Mono time pills                                   |
-| Tertiary text            | `slate-10` / `slateDark-10`                  | Captions, placeholder, hairline color                               |
-| Accent Terracotta        | `orange-9` / `orangeDark-9`                  | **Only** for Current Rail marker and primary action buttons. Three states, see "Terracotta CTA states" below |
-| Neutral warn             | `amber-9` / `amberDark-9`                    | Unmarked / pending decisions (never red)                            |
+| Role | Light | Dark |
+| --- | --- | --- |
+| Frame | `#ebe9e2` | `#171715` |
+| Primary text | `#252523` | `#f2f0ea` |
+| Secondary text | `#615d57` | `#c5c1b7` |
+| Tertiary text | `#736e66` | `#aaa69b` |
+| Warning | `amber-9` | `amberDark-9` |
 
 **Hard constraints**:
 
@@ -2671,46 +2645,25 @@ Each phase is an independent PR · each PR runs existing 244+ tests + new unit t
 - **Curated Rail palette**: 10 **low-saturation** colors — users pick from these; free color picker disallowed. Enforces visual coherence.
 - Contrast meets **WCAG AA**.
 
-#### Surface tiers (Tonal Layering)
+#### Surface tiers
 
-Four surface tokens, all based on Radix `sand` / `sandDark` scales — zero manual dark-mode derivation:
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--surface-0` | `#fdfcfb` | `#222220` | Main view and Backlog |
+| `--surface-1` | `#f7f6f3` | `#2d2d2a` | Rails and task rows |
+| `--surface-2` | `#efece6` | `#383733` | Headers, controls and hover |
+| `--surface-3` | `#e6e2da` | `#46443f` | Selection and pressed states |
 
-| Token         | Light      | Dark            | Use                                                                                               |
-| ------------- | ---------- | --------------- | ------------------------------------------------------------------------------------------------- |
-| `--surface-0` | `sand-1`   | `sandDark-1`    | Page background (Today Track / Cycle View / Review / Settings / Calendar / Template Editor page bg) |
-| `--surface-1` | `sand-2`   | `sandDark-2`    | Default cards (Rail cards, Line cards, Cycle cells, popover / drawer inner surfaces)              |
-| `--surface-2` | `sand-3`   | `sandDark-3`    | Sticky strip bg (Template Editor summary strip, Cycle View top bar), hover cells, Review heatmap hover tips |
-| `--surface-3` | `sand-4`   | `sandDark-4`    | Drag drop-target highlight, button active states, currently-selected nav item bg                  |
+The main view and Backlog use a 12 px radius and a light shadow. Space and tone group list items. Hairlines may separate headers, splits within a task and adjacent controls. Keep drop targets, keyboard focus and Rail color strips distinct.
 
-**Rule**: cards and containers do not express hierarchy via `border: 1px` — they rely on **surface-0 → 1 → 2 → 3 tonal contrast** instead (see "No-Line Rule" below). Four tiers cover every layout in DayRail; nesting deeper than four doesn't occur — if it does, the view structure itself should be split first.
+#### Accent states
 
-#### No-Line Rule
-
-DayRail expresses hierarchy through **whitespace + surface tiers**, not `border` / `divider-y` structural lines.
-
-**Allowed lines (whitelist)**:
-
-- **Decorative color strips**: the 4px left strip on Rail cards, the 2px `Template.color` strip beneath Template Editor tabs, the Cycle View column-header tint — these carry color semantics and are **not** structural separators.
-- **0.5 px hairline between sticky layers and scrolling content**: `slate-10` color, used at the bottom edge of sticky bars (Template Editor summary strip, Cycle View top bar) to signal dimensional separation from the scrolling region below.
-- **Focus / active rings**: accessibility essentials; exempt from this rule.
-
-**Forbidden**:
-
-- `divider` solid lines between list rows, between cards, or between sections.
-- Full card `border: 1px` (use surface-1 vs surface-0 tonal contrast instead).
-- Any purely decorative horizontal rule.
-
-#### Terracotta CTA states
-
-Three-state ramp for the accent (**solid colors, no gradients**):
-
-| State  | Light         | Dark                 |
-| ------ | ------------- | -------------------- |
-| Default | `orange-9`    | `orangeDark-9`       |
-| Hover   | `orange-10`   | `orangeDark-10`      |
-| Active  | `orange-11`   | `orangeDark-11`      |
-
-**Why no gradient**: gradients are the "look at me, I matter" SaaS-marketing vernacular. DayRail is a quiet tool — it doesn't shout. Solid step 9 / 10 / 11 provides three clear state cues and stays consistent with the solid-step-9 fill philosophy used on Rails and Templates.
+| State | Light | Dark |
+| --- | --- | --- |
+| Default | `#9a4c2e` | `#f1af86` |
+| Hover | `#873f25` | `#ffc39e` |
+| Pressed | `#75371f` | `#ffd6bd` |
+| Text on a solid button | `#ffffff` | `#302119` |
 
 #### Radius tokens
 

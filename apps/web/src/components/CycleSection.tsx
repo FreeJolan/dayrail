@@ -1,6 +1,7 @@
+import { cycleColumns } from '@/lib/cycleColumns';
 import { clsx } from 'clsx';
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Check, ChevronDown, NotebookPen } from 'lucide-react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Check, ChevronLeft, ChevronRight, ChevronDown, NotebookPen } from 'lucide-react';
 import * as RadixHoverCard from '@radix-ui/react-hover-card';
 import { useTranslation } from 'react-i18next';
 import { useDndContext, useDroppable } from '@dnd-kit/core';
@@ -38,21 +39,9 @@ import { useIntlLocale } from '@/i18n';
 // this component only handles the table frame, the day headers, and
 // drag-drop routing onto (rail, date).
 
-const RAIL_LABEL_COL_WIDTH = 220;
-const DAY_CELL_MAX_WIDTH = 180;
-
-const railLabelCellStyle: CSSProperties = {
-  width: RAIL_LABEL_COL_WIDTH,
-  maxWidth: RAIL_LABEL_COL_WIDTH,
-};
-const dayCellStyle: CSSProperties = {
-  width: DAY_CELL_MAX_WIDTH,
-  maxWidth: DAY_CELL_MAX_WIDTH,
-};
-const cycleSectionTableStyle = (dayCount: number): CSSProperties => ({
-  width: RAIL_LABEL_COL_WIDTH + dayCount * DAY_CELL_MAX_WIDTH,
-  maxWidth: RAIL_LABEL_COL_WIDTH + dayCount * DAY_CELL_MAX_WIDTH,
-});
+const railLabelCellStyle: CSSProperties = { width: 'var(--label-width)' };
+const dayCellStyle: CSSProperties = { width: 'var(--day-width)' };
+const tableStyle: CSSProperties = { width: 'var(--grid-width)' };
 
 export interface TemplateChoice {
   key: TemplateKey;
@@ -141,7 +130,34 @@ export function CycleSection({
 }: Props) {
   const { t } = useTranslation('cycle');
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [hasHorizontalOffset, setHasHorizontalOffset] = useState(false);
+  const [width, setWidth] = useState(0);
+  const [offset, setOffset] = useState(0);
+  useLayoutEffect(() => {
+    const node = scrollRef.current!;
+    const measure = () => setWidth(node.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const { label, day, total } = cycleColumns(width, days.length);
+  const hasHorizontalOffset = offset > 1;
+  const move = (delta: number) => {
+    const node = scrollRef.current!;
+    node.scrollLeft = (Math.round(node.scrollLeft / day) + delta) * day;
+  };
+  const pager = total > width + 1 && (
+    <div className="ml-auto flex shrink-0">
+      <button type="button" aria-label={t('grid.previousDay')} onClick={() => move(-1)}
+        disabled={!hasHorizontalOffset} className="rounded-sm p-1 hover:bg-surface-3 disabled:opacity-30">
+        <ChevronLeft size={14} />
+      </button>
+      <button type="button" aria-label={t('grid.nextDay')} onClick={() => move(1)}
+        disabled={offset + width >= total - 1} className="rounded-sm p-1 hover:bg-surface-3 disabled:opacity-30">
+        <ChevronRight size={14} />
+      </button>
+    </div>
+  );
   const stripColor = RAIL_COLOR_HEX[templateColor];
   // The Off-rail row only renders when at least one day in this
   // section has a scheduled task whose rail isn't active that day.
@@ -182,23 +198,21 @@ export function CycleSection({
 
   return (
     <section
-      aria-label={`${templateLabel} section`}
-      className="relative overflow-hidden rounded-md bg-surface-1"
+      aria-label={templateLabel}
+      className="min-w-0 overflow-hidden rounded-md bg-surface-1 pb-1"
+      style={{
+        '--label-width': label + 'px',
+        '--day-width': day + 'px',
+        '--grid-width': total + 'px',
+      } as CSSProperties}
     >
-      <span
-        aria-hidden
-        className="absolute inset-y-0 left-0 w-2"
-        style={{ background: stripColor }}
-      />
-
       <div
         ref={scrollRef}
-        className="overflow-x-auto pl-5"
-        onScroll={(event) =>
-          setHasHorizontalOffset(event.currentTarget.scrollLeft > 1)
-        }
+        className="overflow-x-auto"
+        onScroll={(event) => setOffset(event.currentTarget.scrollLeft)}
       >
         <SectionMiniHeader
+          pager={pager}
           templateLabel={templateLabel}
           days={days}
           stripColor={stripColor}
@@ -214,7 +228,7 @@ export function CycleSection({
 
         <table
           className="table-fixed border-separate border-spacing-0"
-          style={cycleSectionTableStyle(days.length)}
+          style={tableStyle}
         >
           <colgroup>
             <col style={railLabelCellStyle} />
@@ -237,9 +251,9 @@ export function CycleSection({
                   // I passed over stay highlighted". State is correct;
                   // we just need it to snap.
                   className={clsx(
-                    'sticky left-0 z-20 bg-surface-1 pr-3 py-1 text-left align-top',
+                    'sticky left-0 z-20 bg-surface-1 pl-3 pr-1 py-1 text-left align-top',
                     hasHorizontalOffset && 'shadow-[12px_0_12px_-12px_rgba(0,0,0,0.22)]',
-                    railIsDropTarget && 'bg-cta-soft/25',
+                    railIsDropTarget && '!bg-cta-soft',
                   )}
                   style={railLabelCellStyle}
                 >
@@ -340,7 +354,7 @@ export function CycleSection({
                 <th
                   scope="row"
                   className={clsx(
-                    'sticky left-0 z-20 bg-surface-1 pr-3 py-1 text-left align-top',
+                    'sticky left-0 z-20 bg-surface-1 pl-3 pr-1 py-1 text-left align-top',
                     hasHorizontalOffset && 'shadow-[12px_0_12px_-12px_rgba(0,0,0,0.22)]',
                   )}
                 >
@@ -475,6 +489,7 @@ function DroppableCellTd({
 }
 
 function SectionMiniHeader({
+  pager,
   templateLabel,
   days,
   stripColor,
@@ -498,12 +513,13 @@ function SectionMiniHeader({
   onOverride: (date: string, nextTemplate: TemplateKey) => void;
   onClearOverride: (date: string) => void;
   hasHorizontalOffset: boolean;
+  pager: ReactNode;
 }) {
   return (
-    <div className="flex min-h-[48px] items-center gap-0 border-b border-transparent py-2">
+    <div className="min-h-11 border-b border-hairline/30 py-2">
       <table
         className="table-fixed border-separate border-spacing-0"
-        style={cycleSectionTableStyle(days.length)}
+        style={tableStyle}
       >
         <colgroup>
           <col style={railLabelCellStyle} />
@@ -515,23 +531,21 @@ function SectionMiniHeader({
           <tr>
             <th
               className={clsx(
-                'sticky left-0 z-30 bg-surface-1 pr-3 text-left align-middle',
+                'sticky left-0 z-30 bg-surface-1 pl-3 pr-1 text-left align-middle',
                 hasHorizontalOffset && 'shadow-[12px_0_12px_-12px_rgba(0,0,0,0.22)]',
               )}
               style={railLabelCellStyle}
             >
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 items-center gap-1.5">
                 <span
                   aria-hidden
                   className="h-3 w-[3px] shrink-0 rounded-sm"
                   style={{ background: stripColor }}
                 />
-                <span className="min-w-0 truncate font-mono text-2xs uppercase tracking-widest text-ink-primary">
+                <span title={templateLabel} className="min-w-0 truncate text-xs font-medium text-ink-secondary">
                   {templateLabel}
                 </span>
-                <span className="shrink-0 font-mono text-2xs uppercase tracking-widest text-ink-tertiary">
-                  · {days.length} days
-                </span>
+                {pager}
               </div>
             </th>
             {days.map((d) => (
@@ -824,18 +838,10 @@ function RailRowLabel({
   rail: EditableRail;
   isDropTarget: boolean;
 }) {
-  // All drop-target affordances here must be layout-neutral: earlier
-  // versions bumped the color-bar size and conditionally rendered an
-  // arrow glyph, both of which shifted the row height or width. That
-  // nudged the cursor onto a different `<td>`, which re-fired
-  // `dragover` on a new cell, which flipped the state back → the
-  // "frantic shaking" bug. So: fixed bar dimensions, arrow always
-  // rendered but opacity-animated. All indication comes from
-  // box-shadow / color, never layout.
   return (
     <div
       className={clsx(
-        'flex items-center gap-2 rounded-sm pl-0.5 pr-1.5 transition-colors',
+        'flex items-center gap-2 rounded-sm py-1',
         isDropTarget && 'ring-1 ring-inset ring-cta/60',
       )}
     >
@@ -845,27 +851,12 @@ function RailRowLabel({
         style={{ background: RAIL_COLOR_HEX[rail.color] }}
       />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm text-ink-primary">
+        <span className="truncate text-[13px] font-medium text-ink-primary" title={rail.name}>
           {rail.name}
         </span>
-        <span className="truncate font-mono text-2xs tabular-nums text-ink-tertiary">
-          {fmtHHMM(rail.startMin)} → {fmtHHMM(rail.endMin)}
+        <span className="whitespace-nowrap font-mono text-[11px] font-normal tabular-nums tracking-normal text-ink-secondary">
+          {fmtHHMM(rail.startMin)}–{fmtHHMM(rail.endMin)}
         </span>
-      </span>
-      <span
-        aria-hidden
-        className={clsx(
-          // No transition: opacity used to fade in/out over ~150ms,
-          // and 60Hz dragover races the fade — every rail the cursor
-          // touched stayed mid-fade-out, painting a `→` trail. The
-          // arrow is opacity-animated for layout neutrality (always
-          // rendered so its presence doesn't shift cell width); just
-          // snap the opacity instead of animating it.
-          'font-mono text-[9px] uppercase tracking-widest text-cta',
-          isDropTarget ? 'opacity-100' : 'opacity-0',
-        )}
-      >
-        →
       </span>
     </div>
   );
@@ -879,7 +870,7 @@ function OffRailRowLabel() {
   //
   // The "off-rail · 拖回任意 rail 即可恢复" subtitle used to render
   // here as a second line, but at font-mono size + the dashed border
-  // padding it overflowed the table's 220px label column under
+  // padding it overflowed the table's label column under
   // `table-fixed`, pushing every day cell in the off-rail row out of
   // alignment with the rail rows above. Demoted to a `title=`
   // tooltip — the main label alone reads cleanly enough, and the

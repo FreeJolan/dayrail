@@ -34,7 +34,7 @@
 
   /* Focus ring uses CTA color per G2 whitelist. */
   :focus-visible {
-    @apply outline-none ring-2 ring-cta/50 ring-offset-2 ring-offset-surface-0;
+    @apply outline-none ring-2 ring-cta ring-offset-2 ring-offset-surface-0;
   }
 
   /* Hairline utility — G2 whitelist. 0.5px effective via transform. */
@@ -210,4 +210,76 @@
   to {
     transform: translateX(320%);
   }
+}
+
+
+/* Keep the panes independently scrollable. Fixed drawers and drag previews
+   still use viewport coordinates, so the frame has no transform. */
+.planning-shell {
+  --gutter: 8px;
+  --canvas-height: calc(100vh - 2 * var(--gutter));
+  display: flex;
+  height: 100%;
+  padding: var(--gutter) var(--gutter) var(--gutter) 0;
+  background: var(--frame);
+}
+.planning-canvas {
+  background: rgb(var(--surface-0));
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgb(50 40 18 / .06), 0 2px 5px rgb(50 40 18 / .06);
+  overscroll-behavior: contain;
+}
+.dark .planning-canvas {
+  box-shadow: 0 0 0 1px rgb(255 250 232 / .08), 0 2px 6px rgb(0 0 0 / .15);
+}
+.planning-backlog {
+  width: 40px;
+  margin-left: var(--gutter);
+}
+.planning-backlog[data-open=true] { width: 280px; }
+@media (max-width: 1119px) {
+  .planning-shell { --gutter: 4px; }
+  .planning-backlog[data-open=true] { width: 264px; }
+}
+@media (max-width: 780px) {
+  .planning-backlog[data-open=true] {
+    position: absolute;
+    z-index: 45;
+    inset: var(--gutter) var(--gutter) var(--gutter) auto;
+    box-shadow: 0 0 0 1px rgb(var(--hairline) / .4), -8px 0 20px rgb(0 0 0 / .15);
+  }
+}
+
+.nav-landscape {
+  --sun: #e5a077;
+  --ridge: #e0d5c3;
+  --hill: #d0ccba;
+  --sketch: #a0947c;
+  --train: #98553b;
+  container-type: size;
+  display: flex;
+  align-items: end;
+  flex: 1 0 8px;
+  margin-inline: -8px;
+}
+.dark .nav-landscape {
+  --sun: #af7654;
+  --ridge: #39352d;
+  --hill: #494437;
+  --sketch: #938675;
+  --train: #e0ba9e;
+}
+@container (height < 94px) {
+  .nav-landscape svg { display: none; }
+}
+
+.timeline-card { container-type: inline-size; }
+.timeline-entry { grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 500px) {
+  .timeline-entry { grid-template-columns: minmax(0, 1fr) auto; }
+  .timeline-entry > div { grid-column: 1 / -1; }
+  .timeline-entry > .entry-actions { grid-area: 1 / 2; }
+}
+@media (hover: none) {
+  .timeline-entry > .entry-actions { opacity: 1; }
 }

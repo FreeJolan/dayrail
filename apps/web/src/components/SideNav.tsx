@@ -1,8 +1,7 @@
 import { useScheduleTasks } from '@/lib/useScheduleTasks';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowUpRight,
   Boxes,
   Calendar,
   FileText,
@@ -10,10 +9,12 @@ import {
   Layers,
   LineChart,
   ListChecks,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  Sparkles,
+  Sun,
+  Trash2,
   Wand2,
 } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -26,120 +27,60 @@ import {
 import { getLastSuccessAt } from '@/lib/sync/identity';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
+import { applyTheme } from '@/lib/theme';
+import { formatNumber } from '@/i18n/format';
 import { formatAgo, formatPullFailingFor, formatPushFailingFor } from '@/i18n/durations';
 
-// Left sticky rail nav. Redesigned per Claude Design handoff
-// (variant C · "action cards"): the central thesis is "views go
-// somewhere, tools do something". Three signals separate the two so a
-// user never reads Proposals/Backlog as another page to switch to:
-//   1. mono uppercase SECTION LABELS (PLAN / TASKS / REVIEW / ACTIONS
-//      / CONFIG) name each band — they're signs, not buttons.
-//   2. views are flat rows that take an active state (sand-2 fill +
-//      3px terracotta edge marker + terracotta icon); TOOLS are
-//      two-line cards (tile icon + ↗ + hint + keystroke) and NEVER go
-//      active.
-//   3. collapsed (icon-only) keeps the tell: tool icons sit in a
-//      tinted sand-2 tile, view icons sit on transparent.
-// Default expanded to teach the icon→label map; collapse preference
-// persisted in localStorage.
+const VIEWS = [
+  { key: 'today', icon: Sun, path: '/' },
+  { key: 'cycle', icon: Layers, path: '/cycle' },
+  { key: 'calendar', icon: Calendar, path: '/calendar' },
+  { key: 'tasks', icon: ListChecks, path: '/tasks' },
+  { key: 'pending', icon: Inbox, path: '/pending' },
+  { key: 'review', icon: LineChart, path: '/review' },
+] as const;
 
-export type NavKey =
-  | 'today'
-  | 'cycle'
-  | 'template'
-  | 'tasks'
-  | 'review'
-  | 'calendar'
-  | 'pending'
-  | 'settings';
+const CONFIG = [
+  { key: 'template', icon: FileText, path: '/templates' },
+  { key: 'trash', icon: Trash2, path: '/tasks/trash' },
+  { key: 'settings', icon: Settings, path: '/settings' },
+] as const;
 
-interface Item {
-  key: NavKey;
-  label: string;
-  icon: typeof Calendar;
-  path: string;
-  /** A URL prefix that, when the location matches it, counts as
-   *  "this tab is active". `/tasks/inbox`, `/tasks/line/xyz`, etc.
-   *  all light up the Tasks tab. Defaults to `path` when omitted. */
-  prefix?: string;
-}
+type View = (typeof VIEWS)[number] | (typeof CONFIG)[number];
+export type NavKey = View['key'];
+const COLLAPSE_KEY = 'dayrail.sidenav.collapsed';
 
 interface SideNavProps {
-  /** Opens the Proposals modal (ERD §6.7 — a tool, not a route). */
   onOpenStaging: () => void;
-  /** Toggles the right-docked Backlog drawer (a tool, not a route). */
   onToggleBacklog: () => void;
 }
 
-// View-nav, grouped by mode of use. Splitting the rows into labeled
-// bands makes the rail read in distinct mental modes — plan forward →
-// act on tasks → reflect — instead of one flat list. Unresolved sits
-// in TASKS (it's the attention-driven counterpart) and carries a count.
-const VIEW_GROUPS: { label: string; items: Item[] }[] = [
-  {
-    label: 'Plan',
-    items: [
-      { key: 'today', label: 'Today', icon: Sparkles, path: '/' },
-      { key: 'cycle', label: 'Cycle', icon: Layers, path: '/cycle' },
-      { key: 'calendar', label: 'Calendar', icon: Calendar, path: '/calendar' },
-    ],
-  },
-  {
-    label: 'Tasks',
-    items: [
-      { key: 'tasks', label: 'Tasks', icon: ListChecks, path: '/tasks/inbox', prefix: '/tasks' },
-      { key: 'pending', label: 'Unresolved', icon: Inbox, path: '/pending' },
-    ],
-  },
-  {
-    label: 'Review',
-    items: [{ key: 'review', label: 'Review', icon: LineChart, path: '/review' }],
-  },
-];
-
-// CONFIG — secondary identity, demoted to the bottom and rendered in a
-// retracted ink tier (config, not daily flow). Still takes an active
-// state when its route is open.
-const CONFIG_ITEMS: Item[] = [
-  { key: 'template', label: 'Template', icon: FileText, path: '/templates', prefix: '/templates' },
-  { key: 'settings', label: 'Settings', icon: Settings, path: '/settings', prefix: '/settings' },
-];
-
-interface Tool {
-  key: string;
-  name: string;
-  icon: typeof Calendar;
-  /** One-line "what this opens" copy under the name. */
-  hint: string;
-  /** Real DayRail bigraph shortcut (the design's ⌘P/⌘B placeholders
-   *  map to our `g`-leader scheme). */
-  kbd: string;
-}
-
-const COLLAPSE_KEY = 'dayrail.sidenav.collapsed';
-
-function isActive(pathname: string, item: Item): boolean {
-  const prefix = item.prefix ?? item.path;
-  if (prefix === '/') return pathname === '/';
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
-}
-
 export function SideNav({ onOpenStaging, onToggleBacklog }: SideNavProps) {
-  const location = useLocation();
+  const { t } = useTranslation('shell');
+  const { pathname } = useLocation();
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.localStorage.getItem(COLLAPSE_KEY) === '1';
-  });
+  const [compact] = useState(() => window.matchMedia('(max-width: 1119px)'));
+  const [narrow, setNarrow] = useState(compact.matches);
+  const [expandedOnce, setExpandedOnce] = useState(false);
+  useEffect(() => { setExpandedOnce(false); }, [pathname]);
+  const [folded, setFolded] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
+  const collapsed = narrow ? !expandedOnce : folded;
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    window.localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
-  }, [collapsed]);
+    const resize = () => {
+      setNarrow(compact.matches);
+      setExpandedOnce(false);
+    };
+    compact.addEventListener('change', resize);
+    return () => compact.removeEventListener('change', resize);
+  }, [compact]);
 
-  // Subscribe to the raw maps; derive via useMemo so Zustand's
-  // reference-equality short-circuit kicks in instead of comparing a
-  // freshly-built array every tick.
+  function toggle() {
+    if (narrow) return setExpandedOnce(!expandedOnce);
+    localStorage.setItem(COLLAPSE_KEY, folded ? '0' : '1');
+    setFolded(!folded);
+  }
+
   const tasks = useScheduleTasks();
   const taskOccurrences = useStore((s) => s.taskOccurrences);
   const railRevisions = useStore((s) => s.railRevisions);
@@ -155,295 +96,109 @@ export function SideNav({ onOpenStaging, onToggleBacklog }: SideNavProps) {
     [tasks, taskOccurrences, railRevisions, railTombstones],
   );
 
-  // Tools open overlays, not routes — so their click handlers come from
-  // the shell (modal / drawer) rather than `navigate`.
-  const tools: (Tool & { onClick: () => void })[] = [
-    { key: 'proposals', name: 'Proposals', icon: Wand2, hint: 'Paste · parse', kbd: 'g a', onClick: onOpenStaging },
-    { key: 'backlog', name: 'Backlog', icon: Boxes, hint: 'Unscheduled', kbd: 'g b', onClick: onToggleBacklog },
-  ];
-
-  return (
-    <aside
-      className={clsx(
-        'sticky top-0 flex h-screen shrink-0 flex-col items-stretch bg-surface-0 transition-[width] duration-200',
-        collapsed ? 'w-[72px]' : 'w-[208px]',
-      )}
-    >
-      <BrandHeader collapsed={collapsed} />
-
-      <nav
-        className={clsx(
-          'flex flex-1 flex-col overflow-hidden pb-1.5 pt-0.5',
-          collapsed ? 'px-1.5' : 'px-2.5',
-        )}
+  const row = clsx(
+    'relative flex h-9 shrink-0 items-center rounded-[8px] text-sm text-ink-secondary hover:bg-surface-0/60 hover:text-ink-primary',
+    collapsed ? 'justify-center' : 'gap-2.5 px-3',
+  );
+  function view({ key, icon: Icon, path }: View) {
+    const active = (pathname === path || pathname.startsWith(path + '/')) &&
+      !(key === 'tasks' && pathname === '/tasks/trash');
+    const count = key === 'pending' && pendingCount ? formatNumber(pendingCount) : '';
+    const label = t(`nav.${key}` as const);
+    return (
+      <button
+        key={key}
+        type="button"
+        aria-current={active ? 'page' : undefined}
+        title={collapsed ? label : undefined}
+        aria-label={count ? label + ' (' + count + ')' : label}
+        onClick={() => { setExpandedOnce(false); navigate(path); }}
+        className={clsx(row, active && 'bg-surface-0 font-medium !text-ink-primary shadow-sm hover:!bg-surface-0')}
       >
-        {VIEW_GROUPS.map((group, gi) => (
-          <div key={group.label} className="flex flex-col gap-px pb-1.5">
-            {collapsed ? (
-              gi > 0 && <div aria-hidden className="h-2" />
-            ) : (
-              <SectionLabel>{group.label}</SectionLabel>
-            )}
-            {group.items.map((it) => (
-              <NavItem
-                key={it.key}
-                item={it}
-                active={isActive(location.pathname, it)}
-                onClick={() => navigate(it.path)}
-                collapsed={collapsed}
-                count={it.key === 'pending' ? pendingCount : undefined}
-              />
-            ))}
-          </div>
+        <Icon className={clsx('size-[17px]', active && 'text-cta')} strokeWidth={1.75} />
+        {!collapsed && label}
+        {count && (collapsed ? (
+          <span className="absolute right-1 top-1 size-1.5 rounded-full bg-cta" />
+        ) : (
+          <span className="ml-auto rounded-sm bg-surface-0/75 px-1.5 text-xs tabular-nums">{count}</span>
         ))}
+      </button>
+    );
+  }
 
-        {/* ACTIONS — tools, never a route. Two-line cards expanded;
-            tinted icon tiles collapsed (separated by a hairline since
-            the section label is gone). */}
-        <div className="flex flex-col gap-0.5 pt-0.5">
-          {collapsed ? (
-            <div aria-hidden className="mx-1.5 mb-1.5 mt-1 h-px bg-hairline" />
-          ) : (
-            <SectionLabel>Actions</SectionLabel>
-          )}
-          {tools.map((t) =>
-            collapsed ? (
-              <ToolTile key={t.key} tool={t} />
-            ) : (
-              <ToolCard key={t.key} tool={t} />
-            ),
-          )}
+  const foldLabel = t(collapsed ? 'nav.expand' : 'nav.collapse');
+  return (
+    <aside className={clsx('shrink-0', collapsed || narrow ? 'w-14' : 'w-[184px]')}>
+      {narrow && expandedOnce && (
+        <button type="button" className="fixed inset-0 z-[46] bg-black/10" tabIndex={-1}
+          aria-hidden onClick={toggle} />
+      )}
+      <div className={clsx('flex h-full flex-col overflow-y-auto',
+        narrow && expandedOnce && 'fixed inset-y-0 left-0 z-[47] w-[184px] bg-[var(--frame)] shadow-lg')}
+        onKeyDown={(e) => { if (e.key === 'Escape') setExpandedOnce(false); }}>
+        <div className={clsx('flex h-14 shrink-0 items-center', collapsed ? 'justify-center' : 'gap-1.5 px-3')}>
+          {!collapsed && <><DayRailMark /><span className="flex-1 font-semibold tracking-tight">DayRail</span></>}
+          <button
+            type="button" onClick={toggle} aria-label={foldLabel} title={foldLabel}
+            className="rounded-sm p-2 text-ink-secondary hover:bg-surface-0/60"
+          >
+            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+          </button>
         </div>
-
-        {/* spacer — pushes CONFIG to the bottom of the scroll area */}
-        <div aria-hidden className="min-h-[8px] flex-1" />
-
-        <div className="flex flex-col gap-px">
-          {collapsed ? (
-            <div aria-hidden className="h-2" />
-          ) : (
-            <SectionLabel>Config</SectionLabel>
-          )}
-          {CONFIG_ITEMS.map((it) => (
-            <NavItem
-              key={it.key}
-              item={it}
-              active={isActive(location.pathname, it)}
-              onClick={() => navigate(it.path)}
-              collapsed={collapsed}
-              demoted
-            />
+        <nav className="flex flex-1 flex-col gap-1 px-2">
+          {VIEWS.map(view)}
+          <div className="mx-2 my-2 h-px shrink-0 bg-hairline/40" />
+          {[
+            { key: 'proposals' as const, icon: Wand2, shortcut: 'g a', onClick: onOpenStaging },
+            { key: 'backlog' as const, icon: Boxes, shortcut: 'g b', onClick: onToggleBacklog },
+          ].map(({ key, icon: Icon, shortcut, onClick }) => (
+            <button key={key} type="button" className={row} onClick={() => { setExpandedOnce(false); onClick(); }}
+              aria-label={t(`nav.${key}` as const)} title={t(`nav.${key}` as const) + ' (' + shortcut + ')'}>
+              <Icon className="size-[17px]" strokeWidth={1.75} />
+              {!collapsed && <>{t(`nav.${key}` as const)}<kbd className="ml-auto text-[11px] text-ink-tertiary">{shortcut}</kbd></>}
+            </button>
           ))}
+          <div className="nav-landscape">
+            {!collapsed && <RailBridge />}
+          </div>
+          {CONFIG.map(view)}
+        </nav>
+        <div className={clsx('mx-2 mt-2 flex shrink-0 border-t border-hairline/40 py-2', collapsed ? 'flex-col items-center' : 'items-center justify-between')}>
+          <SyncIndicator collapsed={collapsed} />
+          <button type="button"
+            onClick={() => applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark')}
+            className="rounded-sm p-2 text-ink-secondary hover:bg-surface-0/60">
+            <span className="block dark:hidden" title={t('nav.dark')}>
+              <Moon size={15} /><span className="sr-only">{t('nav.dark')}</span>
+            </span>
+            <span className="hidden dark:block" title={t('nav.light')}>
+              <Sun size={15} /><span className="sr-only">{t('nav.light')}</span>
+            </span>
+          </button>
         </div>
-      </nav>
-
-      <BottomDock
-        collapsed={collapsed}
-        onToggleCollapsed={() => setCollapsed((v) => !v)}
-      />
+      </div>
     </aside>
   );
 }
 
-// ---------- section label ----------
-
-// Mono uppercase band heading. A sign, not a button — same visual
-// weight as a hairline, no chrome. JetBrains Mono, tracking-widest
-// (0.18em), ink-tertiary.
-function SectionLabel({ children }: { children: ReactNode }) {
+function RailBridge() {
   return (
-    <div className="px-2.5 pb-1 pt-2 font-mono text-[10px] font-medium uppercase tracking-widest text-ink-tertiary">
-      {children}
-    </div>
-  );
-}
-
-// ---------- view item ----------
-
-function NavItem({
-  item,
-  active,
-  onClick,
-  collapsed,
-  demoted = false,
-  count,
-}: {
-  item: Item;
-  active: boolean;
-  onClick: () => void;
-  collapsed: boolean;
-  demoted?: boolean;
-  /** Unresolved gets a count: a sand-3 chip expanded, a terracotta pip
-   *  collapsed. Undefined / 0 renders nothing. */
-  count?: number;
-}) {
-  const Icon = item.icon;
-  const hasCount = count != null && count > 0;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={collapsed ? item.label : undefined}
-      className={clsx(
-        'group relative flex items-center rounded-md transition',
-        collapsed ? 'mx-auto h-[38px] w-11 justify-center' : 'h-8 gap-2.5 px-2.5',
-        active
-          ? 'bg-surface-2 text-ink-primary'
-          : demoted
-            ? 'text-ink-tertiary hover:bg-surface-1 hover:text-ink-primary'
-            : 'text-ink-secondary hover:bg-surface-1 hover:text-ink-primary',
-      )}
-    >
-      <Icon
-        className={clsx('h-[18px] w-[18px] shrink-0', active && 'text-cta')}
-        strokeWidth={1.6}
-      />
-      {!collapsed && (
-        <span className="flex-1 truncate text-left text-[13px]">{item.label}</span>
-      )}
-      {!collapsed && hasCount && (
-        <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-surface-3 px-1.5 font-mono text-[10px] font-medium text-ink-primary">
-          {count}
-        </span>
-      )}
-      {collapsed && hasCount && (
-        <span
-          aria-hidden
-          className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-cta ring-2 ring-surface-0"
-        />
-      )}
-      {active && (
-        <span
-          aria-hidden
-          className={clsx(
-            'absolute top-1/2 w-[3px] -translate-y-1/2 rounded-r-sm bg-cta',
-            collapsed ? 'left-[-6px] h-[22px]' : 'left-[-10px] h-[18px]',
-          )}
-        />
-      )}
-      {collapsed && <CollapsedTip label={item.label} />}
-    </button>
-  );
-}
-
-// ---------- tool: expanded action card ----------
-
-// Two-line card: tile icon + name + ↗ (opens-an-overlay tell) over a
-// hint line + keystroke. Reads as "a thing you trigger", never a route.
-function ToolCard({ tool }: { tool: Tool & { onClick: () => void } }) {
-  const Icon = tool.icon;
-  return (
-    <button
-      type="button"
-      onClick={tool.onClick}
-      title={`${tool.name} · ${tool.kbd}`}
-      className="group flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left transition hover:bg-surface-1"
-    >
-      <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-sm bg-surface-2 text-ink-primary transition group-hover:bg-surface-3">
-        <Icon className="h-[17px] w-[17px]" strokeWidth={1.6} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-px">
-        <span className="flex items-center gap-1.5 text-[13px] font-medium text-ink-primary">
-          {tool.name}
-          <ArrowUpRight
-            className="h-[11px] w-[11px] text-ink-tertiary transition group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-cta"
-            strokeWidth={1.9}
-          />
-        </span>
-        <span className="flex items-center gap-2 text-[10.5px] text-ink-tertiary">
-          <span className="truncate">{tool.hint}</span>
-          <span className="font-mono text-[10px] tracking-wide">{tool.kbd}</span>
-        </span>
-      </span>
-    </button>
-  );
-}
-
-// ---------- tool: collapsed icon tile ----------
-
-// Collapsed tell: the tool icon sits inside a tinted sand-2 tile, so it
-// reads as a "button" against the transparent view icons above it.
-function ToolTile({ tool }: { tool: Tool & { onClick: () => void } }) {
-  const Icon = tool.icon;
-  return (
-    <button
-      type="button"
-      onClick={tool.onClick}
-      title={`${tool.name} · ${tool.kbd}`}
-      className="group relative mx-auto flex h-[38px] w-11 items-center justify-center"
-    >
-      <span className="flex h-8 w-8 items-center justify-center rounded-md bg-surface-2 text-ink-primary transition group-hover:bg-surface-3">
-        <Icon className="h-[18px] w-[18px]" strokeWidth={1.6} />
-      </span>
-      <CollapsedTip label={`${tool.name} · ${tool.kbd}`} />
-    </button>
-  );
-}
-
-// Shared collapsed hover tooltip (label spills to the right of the rail).
-function CollapsedTip({ label }: { label: string }) {
-  return (
-    <span className="pointer-events-none absolute left-full z-20 ml-3 hidden whitespace-nowrap rounded-md bg-ink-primary px-2 py-1 font-mono text-2xs uppercase tracking-widest text-surface-0 group-hover:block">
-      {label}
-    </span>
-  );
-}
-
-// ---------- bottom dock (sync + collapse + footer) ----------
-
-function BottomDock({
-  collapsed,
-  onToggleCollapsed,
-}: {
-  collapsed: boolean;
-  onToggleCollapsed: () => void;
-}) {
-  return (
-    <div
-      className={clsx(
-        'mt-1 border-t border-hairline pt-2.5',
-        collapsed ? 'px-1.5 pb-3' : 'px-2.5 pb-3',
-      )}
-    >
-      {collapsed ? (
-        <div className="flex flex-col items-center gap-1.5">
-          <SyncIndicator collapsed />
-          <CollapseButton collapsed onToggle={onToggleCollapsed} />
-        </div>
-      ) : (
-        <>
-          <div className="flex items-center gap-1.5">
-            <SyncIndicator collapsed={false} />
-            <CollapseButton collapsed={false} onToggle={onToggleCollapsed} />
-          </div>
-          <BrandFooter />
-        </>
-      )}
-    </div>
-  );
-}
-
-function CollapseButton({
-  collapsed,
-  onToggle,
-}: {
-  collapsed: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={collapsed ? 'Expand nav' : 'Collapse nav'}
-      title={collapsed ? 'Expand nav' : 'Collapse nav'}
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-ink-secondary transition hover:bg-surface-1 hover:text-ink-primary"
-    >
-      {collapsed ? (
-        <PanelLeftOpen className="h-[15px] w-[15px]" strokeWidth={1.7} />
-      ) : (
-        <PanelLeftClose className="h-[15px] w-[15px]" strokeWidth={1.7} />
-      )}
-    </button>
+    <svg className="w-full" viewBox="0 0 200 102" aria-hidden="true" fill="none" preserveAspectRatio="xMidYMax meet">
+     <circle cx="134" cy="29" r="17" fill="var(--sun)"/>
+     <path d="M0 58Q14 47 34 48T78 42 Q102 32 131 42Q163 50 200 33V91H0Z" fill="var(--ridge)"/>
+     <path d="M0 37C49 40 52 60 111 56S167 30 206 35V82H0Z" fill="var(--hill)"/>
+     <path d="M0 63Q65 43 119 59T200 50V96H0Z" fill="var(--frame)"/>
+     <g stroke="var(--sketch)" strokeWidth="1" opacity=".85">
+     <path d="M-8 64C23 49 67 50 111 48S164 37 208 38 M-8 68C23 52 67 53 111 51S164 40 208 41" />
+     <path d="M43 55v19M69 53v23M94 52v24M119 50v23M144 46v17 M169 42v13 M43 64q13-17 26-1 12-17 25-1 12-17 25-2 12-18 25-5 12-18 25-4" opacity=".65"/>
+     <path d="M51 53v-9h5m41 5v-8h5m42 2v-8h5"/>
+     <path d="M51 44q23 6 46-3 23 4 47-6" strokeWidth=".65"/>
+     </g>
+     <g fill="var(--train)"><path d="M59 50l2-3 5-1 23-1 6 3-36 2z"/><rect x="48" y="47" width="10" height="4" rx="1" transform="rotate(-4 48 47)"/></g>
+     <path d="M0 66q23-10 62 4T125 73Q175 60 200 59V102H0" fill="var(--frame)"/>
+     <path d="M-3 71q28-10 69 2t88-2q29-9 49-7" stroke="var(--sketch)" opacity=".42"/>
+     <path d="M48 23q4-2 7 1 3-4 7-3m10-8q3-1 5 1 2-3 5-2" stroke="var(--sketch)" strokeLinecap="round"/>
+     </svg>
   );
 }
 
@@ -462,10 +217,11 @@ function SyncIndicator({ collapsed }: { collapsed: boolean }) {
     <button
       type="button"
       onClick={() => navigate('/settings/sync')}
+      aria-label={label}
       title={hoverTitle ?? (collapsed ? label : undefined)}
       className={clsx(
         'flex h-7 items-center rounded-sm text-ink-secondary transition hover:bg-surface-1 hover:text-ink-primary',
-        collapsed ? 'w-7 justify-center' : 'min-w-0 flex-1 gap-2 px-2',
+        collapsed ? 'w-7 justify-center' : 'min-w-0 gap-2 px-3',
       )}
     >
       <span
@@ -478,16 +234,6 @@ function SyncIndicator({ collapsed }: { collapsed: boolean }) {
       />
       {!collapsed && <span className="truncate text-[11.5px]">{label}</span>}
     </button>
-  );
-}
-
-function BrandFooter() {
-  return (
-    <div className="px-2 pt-2">
-      <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-tertiary/80">
-        Stay on the Rail
-      </span>
-    </div>
   );
 }
 
@@ -504,7 +250,7 @@ function describeSyncStatus(
   hoverTitle?: string;
 } {
   if (!status.connected) {
-    return { dot: 'bg-ink-tertiary/40', label: 'Local only', tone: 'idle' };
+    return { dot: 'bg-ink-tertiary/40', label: i18n.t('shell:nav.local'), tone: 'idle' };
   }
   if (status.phase.kind === 'syncing') {
     return { dot: 'bg-ink-secondary', label: i18n.t('common:nav.sync.syncing'), tone: 'syncing' };
@@ -568,24 +314,6 @@ function describeSyncStatus(
 }
 
 // ---------- brand ----------
-
-function BrandHeader({ collapsed }: { collapsed: boolean }) {
-  return (
-    <div
-      className={clsx(
-        'flex items-center',
-        collapsed ? 'h-12 justify-center' : 'h-12 gap-2.5 px-4',
-      )}
-    >
-      <DayRailMark />
-      {!collapsed && (
-        <span className="font-mono text-base font-medium tracking-wide text-ink-primary">
-          DayRail
-        </span>
-      )}
-    </div>
-  );
-}
 
 function DayRailMark() {
   // viewBox 28×28, content vertically centered on y=14 (the midline).

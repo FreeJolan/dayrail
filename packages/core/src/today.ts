@@ -421,12 +421,15 @@ export function selectTodayTimeline(
   for (const [railId, rail] of railsByDate) {
     const { start, end } = plannedWindow(rail, date);
     // Per-slot sort: pending first, then done, then deferred, archived
-    // last. Within a group, preserve insertion order. Sort key uses
+    // last. Respect manual slot order within each status group. Ties and
+    // unordered rows keep their insertion order. The status key uses
     // the entry's effective status — for occurrence entries that's
     // occurrence.status; for legacy task entries that's task.status.
     const bucket = entriesByKey.get(`${railId}|${date}`) ?? [];
     const entries = [...bucket].sort(
-      (a, b) => entryStatusRank(a) - entryStatusRank(b),
+      (a, b) => entryStatusRank(a) - entryStatusRank(b) ||
+        ((a.occurrence ?? a.task).slotOrder ?? Number.MAX_SAFE_INTEGER) -
+        ((b.occurrence ?? b.task).slotOrder ?? Number.MAX_SAFE_INTEGER),
     );
     rows.push({
       key: `${railId}|${date}`,

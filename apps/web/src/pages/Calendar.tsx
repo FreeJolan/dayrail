@@ -343,7 +343,7 @@ export function Calendar() {
   );
 
   return (
-    <div className="flex w-full flex-col pl-10 pr-10 xl:pl-14">
+    <div className="flex w-full flex-col px-[18px] min-[1120px]:px-7">
       <TopBar
         year={year}
         month={month}
@@ -477,28 +477,28 @@ function TopBar({
   const { t } = useTranslation('calendar');
   const locale = useIntlLocale();
   return (
-    <header className="sticky top-0 z-30 flex h-[56px] items-center justify-between gap-4 bg-surface-0 pt-6">
+    <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-2 bg-surface-0 py-3">
       <div className="flex items-center gap-3">
-        <span className="font-mono text-sm font-medium tracking-wide text-ink-primary">
-          Calendar
+        <span className="text-lg font-semibold tracking-tight text-ink-primary">
+          {t('header.title')}
         </span>
         <span aria-hidden className="h-4 w-px bg-hairline" />
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={onPrev}
-            aria-label="Previous month"
+            aria-label={t('header.prev')}
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
           >
             <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
           </button>
-          <span className="w-[140px] text-center font-mono text-sm tabular-nums text-ink-primary">
+          <span className="w-32 text-center text-sm tabular-nums text-ink-primary">
             {formatDate(new Date(year, month - 1, 1), { year: 'numeric', month: 'long' }, locale)}
           </span>
           <button
             type="button"
             onClick={onNext}
-            aria-label="Next month"
+            aria-label={t('header.next')}
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-tertiary transition hover:bg-surface-2 hover:text-ink-primary"
           >
             <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -506,9 +506,9 @@ function TopBar({
           <button
             type="button"
             onClick={onToday}
-            className="ml-2 rounded-md px-2 py-1 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
+            className="rounded-md px-2 py-1 text-xs font-medium text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
           >
-            Today
+            {t('header.today')}
           </button>
         </div>
       </div>
@@ -516,18 +516,18 @@ function TopBar({
       <div className="flex items-center gap-2">
         <CalendarLayerToggle
           checked={layers.tasks}
-          label="Tasks"
+          label={t('header.tasks')}
           onChange={(checked) => onLayersChange({ ...layers, tasks: checked })}
         />
         <CalendarLayerToggle
           checked={layers.habits}
-          label="Habits"
+          label={t('header.habits')}
           onChange={(checked) => onLayersChange({ ...layers, habits: checked })}
         />
         <button
           type="button"
           onClick={onOpenDrawer}
-          className="inline-flex items-center gap-2 rounded-md bg-surface-1 px-3 py-1.5 text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
+          className="inline-flex items-center gap-1 rounded-md bg-surface-1 px-2 py-1.5 text-sm text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           <Settings2 className="h-3.5 w-3.5" strokeWidth={1.8} />
           {t('topBar.rules')}

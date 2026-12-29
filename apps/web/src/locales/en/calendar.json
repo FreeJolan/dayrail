@@ -124,5 +124,13 @@
       "nameOptional": "Name (optional)",
       "namePlaceholder": "e.g. Rest on holidays"
     }
+  },
+  "header": {
+    "title": "Calendar",
+    "today": "Today",
+    "prev": "Previous month",
+    "next": "Next month",
+    "tasks": "Tasks",
+    "habits": "Habits"
   }
 }

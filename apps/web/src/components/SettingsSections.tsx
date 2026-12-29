@@ -37,7 +37,7 @@ import {
 } from '@/lib/backupPrefs';
 import { useVersionUpdate } from '@/lib/swRegistration';
 import { isTauriRuntime } from '@/lib/versionUpdateContext';
-import { applyTheme, getThemePref, type ThemePref } from '@/lib/theme';
+import { applyTheme, getThemePref, subscribeTheme } from '@/lib/theme';
 import { useUpgradeFlow } from '@/lib/useUpgradeFlow';
 import {
   getUpgradePref,
@@ -127,11 +127,7 @@ import { formatDate } from '@/i18n/format';
 
 export function AppearanceSection() {
   const { t } = useTranslation('settings');
-  const [theme, setThemeState] = useState<ThemePref>(() => getThemePref());
-  const setTheme = (next: ThemePref) => {
-    setThemeState(next);
-    applyTheme(next);
-  };
+  const theme = useSyncExternalStore(subscribeTheme, getThemePref);
   const lang = useUiLanguagePref();
   const [timeFormat, setTimeFormat] = useState<'auto' | '24h' | 'ampm'>('auto');
 
@@ -147,7 +143,7 @@ export function AppearanceSection() {
         control={
           <Segmented
             value={theme}
-            onChange={setTheme}
+            onChange={applyTheme}
             options={[
               { key: 'system', label: t('appearance.followSystem') },
               { key: 'light', label: t('appearance.theme.light') },

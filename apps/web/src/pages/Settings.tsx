@@ -61,7 +61,7 @@ export function Settings() {
   );
 
   return (
-    <div className="flex min-h-screen w-full">
+    <div className="flex min-h-full w-full">
       <SettingsNav active={active} onSelect={setActive} />
       <section className="flex min-w-0 flex-1 justify-start">
         <div className="w-full max-w-[720px] px-10 py-10 xl:pl-14">

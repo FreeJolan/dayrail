@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {
   DndContext,
@@ -159,6 +159,8 @@ function TaskDragPreview({ taskId: id }: { taskId: string }) {
 // call `useNavigate`).
 function Shell() {
   const location = useLocation();
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => { main.current?.scrollTo(0, 0); }, [location.pathname]);
   const cheatsheet = useCheatsheetToggle();
   const backlog = useBacklogDrawerState();
   const [stagingOpen, setStagingOpen] = useState(false);
@@ -203,30 +205,20 @@ function Shell() {
     }),
   );
 
-  // Hybrid collision detection.
-  //
-  // 1. pointer-within first — when the cursor is directly on a pill,
-  //    that's our most precise signal (lets us pick up the insertion
-  //    index for sortable reorder).
-  // 2. When pointer-within returns BOTH a cell-droppable (the td) and
-  //    a pill (the sortable inside), pick the pill. Without this filter
-  //    dnd-kit picks the first registered droppable, which is the td —
-  //    drag-end then enters the cell branch and we lose the per-pill
-  //    insertion index (cross-cell drops always landed at end).
-  // 3. Fall back to rect-intersection when nothing's directly under the
-  //    cursor (covers drops on cell padding / between pills).
+  // Rectangles include columns hidden behind sticky labels. A preview can
+  // also overlap a cell after the pointer has left it. Prefer visible pills
+  // over their containing cell so insertion indices survive a drop.
   const collisionDetection: CollisionDetection = useCallback((args) => {
-    const pointer = pointerWithin(args);
-    if (pointer.length > 0) {
-      const pills = pointer.filter((c) => {
-        const data =
-          ((c.data as { droppableContainer?: { data?: { current?: unknown } } })
-            ?.droppableContainer?.data?.current ?? {}) as Record<string, unknown>;
-        return data.type === 'task';
-      });
-      return pills.length > 0 ? pills : pointer;
-    }
-    return rectIntersection(args);
+    const point = args.pointerCoordinates;
+    if (!point) return rectIntersection(args);
+    const hit = document.elementFromPoint(point.x, point.y);
+    const visible = pointerWithin(args).filter(({ data }) =>
+      data?.droppableContainer.node.current?.contains(hit),
+    );
+    const pills = visible.filter(({ data }) =>
+      data?.droppableContainer.data.current?.type === 'task',
+    );
+    return pills.length ? pills : visible;
   }, []);
 
   // Helper · derive (overCellKey, overIndex, overMeta, overSlotTaskIds)
@@ -405,6 +397,7 @@ function Shell() {
       const taskId = String(active.id);
       const overData = (over.data.current ?? {}) as Record<string, unknown>;
       const overResolved = resolveOver(overData);
+      if (overResolved?.cellKey !== finalKey) return;
       const baseOrder = finalMirror.orders[finalKey] ?? [];
       const withoutActive = baseOrder.filter((id) => id !== taskId);
       let finalOrder: string[];
@@ -480,14 +473,14 @@ function Shell() {
       onDragCancel={handleDragCancel}
       onDragEnd={handleDragEnd}
     >
-    <div className="flex min-h-screen w-full bg-surface-0">
+    <div className="planning-shell">
       <DevModeIndicator />
       <UpdateBanner />
       <SideNav
         onOpenStaging={() => setStagingOpen(true)}
         onToggleBacklog={backlog.toggle}
       />
-      <main className="min-w-0 flex-1">
+      <main ref={main} className="planning-canvas min-w-0 flex-1 overflow-auto">
         <PendingDepartureBanner />
         <ModeUpgradeToast />
         <ReconcileBanner />
@@ -534,7 +527,7 @@ function Shell() {
       <ModeRegressionModal />
       <DepartureGateModal />
     </div>
-    <DragOverlay dropAnimation={null}>
+    <DragOverlay style={{ pointerEvents: 'none' }} dropAnimation={null}>
       {activeTaskId ? <TaskDragPreview taskId={activeTaskId} /> : null}
     </DragOverlay>
     </DndContext>
@@ -546,8 +539,7 @@ const BACKLOG_OPEN_KEY = 'dayrail.backlog.open';
 function useBacklogDrawerState(): { open: boolean; toggle: () => void } {
   const [open, setOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    // Default CLOSED — the drawer is right-docked and takes 320px when
-    // open; collapsed edge is always visible for discoverability.
+    // Keep the collapsed edge visible on first use.
     return window.localStorage.getItem(BACKLOG_OPEN_KEY) === '1';
   });
   useEffect(() => {
