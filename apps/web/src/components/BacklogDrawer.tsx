@@ -41,6 +41,7 @@ import {
   type BacklogItem,
 } from '@/pages/cycleFromStore';
 import { useDragMirror } from '@/lib/dragMirror';
+import { ResizableSidebar } from './ResizableSidebar';
 import { TaskDetailDrawer } from '@/pages/Tasks';
 import {
   Popover,
@@ -372,10 +373,11 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
   );
 
   return (
-    <aside
-      aria-label={t('planning.title')}
-      data-open={open}
-      className="planning-canvas planning-backlog flex shrink-0 flex-col overflow-hidden"
+    <ResizableSidebar
+      side="right"
+      label={t('planning.title')}
+      open={open}
+      className="planning-canvas planning-backlog relative shrink-0"
     >
       <div
         className={clsx(
@@ -720,7 +722,7 @@ export function BacklogDrawer({ open, onToggle, planningCycle }: Props) {
           onConfirm={confirmDeleteTask}
         />
       )}
-    </aside>
+    </ResizableSidebar>
   );
 }
 
@@ -785,7 +787,7 @@ function GroupBySwitch({
             aria-pressed={active}
             onClick={() => onChange(o.key)}
             className={clsx(
-              'flex-1 whitespace-nowrap rounded-sm px-1 py-1 text-[11px] transition',
+              'flex-1 whitespace-nowrap rounded-sm px-0.5 py-1 text-[11px] transition',
               active
                 ? 'bg-surface-0 font-medium text-ink-primary shadow-sm'
                 : 'text-ink-tertiary hover:bg-surface-2/70 hover:text-ink-primary',

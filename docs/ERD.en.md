@@ -255,7 +255,11 @@ Any `pending → *` transition emits a Shift record (optional tags + optional re
 
 The desktop window has a left navigation bar, a main view and a Backlog on the right. Both sidebars collapse independently. Scrolling through the Backlog leaves the week at the date and time the user was viewing.
 
-Navigation takes 184 px when expanded and 56 px when folded. Below 1120 px it folds automatically. Opening it temporarily overlays the page. Selecting a view or pressing Escape closes the overlay. Returning to a wider window restores the saved preference.
+Drag the right edge of navigation or the left edge of the Backlog to resize each independently. Navigation can range from 168 to 320 px and the Backlog from 248 to 480 px. Smaller windows limit the range to keep the main view usable. Widening the window restores the preferred widths.
+
+Releasing the pointer saves that sidebar’s width on this device. Escape cancels a drag. Double-click an edge to reset it. With a divider focused, Left and Right move it by 8 px, or 32 px with Shift. Home and End select the minimum and maximum widths. Enter restores the default.
+
+Navigation defaults to 184 px when expanded and 56 px when folded. Below 1120 px it folds automatically. Opening it temporarily overlays the page. Selecting a view or pressing Escape closes the overlay. Returning to a wider window restores the saved preference.
 
 - The main links are Today, Cycle, Calendar, Tasks, Pending and Review. Press `g a` for scheduling proposals and `g b` to toggle the Backlog.
 - Templates, Trash and Settings sit below the planning links. Sync status and the theme switch share the footer. Settings reflects the same theme choice.
@@ -376,7 +380,7 @@ Up to three projects appear below the toolbar with completed and planned counts.
 
 Each contiguous run of dates with the same template gets its own section in chronological order. Switching Wednesday to a rest template splits the working week into three sections, even though Monday and Thursday still use the same template.
 
-The grid measures the available scroll area. The pinned Rail column uses 136 to 156 px. Dates share a width of 142 to 216 px across the header and body. Scroll horizontally or use the header arrows to move one day at a time. With the Backlog open, a 960 px window typically shows three days. At 1280 px it shows four days, or five with navigation folded. A 1440 px window fits five with both sidebars open.
+The grid measures the available scroll area. The pinned Rail column uses 136 to 156 px. Dates share a width of 142 to 216 px across the header and body. Scroll horizontally or use the header arrows to move one day at a time. At default sidebar widths with the Backlog open, a 960 px window typically shows three days. At 1280 px it shows four days, or five with navigation folded. A 1440 px window fits five with both sidebars open.
 
 - The first header cell shows the template name and color. Each date shows its weekday and day of month, with a highlight on today.
   - This row **is** the sole CycleDay template-switch entry (there is no separate top-level DAYS block anymore). Clicking a date cell opens a popover listing every template the user has created, each row as `radio + Template color bar + name`, with `+ New template` at the bottom. Selecting one emits `calendar-rule.upserted` (`kind: 'single-date'`, id deduplicated via `cr-single-{date}` so flipping the same day repeatedly updates in place); if the day is currently overridden, the popover grows a `Restore default` footer that emits `calendar-rule.removed` and falls back to §5.4's weekday heuristic. Switching makes every section's mini-header and cells redraw immediately (the day disappears from the old section and appears in the new one).
@@ -423,7 +427,7 @@ Cells don't have a single popover for the whole `(date, rail)` tuple. Each task 
 
 **Backlog**
 
-The right panel starts folded to a 40 px strip. Expanded, it takes 280 px, or 264 px below a window width of 1120 px. At 780 px and below it overlays the main view. The device remembers the open state.
+The right panel starts folded to a 40 px strip. Its default expanded width is 280 px, or 264 px below a window width of 1120 px. At 780 px and below it overlays the main view. Both the open state and the preferred width are local to this device.
 
 The list initially groups tasks by expected window. Controls below search also offer an ungrouped list, priority groups and project groups. Groups fold independently. Drag a task or split to Cycle or Today, or use its calendar button to pick a date and Rail. The picker lists the template and Rails in effect on that date and checks the selection again on confirmation. Selecting a split opens its parent task, scrolls to the chosen split and highlights it briefly.
 

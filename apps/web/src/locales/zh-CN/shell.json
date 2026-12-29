@@ -45,6 +45,11 @@
     "stateFileUndecodableNotQuarantined": "本地数据文件（.dryj）无法解码：{reason} —— 且未能将原文件改名隔离；已停用自动保存，原字节不会被覆盖。",
     "adhocDeleteTaskBacked": "不能直接删除绑定 Task 的 Ad-hoc 事件 —— 去 Tasks 视图把任务移出自由时间排期。"
   },
+  "resize": {
+    "navigation": "调整导航宽度",
+    "backlog": "调整待排任务宽度",
+    "hint": "拖动调整宽度，双击恢复默认"
+  },
   "nav": {
     "today": "今天",
     "cycle": "周排期",

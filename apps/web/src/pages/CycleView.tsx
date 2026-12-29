@@ -665,11 +665,11 @@ function TopBar({
   const storedForAnchor = cycles[`cycle-${anchorIso}`];
   return (
     <header className="sticky top-0 z-40 flex min-h-16 flex-wrap items-center justify-between gap-2 bg-surface-0 py-3">
-      <div className="flex items-center gap-2">
-        <span className="mr-1 text-lg font-semibold tracking-tight text-ink-primary">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="mr-1 shrink-0 whitespace-nowrap text-lg font-semibold tracking-tight text-ink-primary">
           {t('grid.title')}
         </span>
-        <div className="inline-flex items-center gap-1 rounded-md bg-surface-1 px-2 py-1">
+        <div className="inline-flex min-w-0 items-center gap-1 rounded-md bg-surface-1 px-2 py-1">
           <button
             type="button"
             onClick={onPrev}
@@ -703,7 +703,7 @@ function TopBar({
         <button
           type="button"
           onClick={onToday}
-          className="rounded-sm px-2 py-1 text-xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
+          className="shrink-0 whitespace-nowrap rounded-sm px-2 py-1 text-xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink-primary"
         >
           {t('grid.today')}
         </button>
@@ -785,7 +785,7 @@ function CyclePickerTrigger({
           // (`6月` vs `Sep` vs `考研冲刺周`) and the "当前" badge
           // appears/disappears as the user navigates around today —
           // both shifts caused mis-clicks on Today previously.
-          className="inline-flex w-[254px] max-w-[42vw] items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-left transition hover:bg-surface-2"
+          className="inline-flex w-[254px] min-w-0 max-w-[42vw] items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-left transition hover:bg-surface-2"
         >
           <Calendar
             className="h-3.5 w-3.5 shrink-0 text-ink-tertiary"

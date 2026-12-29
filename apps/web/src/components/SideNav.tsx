@@ -1,3 +1,5 @@
+import { safeStorageGet, safeStorageSet } from '@/lib/safeStorage';
+import { ResizableSidebar } from './ResizableSidebar';
 import { useScheduleTasks } from '@/lib/useScheduleTasks';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -63,7 +65,7 @@ export function SideNav({ onOpenStaging, onToggleBacklog }: SideNavProps) {
   const [narrow, setNarrow] = useState(compact.matches);
   const [expandedOnce, setExpandedOnce] = useState(false);
   useEffect(() => { setExpandedOnce(false); }, [pathname]);
-  const [folded, setFolded] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
+  const [folded, setFolded] = useState(() => safeStorageGet(COLLAPSE_KEY) === '1');
   const collapsed = narrow ? !expandedOnce : folded;
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export function SideNav({ onOpenStaging, onToggleBacklog }: SideNavProps) {
 
   function toggle() {
     if (narrow) return setExpandedOnce(!expandedOnce);
-    localStorage.setItem(COLLAPSE_KEY, folded ? '0' : '1');
+    safeStorageSet(COLLAPSE_KEY, folded ? '0' : '1');
     setFolded(!folded);
   }
 
@@ -98,7 +100,7 @@ export function SideNav({ onOpenStaging, onToggleBacklog }: SideNavProps) {
 
   const row = clsx(
     'relative flex h-9 shrink-0 items-center rounded-[8px] text-sm text-ink-secondary hover:bg-surface-0/60 hover:text-ink-primary',
-    collapsed ? 'justify-center' : 'gap-2.5 px-3',
+    collapsed ? 'justify-center' : 'gap-2 px-2.5',
   );
   function view({ key, icon: Icon, path }: View) {
     const active = (pathname === path || pathname.startsWith(path + '/')) &&
@@ -115,8 +117,8 @@ export function SideNav({ onOpenStaging, onToggleBacklog }: SideNavProps) {
         onClick={() => { setExpandedOnce(false); navigate(path); }}
         className={clsx(row, active && 'bg-surface-0 font-medium !text-ink-primary shadow-sm hover:!bg-surface-0')}
       >
-        <Icon className={clsx('size-[17px]', active && 'text-cta')} strokeWidth={1.75} />
-        {!collapsed && label}
+        <Icon className={clsx('size-[17px] shrink-0', active && 'text-cta')} strokeWidth={1.75} />
+        {!collapsed && <span className="truncate">{label}</span>}
         {count && (collapsed ? (
           <span className="absolute right-1 top-1 size-1.5 rounded-full bg-cta" />
         ) : (
@@ -128,56 +130,63 @@ export function SideNav({ onOpenStaging, onToggleBacklog }: SideNavProps) {
 
   const foldLabel = t(collapsed ? 'nav.expand' : 'nav.collapse');
   return (
-    <aside className={clsx('shrink-0', collapsed || narrow ? 'w-14' : 'w-[184px]')}>
+    <div className={clsx('shrink-0', narrow && 'w-14')}
+      onKeyDown={(e) => { if (e.key === 'Escape') setExpandedOnce(false); }}>
       {narrow && expandedOnce && (
         <button type="button" className="fixed inset-0 z-[46] bg-black/10" tabIndex={-1}
           aria-hidden onClick={toggle} />
       )}
-      <div className={clsx('flex h-full flex-col overflow-y-auto',
-        narrow && expandedOnce && 'fixed inset-y-0 left-0 z-[47] w-[184px] bg-[var(--frame)] shadow-lg')}
-        onKeyDown={(e) => { if (e.key === 'Escape') setExpandedOnce(false); }}>
-        <div className={clsx('flex h-14 shrink-0 items-center', collapsed ? 'justify-center' : 'gap-1.5 px-3')}>
-          {!collapsed && <><DayRailMark /><span className="flex-1 font-semibold tracking-tight">DayRail</span></>}
-          <button
-            type="button" onClick={toggle} aria-label={foldLabel} title={foldLabel}
-            className="rounded-sm p-2 text-ink-secondary hover:bg-surface-0/60"
-          >
-            {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-          </button>
-        </div>
-        <nav className="flex flex-1 flex-col gap-1 px-2">
-          {VIEWS.map(view)}
-          <div className="mx-2 my-2 h-px shrink-0 bg-hairline/40" />
-          {[
-            { key: 'proposals' as const, icon: Wand2, shortcut: 'g a', onClick: onOpenStaging },
-            { key: 'backlog' as const, icon: Boxes, shortcut: 'g b', onClick: onToggleBacklog },
-          ].map(({ key, icon: Icon, shortcut, onClick }) => (
-            <button key={key} type="button" className={row} onClick={() => { setExpandedOnce(false); onClick(); }}
-              aria-label={t(`nav.${key}` as const)} title={t(`nav.${key}` as const) + ' (' + shortcut + ')'}>
-              <Icon className="size-[17px]" strokeWidth={1.75} />
-              {!collapsed && <>{t(`nav.${key}` as const)}<kbd className="ml-auto text-[11px] text-ink-tertiary">{shortcut}</kbd></>}
+      <ResizableSidebar
+        side="left"
+        open={!collapsed}
+        className={clsx('w-14', narrow && expandedOnce
+          ? 'fixed inset-y-0 left-0 z-[47] bg-[var(--frame)] shadow-lg'
+          : 'relative h-full')}
+      >
+        <div className="flex h-full flex-col overflow-y-auto">
+          <div className={clsx('flex h-14 shrink-0 items-center', collapsed ? 'justify-center' : 'gap-1.5 px-3')}>
+            {!collapsed && <><DayRailMark /><span className="flex-1 font-semibold tracking-tight">DayRail</span></>}
+            <button
+              type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={foldLabel} title={foldLabel}
+              className="rounded-sm p-2 text-ink-secondary hover:bg-surface-0/60"
+            >
+              {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
             </button>
-          ))}
-          <div className="nav-landscape">
-            {!collapsed && <RailBridge />}
           </div>
-          {CONFIG.map(view)}
-        </nav>
-        <div className={clsx('mx-2 mt-2 flex shrink-0 border-t border-hairline/40 py-2', collapsed ? 'flex-col items-center' : 'items-center justify-between')}>
-          <SyncIndicator collapsed={collapsed} />
-          <button type="button"
-            onClick={() => applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark')}
-            className="rounded-sm p-2 text-ink-secondary hover:bg-surface-0/60">
-            <span className="block dark:hidden" title={t('nav.dark')}>
-              <Moon size={15} /><span className="sr-only">{t('nav.dark')}</span>
-            </span>
-            <span className="hidden dark:block" title={t('nav.light')}>
-              <Sun size={15} /><span className="sr-only">{t('nav.light')}</span>
-            </span>
-          </button>
+          <nav className="flex flex-1 flex-col gap-1 px-2">
+            {VIEWS.map(view)}
+            <div className="mx-2 my-2 h-px shrink-0 bg-hairline/40" />
+            {[
+              { key: 'proposals' as const, icon: Wand2, shortcut: 'g a', onClick: onOpenStaging },
+              { key: 'backlog' as const, icon: Boxes, shortcut: 'g b', onClick: onToggleBacklog },
+            ].map(({ key, icon: Icon, shortcut, onClick }) => (
+              <button key={key} type="button" className={row} onClick={() => { setExpandedOnce(false); onClick(); }}
+                aria-label={t(`nav.${key}` as const)} title={t(`nav.${key}` as const) + ' (' + shortcut + ')'}>
+                <Icon className="size-[17px] shrink-0" strokeWidth={1.75} />
+                {!collapsed && <>{t(`nav.${key}` as const)}<kbd className="ml-auto text-[11px] text-ink-tertiary">{shortcut}</kbd></>}
+              </button>
+            ))}
+            <div className="nav-landscape">
+              {!collapsed && <RailBridge />}
+            </div>
+            {CONFIG.map(view)}
+          </nav>
+          <div className={clsx('mx-2 mt-2 flex shrink-0 border-t border-hairline/40 py-2', collapsed ? 'flex-col items-center' : 'items-center justify-between')}>
+            <SyncIndicator collapsed={collapsed} />
+            <button type="button"
+              onClick={() => applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark')}
+              className="rounded-sm p-2 text-ink-secondary hover:bg-surface-0/60">
+              <span className="block dark:hidden" title={t('nav.dark')}>
+                <Moon size={15} /><span className="sr-only">{t('nav.dark')}</span>
+              </span>
+              <span className="hidden dark:block" title={t('nav.light')}>
+                <Sun size={15} /><span className="sr-only">{t('nav.light')}</span>
+              </span>
+            </button>
+          </div>
         </div>
-      </div>
-    </aside>
+      </ResizableSidebar>
+    </div>
   );
 }
 
