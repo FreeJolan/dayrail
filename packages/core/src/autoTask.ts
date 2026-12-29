@@ -20,12 +20,13 @@
 import { useStore, resolveTemplateForDate, type DayRailState } from './store';
 import { toIsoDate, toIsoDateTime } from './today';
 import {
+  calendarRuleRevisionsActiveOn,
   habitBindingsActiveOn,
   railAtDate,
   railAtDateIgnoringTombstone,
   railFromRevision,
 } from './revisions';
-import type { Rail, Task } from './types';
+import type { CalendarRuleExternalEvent, Rail, Task } from './types';
 
 // ------------------------------------------------------------------
 // Date helpers. Monday-anchored cycle id matches the §9.7 Cycle C1
@@ -424,23 +425,34 @@ export function selectScheduleTasks(
   >,
 ): Record<string, Task> {
   if (!state.userProfile?.enabledHolidayRegions?.length) return state.tasks;
-  const withoutHolidays = {
-    ...state,
-    userProfile: { ...state.userProfile, enabledHolidayRegions: [] },
-  };
-  const displaced = new Map<string, string | null>();
+  // A failed refresh can also switch a date back to the weekday template.
+  // Check both directions, without touching hand-placed slots or check-ins.
+  const regions = state.userProfile.enabledHolidayRegions;
+  const activeByDate = new Map<string, string | null>();
+  const targetsByDate = new Map<string, Set<string>>();
   let visible = state.tasks;
   for (const task of Object.values(state.tasks)) {
     if (task.status !== 'pending' || !task.slot || !isAutoTask(task)) continue;
     const { date, railId } = task.slot;
     if (task.id !== autoTaskIdFor(task.lineId, date, railId)) continue;
-    if (!displaced.has(date)) {
-      const active = resolveTemplateForDate(state, date, () => null);
-      const ordinary = resolveTemplateForDate(withoutHolidays, date, () => null);
-      displaced.set(date, active && active !== ordinary ? ordinary : null);
+    if (!activeByDate.has(date)) {
+      activeByDate.set(date, resolveTemplateForDate(state, date, () => null));
+      const targets = new Set<string>();
+      for (const { ruleId, revision } of calendarRuleRevisionsActiveOn(state, date)) {
+        if (state.calendarRules[ruleId]?.kind !== 'external-event') continue;
+        const value = revision.value as CalendarRuleExternalEvent;
+        if (value.regions?.length && !value.regions.some(region => regions.includes(region))) continue;
+        if (value.kinds.some(kind => kind === 'holiday' || kind === 'makeup-workday')) {
+          targets.add(value.templateKey);
+        }
+      }
+      targetsByDate.set(date, targets);
     }
-    const previous = displaced.get(date);
-    if (previous && railAtDate(state, railId, date)?.templateKey === previous) {
+    const active = activeByDate.get(date);
+    const holidayTemplates = targetsByDate.get(date)!;
+    const planned = railAtDate(state, railId, date)?.templateKey;
+    if (active && planned && active !== planned &&
+        (holidayTemplates.has(planned) || holidayTemplates.has(active))) {
       if (visible === state.tasks) visible = { ...state.tasks };
       delete visible[task.id];
     }

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { holidayUpdates } from '@/lib/holidayUpdates';
 import { Trans, useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { clsx } from 'clsx';
@@ -189,7 +190,48 @@ export function AppearanceSection() {
         }
       />
       <HolidayRegionRow />
+      <HolidayUpdateRow />
     </SettingsSectionShell>
+  );
+}
+
+function HolidayUpdateRow() {
+  const { t } = useTranslation('settings');
+  const locale = useIntlLocale();
+  const { auto, checking, result, checkedAt } = useSyncExternalStore(
+    holidayUpdates.subscribe, holidayUpdates.snapshot,
+  );
+  const label = t('appearance.holidays.auto');
+  const status = checkedAt === null
+    ? t(result === 'fallback' ? 'appearance.holidays.fallback' : 'appearance.holidays.bundled')
+    : t(result === 'updated' ? 'appearance.holidays.updated' : 'appearance.holidays.checked', {
+        time: formatDate(checkedAt, { dateStyle: 'medium', timeStyle: 'short' }, locale),
+      });
+  return (
+    <Row
+      label={label}
+      description={
+        <>
+          {t('appearance.holidays.frequency')}
+          <span role="status" className="mt-1 block text-ink-secondary">
+            {checking ? t('appearance.holidays.checking') : status}
+          </span>
+        </>
+      }
+      control={
+        <div className="flex flex-col items-end gap-2">
+          <Toggle label={label} checked={auto} onChange={holidayUpdates.setAuto} />
+          <button
+            type="button"
+            disabled={checking}
+            onClick={() => void holidayUpdates.check(true)}
+            className="rounded-md bg-surface-2 px-2.5 py-1 text-xs text-ink-secondary transition hover:bg-surface-3 hover:text-ink-primary disabled:opacity-50"
+          >
+            {t('appearance.holidays.checkNow')}
+          </button>
+        </div>
+      }
+    />
   );
 }
 

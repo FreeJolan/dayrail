@@ -6,13 +6,19 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 concurrency: refresh-cn-holidays
 
 jobs:
   refresh:
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      revision: ${{ steps.pr.outputs.revision }}
+      number: ${{ steps.pr.outputs.number }}
+      tag: ${{ steps.pr.outputs.tag }}
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -28,9 +34,8 @@ jobs:
       - run: pnpm install --filter @dayrail/build-holidays --frozen-lockfile --ignore-scripts
       - run: pnpm --filter @dayrail/build-holidays build
       - run: pnpm --filter @dayrail/build-holidays test
-      # This repo disallows PR creation by GITHUB_TOKEN. A maintainer
-      # opens the PR from the comparison link so normal CI runs on it.
-      - name: Prepare a data-only branch and review link
+      - name: Open a holiday patch pull request
+        id: pr
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -40,19 +45,108 @@ jobs:
             echo "Holiday data is up to date." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          tag=$(node tools/build-holidays/release.mjs bump "$latest")
           digest=$(git hash-object "$file")
-          branch="automation/cn-holidays-${digest:0:12}"
-          if ! git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add -- "$file"
-            git commit -m "calendar · refresh mainland China holidays"
+          branch="automation/cn-holidays-${digest:0:12}-${GITHUB_SHA:0:10}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mapfile -t files < <(node tools/build-holidays/release.mjs files)
+          git add -- "${files[@]}"
+          git commit -m "calendar · refresh mainland China holidays for $tag" -- "${files[@]}"
+          test "$(git diff --name-only "$GITHUB_SHA" HEAD | LC_ALL=C sort)" = "$(node tools/build-holidays/release.mjs files)"
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            git fetch origin "refs/heads/$branch"
+            # A retry may reuse only the exact generated tree on the same base.
+            test "$(git rev-parse FETCH_HEAD^)" = "$GITHUB_SHA"
+            test "$(git rev-parse FETCH_HEAD^{tree})" = "$(git rev-parse HEAD^{tree})"
+            revision=$(git rev-parse FETCH_HEAD)
+          else
             git push origin "HEAD:refs/heads/$branch"
+            revision=$(git rev-parse HEAD)
           fi
-          link="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
-          echo "[Review holiday changes]($link)" >> "$GITHUB_STEP_SUMMARY"
-          title="Review mainland China holidays (${digest:0:12})"
-          existing=$(gh issue list --state all --author 'app/github-actions' --search "in:title ${digest:0:12}" --json number --jq 'length')
-          if [ "$existing" = 0 ]; then
-            gh issue create --title "$title" --body "Check the [updated calendar]($link) against the statutory notice, open a PR and include it in the next desktop release. [Upstream dataset](https://github.com/NateScarlet/holiday-cn)"
+          number=$(gh pr list --base main --head "$branch" --json number --jq '.[0].number // empty')
+          if [ -z "$number" ]; then
+            url=$(gh pr create --base main --head "$branch" --title "Refresh mainland China holidays for $tag" \
+              --body "Generated from [holiday-cn](https://github.com/NateScarlet/holiday-cn). CI checks the calendar and desktop patch version before merge. The release pipeline then signs and publishes $tag.")
+            number=${url##*/}
           fi
+          [[ "$number" =~ ^[0-9]+$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  # Token-created pull requests can require approval to start CI. Run
+  # the same suite on the exact generated commit with read-only access.
+  checks:
+    needs: refresh
+    if: needs.refresh.outputs.revision != ''
+    uses: ./.github/workflows/ci.yml
+    with:
+      revision: ${{ needs.refresh.outputs.revision }}
+
+  merge:
+    needs: [refresh, checks]
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.merge.outputs.sha }}
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Merge the exact tested patch and tag its merge commit
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.refresh.outputs.number }}
+          REVISION: ${{ needs.refresh.outputs.revision }}
+          TAG: ${{ needs.refresh.outputs.tag }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          tag_sha() {
+            gh api "$repo/git/matching-refs/tags/$TAG" | jq -r --arg ref "refs/tags/$TAG" '.[] | select(.ref == $ref) | .object.sha'
+          }
+          meta=$(gh api "$repo/pulls/$PR")
+          jq -e --arg head "$REVISION" --arg repo "$GITHUB_REPOSITORY" '
+            .draft == false and .base.ref == "main" and .head.sha == $head and
+            .head.repo.full_name == $repo and .user.login == "github-actions[bot]" and
+            (.head.ref | startswith("automation/cn-holidays-"))
+          ' <<< "$meta" >/dev/null
+          test "$(gh api "$repo/pulls/$PR/files" --paginate --jq '.[].filename' | LC_ALL=C sort)" = "$(node tools/build-holidays/release.mjs files)"
+          if [ "$(jq -r .merged <<< "$meta")" = true ]; then
+            sha=$(jq -r .merge_commit_sha <<< "$meta")
+          else
+            test "$(jq -r .state <<< "$meta")" = open
+            test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+            test -z "$(tag_sha)"
+            sha=$(gh api --method PUT "$repo/pulls/$PR/merge" -f sha="$REVISION" -f merge_method=merge --jq 'select(.merged) | .sha')
+          fi
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          # Never sign an untested tree, even if main changed during merge.
+          test "$(gh api "$repo/git/commits/$sha" --jq .tree.sha)" = "$(gh api "$repo/git/commits/$REVISION" --jq .tree.sha)"
+          ref=$(tag_sha)
+          if [ -z "$ref" ]; then
+            gh api --method POST "$repo/git/refs" -f ref="refs/tags/$TAG" -f sha="$sha"
+          else
+            test "$ref" = "$sha"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          branch=$(jq -r '.head.ref' <<< "$meta")
+          if [ "$(gh api "$repo/git/ref/heads/$branch" --jq .object.sha 2>/dev/null || true)" = "$REVISION" ]; then
+            gh api --method DELETE "$repo/git/refs/heads/$branch"
+          fi
+
+  # A tag pushed with GITHUB_TOKEN does not dispatch another push workflow.
+  desktop:
+    needs: [refresh, merge]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      holiday_tag: ${{ needs.refresh.outputs.tag }}
+      holiday_sha: ${{ needs.merge.outputs.sha }}
+    secrets: inherit

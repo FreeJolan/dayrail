@@ -35,7 +35,15 @@
     },
     "holidays": {
       "label": "Holidays",
-      "description": "Selected regions show holiday chips on Cycle View, Calendar and Today Track. The data is bundled in the repo and updated for the next year by a PR each December; see ERD §14.2.",
+      "description": "Choose the regions shown on your calendar. Days off and makeup workdays follow your calendar rules.",
+      "auto": "Automatic holiday updates",
+      "frequency": "This device checks daily when mainland China is selected. You can also update manually.",
+      "checkNow": "Update now",
+      "checking": "Checking for updates…",
+      "bundled": "Using the built-in calendar.",
+      "fallback": "Update unavailable. Using the built-in calendar.",
+      "updated": "Updated on {time}",
+      "checked": "Up to date. Last checked on {time}",
       "unknownRegion": "Couldn't match the system region \"{region}\". Please pick one yourself. Available: {options}",
       "clearAll": "Turn all off",
       "matchSystem": "Match system region"

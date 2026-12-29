@@ -35,10 +35,18 @@
     },
     "holidays": {
       "label": "节假日",
-      "description": "勾选后，Cycle View / Calendar / Today Track 上会显示对应区域的节假日 chip。数据 bundle 在仓库里，每年 12 月由 PR 更新次年；详见 ERD §14.2。",
+      "description": "选择日历中显示的节假日地区。放假和调休按你的日历规则切换模板。",
+      "auto": "自动更新节假日",
+      "frequency": "启用中国大陆节假日后，本设备每天检查一次。关闭后仍可手动更新。",
+      "checkNow": "立即更新",
+      "checking": "正在检查节假日安排…",
+      "bundled": "当前使用内置假期表。",
+      "fallback": "暂时无法更新，当前使用内置假期表。",
+      "updated": "已更新，{time}",
+      "checked": "已是最新，上次检查于 {time}",
       "unknownRegion": "未识别系统 region \"{region}\"，请手选。当前可选：{options}",
       "clearAll": "关闭全部",
-      "matchSystem": "跟随系统 region"
+      "matchSystem": "跟随系统地区"
     }
   },
   "sync": {

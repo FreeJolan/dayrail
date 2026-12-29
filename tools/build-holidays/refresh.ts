@@ -234,6 +234,9 @@ async function fetchYear(year: number): Promise<UpstreamYearFile | null> {
     throw new Error(`[build-holidays] ${year}: HTTP ${res.status}`);
   }
   const data = (await res.json()) as UpstreamYearFile;
+  if (data.days?.length && !data.papers?.some(url => /^https:\/\/www\.gov\.cn\//.test(url))) {
+    throw new Error(`Missing official notice reference for ${year}`);
+  }
   return data;
 }
 

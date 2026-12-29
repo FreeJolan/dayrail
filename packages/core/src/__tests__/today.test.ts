@@ -625,7 +625,13 @@ describe('holiday update after a week was already generated', () => {
       const reversed = { ...state, userProfile: {
         ...state.userProfile, calendarRuleOrder: [`cr-weekday-${oldKey}`, rule.id],
       } };
-      expect(selectScheduleTasks(reversed)).toBe(state.tasks);
+      const ordinary = mapById([old, done, manual]);
+      expect(selectScheduleTasks(reversed)).toEqual(ordinary);
+      // A download that adds this date can be followed by an offline
+      // fallback to a bundle with no entry. Never show both sets of habits.
+      setHolidayDatasets([]);
+      expect(selectScheduleTasks(state)).toEqual(ordinary);
+      expect(state.tasks[current.id]).toBe(current);
     } finally {
       setHolidayDatasets([]);
     }
