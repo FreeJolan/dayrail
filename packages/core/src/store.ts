@@ -2634,29 +2634,23 @@ export const useStore = create<DayRailStore>()((_set, get) => ({
   // pure-occurrence slots both persist drag-reorder. (`orderedTaskIds`
   // keeps its legacy name but carries rowIds.)
   setSlotTaskOrder: async (slot, orderedTaskIds, sessionId, startAt = 0) => {
-    void slot;
     const doc = getYDoc();
     doc.transact(() => {
       const tasksMap = getEntityMap(doc, 'tasks');
       const occMap = getEntityMap(doc, 'taskOccurrences');
       for (let i = 0; i < orderedTaskIds.length; i++) {
         const id = orderedTaskIds[i]!;
+        const task = tasksMap.get(id);
+        const row = task ?? occMap.get(id);
+        if (!(row instanceof Y.Map)) continue;
+        if (row.get('status') === (task ? 'deleted' : 'archived')) continue;
+
+        // A drag preview may outlive a change to another row in this slot.
+        // Never carry its old rank over to the new date or Rail.
+        const current = row.get('slot') as Task['slot'];
+        if (current?.date !== slot.date || current.railId !== slot.railId) continue;
         const rank = startAt + i;
-        const taskYMap = tasksMap.get(id);
-        if (taskYMap instanceof Y.Map) {
-          const t = taskYMap as YMap<unknown>;
-          if (t.get('status') === 'deleted') continue;
-          if (t.get('slotOrder') === rank) continue;
-          t.set('slotOrder', rank);
-          continue;
-        }
-        const occYMap = occMap.get(id);
-        if (occYMap instanceof Y.Map) {
-          const o = occYMap as YMap<unknown>;
-          if (o.get('status') === 'archived') continue;
-          if (o.get('slotOrder') === rank) continue;
-          o.set('slotOrder', rank);
-        }
+        if (row.get('slotOrder') !== rank) row.set('slotOrder', rank);
       }
     }, sessionId ?? 'setSlotTaskOrder');
   },

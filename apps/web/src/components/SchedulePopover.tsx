@@ -3,12 +3,14 @@ import { clsx } from 'clsx';
 import { Check } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import {
+  pickDayTemplate,
   toIsoDate,
   useStore,
   type Rail,
   type Task,
   type TaskOccurrence,
 } from '@dayrail/core';
+import { scheduleRails } from '@/lib/scheduleRails';
 import { useResolvedTemplateKey } from '@/lib/useResolvedTemplate';
 import {
   Popover,
@@ -79,7 +81,8 @@ function Body({
   onDone: () => void;
 }) {
   const { t } = useTranslation('tasks');
-  const railsMap = useStore((s) => s.rails);
+  const railRevisions = useStore((s) => s.railRevisions);
+  const railTombstones = useStore((s) => s.railTombstones);
   const templatesMap = useStore((s) => s.templates);
   const adhocsMap = useStore((s) => s.adhocEvents);
   const scheduleTaskToRail = useStore((s) => s.scheduleTaskToRail);
@@ -120,37 +123,27 @@ function Body({
   // date we fall back to all rails grouped.
   const resolvedTemplateKey = useResolvedTemplateKey(date);
 
-  const allRails = useMemo(
-    () =>
-      Object.values(railsMap).sort(
-        (a, b) => a.startMinutes - b.startMinutes,
-      ),
-    [railsMap],
-  );
   const railsInScope = useMemo(
-    () =>
-      resolvedTemplateKey
-        ? allRails.filter((r) => r.templateKey === resolvedTemplateKey)
-        : allRails,
-    [allRails, resolvedTemplateKey],
+    () => scheduleRails({ railRevisions, railTombstones }, date, resolvedTemplateKey),
+    [railRevisions, railTombstones, date, resolvedTemplateKey],
   );
-
-  // If a date change moves the day to a different template, the
-  // previously-picked rail no longer belongs — clear it so the user
-  // can't confirm a rail that won't fire on that day.
+  const validRail = railsInScope.some((rail) => rail.id === railId);
   useEffect(() => {
-    if (mode !== 'rail' || !railId || !resolvedTemplateKey) return;
-    const r = railsMap[railId];
-    if (r && r.templateKey !== resolvedTemplateKey) setRailId('');
-  }, [resolvedTemplateKey, railId, mode, railsMap]);
+    if (mode === 'rail' && railId && !validRail) setRailId('');
+  }, [railId, mode, validRail]);
 
-  const canConfirm =
-    mode === 'rail'
-      ? Boolean(date) && railsInScope.some((rail) => rail.id === railId)
-      : Boolean(date) && endMin > startMin;
+  const canConfirm = Boolean(date) && (mode === 'rail' ? validRail : endMin > startMin);
 
   const handleConfirm = async () => {
     if (!canConfirm) return;
+    if (mode === 'rail') {
+      const live = useStore.getState();
+      const choices = scheduleRails(live, date, pickDayTemplate(live, date));
+      if (!choices.some((rail) => rail.id === railId)) {
+        setRailId('');
+        return;
+      }
+    }
     if (isOccurrence) {
       // §10.6 — the occurrence owns its slot; scheduleTaskToRail would
       // throw on an occurrence-managed task.
@@ -264,7 +257,7 @@ function Body({
                 </p>
               )}
               {railId && (
-                <RailPreview railId={railId} rails={Object.values(railsMap)} />
+                <RailPreview railId={railId} rails={railsInScope} />
               )}
             </div>
           ) : (

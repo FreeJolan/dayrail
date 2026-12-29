@@ -8,6 +8,7 @@ import {
 } from '@dayrail/core';
 import { TOP_LEVEL_MAPS } from '@dayrail/db/yjs';
 import { backlogItemId, selectBacklogItems } from '../pages/cycleFromStore';
+import { scheduleRails } from './scheduleRails';
 import { cycleColumns } from './cycleColumns';
 import { appendToToday } from './todayDrop';
 
@@ -179,6 +180,44 @@ describe('Backlog to Today with an in-memory document', () => {
     vi.setSystemTime(new Date('2026-12-30T00:00:01'));
     expect(await appendToToday('a', date, slot.railId)).toBeNull();
     expect(state().tasks.a?.slot).toBeUndefined();
+  });
+
+  it('rejects a drag when both the clock and the rendered target roll over at midnight', async () => {
+    await create('overnight');
+    const tomorrow = '2026-12-30';
+    vi.setSystemTime(new Date(tomorrow + 'T00:01:00'));
+    const drop = await appendToToday('overnight', tomorrow, slot.railId, date);
+    await drop?.close();
+    expect(drop).toBeNull();
+    expect(backlog()).toContain('overnight');
+    expect(state().tasks.overnight?.slot).toBeUndefined();
+  });
+
+  it('ignores a stale order from a slot that a task or split has already left', async () => {
+    const otherDay = { ...slot, date: '2026-12-30', cycleId: 'cycle-2026-12-30' };
+    await create('other', { slot: otherDay, slotOrder: 12 });
+    await create('parent');
+    const split = await state().addTaskOccurrence('parent', { label: 'Moved' });
+    await state().scheduleTaskOccurrence(split, { ...slot, railId: 'break' });
+    await create('unscheduled');
+    await create('stays', { slot });
+    await state().setSlotTaskOrder(slot, ['other', split, 'unscheduled', 'stays']);
+    expect(state().tasks.other?.slotOrder).toBe(12);
+    expect(state().taskOccurrences[split]?.slotOrder).toBeUndefined();
+    expect(state().tasks.unscheduled?.slotOrder).toBeUndefined();
+    expect(state().tasks.stays?.slotOrder).toBe(3);
+  });
+
+  it('only offers the Rails effective on the chosen date, including historical revisions', async () => {
+    const tomorrow = '2026-12-30';
+    await state().updateRail('reading', { name: 'Later', startMinutes: 800 }, undefined, tomorrow);
+    await state().deleteRail('break', undefined, tomorrow);
+    const choices = (on: string) => scheduleRails(state(), on, 'workday').map((r) => r.name);
+    expect(choices('2026-12-28')).toEqual([]);
+    expect(choices(date)).toEqual(['reading', 'break']);
+    expect(choices(tomorrow)).toEqual(['Later']);
+    expect(scheduleRails(state(), date, 'restday').map((r) => r.id)).toEqual(['weekend']);
+    expect(scheduleRails(state(), '', null)).toEqual([]);
   });
 
   it('rejects free-time tasks, already scheduled rows and trash, and preserves split recovery', async () => {
