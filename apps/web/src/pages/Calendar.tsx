@@ -1,3 +1,4 @@
+import { useHolidayDataset } from '@/lib/holidayUpdates';
 import { useCallback, useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -204,6 +205,7 @@ export function Calendar() {
     return m;
   }, [adhocEvents]);
 
+  const holidays = useHolidayDataset();
   const agendaByDate = useMemo(() => {
     const first = cells[0]?.date;
     const last = cells[cells.length - 1]?.date;
@@ -259,6 +261,7 @@ export function Calendar() {
     railTombstones,
     userDayNotes,
     userProfile,
+    holidays,
     layers.tasks,
     layers.habits,
   ]);

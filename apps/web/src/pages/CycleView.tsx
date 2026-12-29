@@ -1,3 +1,4 @@
+import { useHolidayDataset } from '@/lib/holidayUpdates';
 import { useScheduleTasks } from '@/lib/useScheduleTasks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -139,6 +140,7 @@ export function CycleView({
   );
   const changeCount = session?.changeCount ?? 0;
 
+  const holidays = useHolidayDataset();
   const weekStart = useMemo(() => startOfWeekMonday(anchorDate), [anchorDate]);
   useEffect(() => {
     onPlanningCycleChange?.(planningCycleFor(weekStart, 'cycle'));
@@ -150,7 +152,7 @@ export function CycleView({
   useEffect(() => {
     const mondayIso = toIsoDate(weekStart);
     void materializeAutoTasksForCycle(mondayIso);
-  }, [weekStart]);
+  }, [weekStart, holidays]);
 
   const { cycle, railsByTemplate, offRailByDate } = useMemo(
     () =>
@@ -184,6 +186,7 @@ export function CycleView({
       calendarRuleTombstones,
       userDayNotes,
       userProfile,
+      holidays,
       weekStart,
     ],
   );

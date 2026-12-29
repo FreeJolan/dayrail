@@ -1,5 +1,10 @@
 name: CI
 on:
+  workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
   pull_request:
   push:
     branches: [main]
@@ -16,6 +21,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 18
@@ -24,6 +32,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
         with:
           version: 7
@@ -38,5 +49,8 @@ jobs:
     runs-on: ${{ vars.DAYRAIL_USE_INTEL_RUNNER == 'true' && 'macos-15-intel' || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --lib

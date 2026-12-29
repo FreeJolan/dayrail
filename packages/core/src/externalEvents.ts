@@ -1,16 +1,7 @@
 // ERD §14 · External event sources.
 //
-// Three source classes feed into one ExternalEvent stream the render
-// layer subscribes to:
-//   - holidays (§14.2): read from a region-keyed bundled dataset
-//                       picked up via setHolidayDatasets() at app boot
-//   - user-defined day notes (§14.3): the userDayNotes Y.Map
-//   - ICS subscriptions (§14.4): parked for v0.9+
-//
-// None of these enter the task pipeline (no materialization / purge /
-// revision). They are pure labels on calendar days; the only place
-// they intersect downstream logic is the AI reflection prompt's
-// `metadata` block (§6.6.2), which reads via the same selectors.
+// Calendar rules resolve from enabled regional schedules and user day
+// notes. The selected template also drives automatic habit scheduling.
 
 import type {
   ExternalEvent,
@@ -26,19 +17,12 @@ export type { HolidayDatasetEvent } from './types';
 
 // ============ Holiday dataset registry ============
 //
-// The `apps/web` layer registers parsed holiday JSONs at boot via
-// `setHolidayDatasets`. The core selectors then look them up by
-// `regionCode`. We keep this as a module-level Map (not in zustand)
-// because:
-//   - the data is read-only and per-build (it's bundled in the app
-//     bundle), so it doesn't belong in the sync stream.
-//   - selectors need synchronous access during render; threading it
-//     through props or context would noise up every component that
-//     touches a date cell.
+// Views subscribe to dataset changes. The registry is synchronous for
+// selectors and remains separate from the user's sync stream.
 
 let holidayDatasetRegistry: Map<string, HolidayDataset> = new Map();
 
-/** Called once at boot from `apps/web` after the JSON imports settle. */
+/** Replace the registry atomically at boot or after a refresh. */
 export function setHolidayDatasets(datasets: HolidayDataset[]): void {
   const next = new Map<string, HolidayDataset>();
   for (const ds of datasets) {

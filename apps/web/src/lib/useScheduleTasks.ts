@@ -1,7 +1,9 @@
+import { useHolidayDataset } from '@/lib/holidayUpdates';
 import { useMemo } from 'react';
 import { selectScheduleTasks, useStore } from '@dayrail/core';
 
 export function useScheduleTasks() {
+  const holidays = useHolidayDataset();
   const tasks = useStore(s => s.tasks);
   const railRevisions = useStore(s => s.railRevisions);
   const railTombstones = useStore(s => s.railTombstones);
@@ -14,7 +16,7 @@ export function useScheduleTasks() {
     tasks, railRevisions, railTombstones, calendarRules,
     calendarRuleRevisions, calendarRuleTombstones, userDayNotes, userProfile,
   }), [
-    tasks, railRevisions, railTombstones, calendarRules,
+    holidays, tasks, railRevisions, railTombstones, calendarRules,
     calendarRuleRevisions, calendarRuleTombstones, userDayNotes, userProfile,
   ]);
 }

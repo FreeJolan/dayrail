@@ -27,3 +27,5 @@ export * from './expectedWindow';
 export * from './calendarAgenda';
 
 export * from './agent';
+
+export * from './holidayUpdates';

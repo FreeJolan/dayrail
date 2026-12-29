@@ -1,3 +1,4 @@
+import { useHolidayDataset } from '@/lib/holidayUpdates';
 import { useScheduleTasks } from '@/lib/useScheduleTasks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
@@ -69,6 +70,7 @@ export function HabitDetail({ habit }: Props) {
   // Materialise auto-tasks for the strip window on open — §10.2
   // trigger point "Habit 详情页节奏带打开". Materializer is idempotent
   // so re-running on every navigation is fine.
+  const holidays = useHolidayDataset();
   const windowEnd = useMemo(() => todayIso(), []);
   const windowStart = useMemo(
     () => isoDatePlus(windowEnd, -(WINDOW_DAYS - 1)),
@@ -89,7 +91,7 @@ export function HabitDetail({ habit }: Props) {
       startDate: monday,
       endDate: isoDatePlus(monday, 6),
     });
-  }, [windowStart, windowEnd]);
+  }, [windowStart, windowEnd, holidays]);
 
   const bindings = useMemo<HabitBinding[]>(
     () =>

@@ -4623,26 +4623,9 @@ type ExternalEvent = {
 
 **Outside the task materialization pipeline.** ExternalEvents do **not** generate Tasks / RailInstances / auto-tasks; they don't participate in §10.2 materialization, §10.3 purge, or §10.5 revisions. They are pure "labels on the calendar day" — no effect on any status / completion / Review-stat compute path (with the single exception of injecting context into AI reflection prompts).
 
-### 14.2 v0.8.0 Implementation — Bundled Holiday Data Sets (the bundle path)
+### 14.2 Regional holidays
 
-> Design choice: **bundled JSON data sets in the repo** + **region multi-select**, **not** ICS subscriptions.
-
-**Why bundle, not ICS**
-
-We considered two paths: A — user enters an ICS URL, the app fetches / parses / caches at runtime; B — region-keyed JSON files bundled in the repo, user multi-selects regions.
-
-| Dimension | A · ICS subscription | B · bundled JSON |
-|---|---|---|
-| Data update frequency | Holidays change once a year | Check upstream weekly and ship with releases |
-| Network dependency | Yes (refresh schedule + error recovery) | No (data is part of the code) |
-| CORS exposure | High (most public ICS feeds don't open CORS — needs a self-hosted reverse proxy) | None |
-| Parsing complexity | Medium (needs ical.js, RRULE / VTIMEZONE handling) | None (plain JSON) |
-| Data trust | Depends on upstream maintainer | Repo-PR review |
-| Flexibility | High (any external source) | Low (only what we bundle) |
-
-ICS-subscription complexity is wasted on the holidays use case specifically: holiday data changes once a year, and configurable refresh + ETag + CORS proxy + ical.js parsing are all overhead we don't need. The bundle approach aligns naturally with the data-update cadence (we ship a new release at least once a year anyway).
-
-ICS subscriptions retain their real value (subscribing to arbitrary external calendars), parked for §14.4 v0.9+.
+The app starts with a bundled calendar or a validated cache for this build. A background check can update the active calendar without a restart. ICS subscriptions are covered separately in §14.4.
 
 **Data shape**
 
@@ -4709,7 +4692,11 @@ With mainland China enabled, the holiday and makeup rules in §5.4 follow the us
 
 **Data update strategy**
 
-Every Monday GitHub Actions checks this year's schedule and next year's. Changes produce a data-only branch and an issue linking to the PR form. A maintainer verifies the official notice, merges the PR and publishes a release. Desktop loads the new table on restart after upgrading. The PWA loads it with the updated bundle. Neither client fetches the feed at runtime.
+On Mondays the workflow checks holiday-cn for this year and next. If the calendar changes and the desktop version matches the latest public release, the workflow increments the patch version and opens a PR containing the calendar and four version files. CI tests the generated commit. After checking the author, files, base and head, the workflow merges the PR. Clients can then fetch the new calendar.
+
+The workflow tags the merge and builds desktop installers with the updated calendar. Automatic publication requires all four builds, the expected assets, matching updater entries and signature files, and an unchanged previous public version. Failed checks leave any existing draft unpublished.
+
+In Settings → Appearance, automatic checks default to on for devices with mainland China selected. Successful checks are cached for 24 hours. Manual updates work with automatic checks off. Downloads send no credentials or planning data. After an eight-second timeout, network error or invalid dataset, the app silently switches to its bundle and can retry in an hour. The settings row shows progress and the result. The switch and cache are device-local.
 
 **Tests**
 

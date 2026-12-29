@@ -27,6 +27,14 @@
 name: Release
 
 on:
+  workflow_call:
+    inputs:
+      holiday_tag:
+        type: string
+        required: true
+      holiday_sha:
+        type: string
+        required: true
   push:
     tags:
       - 'v*'
@@ -52,6 +60,9 @@ jobs:
     runs-on: ${{ matrix.platform == 'macos-latest' && vars.DAYRAIL_USE_INTEL_RUNNER == 'true' && 'macos-15-intel' || matrix.platform }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.holiday_sha || github.sha }}
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v4
         with:
@@ -113,8 +124,8 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           projectPath: apps/desktop
-          tagName: ${{ github.ref_name }}
-          releaseName: 'DayRail ${{ github.ref_name }}'
+          tagName: ${{ inputs.holiday_tag || github.ref_name }}
+          releaseName: 'DayRail ${{ inputs.holiday_tag || github.ref_name }}'
           releaseBody: 'See CHANGELOG / ERD History for what changed.'
           releaseDraft: true
           prerelease: false
@@ -130,6 +141,28 @@ jobs:
         if: matrix.platform == 'ubuntu-22.04'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.holiday_tag || github.ref_name }}
         run: |
           tar -czf dayrail-skill.tar.gz -C skills dayrail
-          gh release upload "${{ github.ref_name }}" tools/cli/dayrail.mjs dayrail-skill.tar.gz --clobber
+          gh release upload "$TAG" tools/cli/dayrail.mjs dayrail-skill.tar.gz --clobber
+
+  publish-holiday-patch:
+    if: inputs.holiday_tag != '' && github.ref == 'refs/heads/main'
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.holiday_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify every installer and updater signature before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.holiday_tag }}
+          SHA: ${{ inputs.holiday_sha }}
+        run: node tools/build-holidays/release.mjs publish "$TAG" "$SHA"

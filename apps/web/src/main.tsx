@@ -6,6 +6,7 @@ import { StoreError } from '@dayrail/core';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { boot } from './boot';
+import { startHolidayChecks } from './lib/holidayUpdates';
 import { injectThemeTokens } from './lib/themeTokens';
 import { initTheme } from './lib/theme';
 import { resetLocalData } from './lib/resetLocalData';
@@ -34,6 +35,7 @@ root.render(
 
 boot()
   .then(() => {
+    startHolidayChecks();
     root.render(
       <React.StrictMode>
         <BootGate>

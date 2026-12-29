@@ -1,3 +1,4 @@
+import { useHolidayDataset } from '@/lib/holidayUpdates';
 import { useScheduleTasks } from '@/lib/useScheduleTasks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
@@ -76,6 +77,7 @@ export function TodayTrack() {
   );
   useIntlLocale(); // re-render on a language switch
   const uiLanguage = currentLanguage();
+  const holidays = useHolidayDataset();
   const externalEvents = useMemo(
     () =>
       selectExternalEventsOn(today, {
@@ -83,7 +85,7 @@ export function TodayTrack() {
         userDayNotes,
         uiLocale: uiLanguage,
       }),
-    [today, enabledHolidayRegions, userDayNotes, uiLanguage],
+    [today, enabledHolidayRegions, userDayNotes, uiLanguage, holidays],
   );
 
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
@@ -154,6 +156,7 @@ export function TodayTrack() {
       calendarRuleTombstones,
       userProfile,
       userDayNotes,
+      holidays,
       today,
     ],
   );
