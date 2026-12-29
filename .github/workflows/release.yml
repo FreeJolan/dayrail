@@ -27,6 +27,12 @@
 name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      dmg_tag:
+        description: Notarize only the DMGs of an existing draft (e.g. v0.20.0)
+        type: string
+        required: true
   workflow_call:
     inputs:
       holiday_tag:
@@ -41,6 +47,7 @@ on:
 
 jobs:
   release:
+    if: github.event_name != 'workflow_dispatch' || inputs.holiday_tag != ''
     permissions:
       contents: write
     strategy:
@@ -112,9 +119,8 @@ jobs:
           # macOS code-signing + notarization · live since 2026-05-13.
           # tauri-action imports the cert into a temp keychain at
           # build time, signs the .app with Hardened Runtime, then
-          # submits to Apple's notary service via notarytool. After
-          # notarization the signature is stapled onto the .dmg
-          # before upload to GitHub Releases. Other platforms (win /
+          # notarizes and staples the app. The outer disk image
+          # needs a separate ticket after packaging. Other platforms (win /
           # linux) ignore these env vars.
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -146,9 +152,70 @@ jobs:
           tar -czf dayrail-skill.tar.gz -C skills dayrail
           gh release upload "$TAG" tools/cli/dayrail.mjs dayrail-skill.tar.gz --clobber
 
+  notarize-dmgs:
+    needs: release
+    # A manual run can finish a draft without rebuilding the signed apps.
+    if: >-
+      !cancelled() && (needs.release.result == 'success' ||
+      (inputs.dmg_tag != '' && github.ref == 'refs/heads/main' && needs.release.result == 'skipped'))
+    runs-on: ${{ vars.DAYRAIL_USE_INTEL_RUNNER == 'true' && 'macos-15-intel' || 'macos-latest' }}
+    permissions:
+      contents: write
+    timeout-minutes: 30
+    concurrency: dmg-notary-${{ inputs.dmg_tag || inputs.holiday_tag || github.ref_name }}
+    env:
+      TAG: ${{ inputs.dmg_tag || inputs.holiday_tag || github.ref_name }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download both signed images from the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release view "$TAG" --json isDraft,isPrerelease,databaseId,assets > draft.json
+          jq -e '.isDraft and (.isPrerelease | not)' draft.json
+          for arch in aarch64 x64; do
+            image="DayRail_${TAG#v}_${arch}.dmg"
+            digest=$(jq -er --arg file "$image" '.assets[] | select(.name == $file) | .digest' draft.json)
+            gh release download "$TAG" --pattern "$image"
+            test "sha256:$(shasum -a 256 "$image" | cut -d ' ' -f1)" = "$digest"
+          done
+
+      - name: Notarize the disk images and staple Apple's tickets
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          for image in DayRail_*.dmg; do
+            codesign --verify --strict -R="anchor apple generic and certificate leaf[subject.OU] = \"$APPLE_TEAM_ID\"" "$image"
+            if xcrun stapler validate "$image" >/dev/null 2>&1; then continue; fi
+            xcrun notarytool submit "$image" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" \
+              --team-id "$APPLE_TEAM_ID" --wait --output-format json | jq -e '.status == "Accepted"'
+            xcrun stapler staple "$image"
+            xcrun stapler validate "$image"
+            codesign --verify --strict "$image"
+          done
+
+      - name: Replace only the reviewed draft images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for image in DayRail_*.dmg; do
+            gh release view "$TAG" --json isDraft,databaseId,assets | jq -e --arg file "$image" --slurpfile before draft.json '
+              def asset: .assets[] | select(.name == $file) | [.id, .digest];
+              .isDraft and .databaseId == $before[0].databaseId and (asset == ($before[0] | asset))'
+            digest=$(jq -er --arg file "$image" '.assets[] | select(.name == $file) | .digest' draft.json)
+            if [[ "sha256:$(shasum -a 256 "$image" | cut -d ' ' -f1)" == "$digest" ]]; then continue; fi
+            gh release upload "$TAG" "$image" --clobber
+          done
+
   publish-holiday-patch:
     if: inputs.holiday_tag != '' && github.ref == 'refs/heads/main'
-    needs: release
+    needs: [release, notarize-dmgs]
     runs-on: ubuntu-latest
     permissions:
       contents: write
